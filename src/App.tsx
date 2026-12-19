@@ -705,7 +705,7 @@ export class ErrorBoundary extends Component<
   }
 }
 
-const current = () => location.hash.slice(1) || "home";
+const current = () => location.hash.replace(/^#\/?/, "") || "home";
 
 export default function App() {
   const [hash, route] = useState(current),
