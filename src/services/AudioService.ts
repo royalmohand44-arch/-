@@ -60,9 +60,14 @@ export interface AudioSnapshot {
   repeat: RepeatMode;
 }
 
-const audioEl = typeof Audio !== "undefined" ? new Audio() : null;
-if (audioEl) {
-  audioEl.preload = "metadata";
+let audioEl: HTMLAudioElement | null = null;
+try {
+  audioEl = typeof Audio !== "undefined" ? new Audio() : null;
+  if (audioEl) {
+    audioEl.preload = "metadata";
+  }
+} catch {
+  audioEl = null;
 }
 
 let snap: AudioSnapshot = {

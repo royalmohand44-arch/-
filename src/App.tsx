@@ -375,13 +375,14 @@ function Daily({ q }: { q: Surah[] }) {
       [94, 6],
       [112, 1],
     ][d % 7],
-    v = q[surah - 1].verses[aya - 1],
+    v = q?.[surah - 1]?.verses?.[aya - 1],
     [quote, num] = quotes[d % 3],
     z = [
       "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ",
       "سُبْحَانَ اللَّهِ الْعَظِيمِ",
       "لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ",
     ][d % 3];
+  if (!v) return null;
   return (
     <div className="daily">
       {[
@@ -660,6 +661,23 @@ export class ErrorBoundary extends Component<
             <p style={{ color: "#657773", margin: "0 0 18px", fontSize: 14 }}>
               يمكنك إعادة تحميل الصفحة أو مسح ذاكرة التخزين المؤقت والمحاولة مجدداً.
             </p>
+            {this.state.message && (
+              <pre
+                dir="ltr"
+                style={{
+                  textAlign: "left",
+                  fontSize: 12,
+                  background: "#f4f6f5",
+                  padding: 10,
+                  borderRadius: 10,
+                  overflowX: "auto",
+                  marginBottom: 16,
+                  color: "#7f1d1d",
+                }}
+              >
+                {this.state.message}
+              </pre>
+            )}
             <button
               type="button"
               onClick={() => {
@@ -687,7 +705,7 @@ export class ErrorBoundary extends Component<
   }
 }
 
-const current = () => location.hash.slice(1) || "home";
+const current = () => location.hash.replace(/^#\/?/, "") || "home";
 
 export default function App() {
   const [hash, route] = useState(current),
