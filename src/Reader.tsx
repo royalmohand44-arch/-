@@ -470,7 +470,7 @@ export function Reader({
       (el.getBoundingClientRect().top > innerHeight - 130 ||
         el.getBoundingClientRect().top < 80)
     ) {
-      el.scrollIntoView({ block: "center" });
+      el.scrollIntoView?.({ block: "center" });
     }
   }, [v]);
 

@@ -326,7 +326,7 @@ export function Prayer({ home = false }: { home?: boolean }) {
                     ? go("prayer")
                     : document
                         .querySelector("#options")
-                        ?.scrollIntoView({ behavior: "smooth" })
+                        ?.scrollIntoView?.({ behavior: "smooth" })
                 }
                 className={i === next && !offset && valid ? "current" : ""}
               >

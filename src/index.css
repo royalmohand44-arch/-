@@ -132,6 +132,9 @@ nav {
   height: 100%;
 }
 nav button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
   font-weight: 700;
   height: 100%;
   position: relative;
@@ -162,6 +165,8 @@ nav .selected:after {
   background: var(--main);
 }
 .icon {
+  display: flex;
+  align-items: center;
   width: 41px;
   height: 41px;
   border-radius: 50%;

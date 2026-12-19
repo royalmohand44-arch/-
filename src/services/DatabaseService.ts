@@ -84,6 +84,22 @@ export function useStore() {
   );
 }
 
+async function safeIdbGet(key: string): Promise<Record<string, any> | null> {
+  try {
+    return ((await get(key)) as Record<string, any>) || null;
+  } catch {
+    return null;
+  }
+}
+
+async function safeIdbSet(key: string, value: Record<string, any>) {
+  try {
+    await set(key, value);
+  } catch {
+    toast("تعذر الحفظ الدائم على هذا الجهاز");
+  }
+}
+
 export const DatabaseService = {
   client: supabase,
   tables: SYNC_TABLES,
@@ -94,20 +110,20 @@ export const DatabaseService = {
     owner =
       (await supabase?.auth.getSession().catch(() => null))?.data.session?.user
         .id || "guest";
-    state = ((await get(owner).catch(() => null)) as Record<string, any>) || {};
+    state = (await safeIdbGet(owner)) || {};
     notify();
   },
 
   put(key: string, value: any) {
     state = { ...state, [key]: value };
     notify();
-    set(owner, state).catch(() => toast("تعذر الحفظ الدائم على هذا الجهاز"));
+    void safeIdbSet(owner, state);
   },
 
   merge(partial: Record<string, any>) {
     state = { ...state, ...partial };
     notify();
-    set(owner, state).catch(() => toast("تعذر الحفظ الدائم على هذا الجهاز"));
+    void safeIdbSet(owner, state);
   },
 
   async sync(download: boolean) {
@@ -134,7 +150,7 @@ export const DatabaseService = {
     if (download) {
       state = snapshot;
       notify();
-      await set(owner, state);
+      await safeIdbSet(owner, state);
     }
   },
 
@@ -193,7 +209,7 @@ export const DatabaseService = {
     if (!count) throw new Error("لا توجد بيانات متوافقة في الملف");
     state = next;
     notify();
-    set(owner, state).catch(() => {});
+    void safeIdbSet(owner, state);
     return count;
   },
 };
