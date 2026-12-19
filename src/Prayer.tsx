@@ -1,0 +1,576 @@
+import { useEffect, useMemo, useState } from "react";
+import {
+  Bell,
+  BellRing,
+  CalendarDays,
+  ChevronDown,
+  Clock3,
+  LocateFixed,
+  MapPin,
+  Moon,
+  MoonStar,
+  Navigation,
+  RefreshCw,
+  Sun,
+  Sunrise,
+  Sunset,
+  SunMedium,
+  CloudSun,
+  X,
+} from "lucide-react";
+import { go, put, toast, useStore } from "./data";
+import {
+  CALC_METHODS,
+  CalendarService,
+  CITIES,
+  PrayerService,
+  QiblaService,
+  type AsrMadhabKey,
+  type CalcMethodKey,
+  type CityTuple,
+} from "./services";
+
+const labels = ["الفجر", "الشروق", "الظهر", "العصر", "المغرب", "العشاء"];
+const icons = [MoonStar, Sunrise, Sun, CloudSun, Sunset, Moon];
+const pad = (x: number) => String(x).padStart(2, "0");
+
+export function usePlace(): CityTuple {
+  const s = useStore();
+  return (s.city || CITIES[0]) as CityTuple;
+}
+
+export function Place() {
+  const city = usePlace(),
+    [open, show] = useState(false),
+    [q, search] = useState(""),
+    [busy, wait] = useState(false);
+
+  function pick(c: CityTuple) {
+    put("city", c);
+    show(false);
+    search("");
+  }
+
+  function locate() {
+    if (!navigator.geolocation) return toast("تحديد الموقع غير مدعوم في هذا المتصفح");
+    wait(true);
+    navigator.geolocation.getCurrentPosition(
+      ({ coords: c }) => {
+        wait(false);
+        pick([
+          "موقعي الحالي",
+          c.latitude,
+          c.longitude,
+          Intl.DateTimeFormat().resolvedOptions().timeZone,
+        ]);
+        toast("تم تحديد موقعك بنجاح");
+      },
+      (err) => {
+        wait(false);
+        const msg =
+          err.code === 1
+            ? "تم رفض إذن الموقع. اختر المدينة يدوياً أو اسمح بالموقع من الإعدادات."
+            : "تعذر الحصول على الموقع حالياً. اختر المدينة يدوياً.";
+        toast(msg);
+      },
+      { timeout: 12000 },
+    );
+  }
+
+  const filtered = CITIES.filter((c) => c[0].includes(q.trim()));
+
+  return (
+    <>
+      <button className="place" onClick={() => show(true)}>
+        <MapPin size={19} />
+        {city[0]}
+        <ChevronDown size={16} />
+      </button>
+      {open && (
+        <div
+          className="overlay"
+          onClick={() => show(false)}
+          onKeyDown={(e) => e.key === "Escape" && show(false)}
+        >
+          <section
+            role="dialog"
+            aria-label="الموقع"
+            className="panel modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="between">
+              <h2>تحديد المدينة</h2>
+              <button aria-label="إغلاق" onClick={() => show(false)}>
+                <X />
+              </button>
+            </div>
+            <button className="primary" disabled={busy} onClick={locate}>
+              <LocateFixed />
+              {busy ? "جارٍ تحديد الموقع…" : "استخدام موقعي الحالي (GPS)"}
+            </button>
+            <input
+              autoFocus
+              value={q}
+              placeholder="ابحث عن مدينة…"
+              onChange={(e) => search(e.target.value)}
+            />
+            {filtered.map((c) => (
+              <button className="row" key={c[0]} onClick={() => pick(c)}>
+                <span>{c[0]}</span>
+                <small dir="ltr">
+                  {c[1].toFixed(2)}, {c[2].toFixed(2)}
+                </small>
+              </button>
+            ))}
+            {!filtered.length && (
+              <p>المدينة غير مدرجة، استخدم موقعك الحالي (GPS).</p>
+            )}
+          </section>
+        </div>
+      )}
+    </>
+  );
+}
+
+export function useTimes(offset = 0) {
+  const s = useStore(),
+    city = usePlace(),
+    [now, tick] = useState(Date.now),
+    zone = city[3],
+    method = (s.user_preferences?.method || "UmmAlQura") as CalcMethodKey,
+    madhab = (s.user_preferences?.madhab || "Shafi") as AsrMadhabKey;
+
+  useEffect(() => {
+    const id = setInterval(() => tick(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  const dateStr = new Date(now).toLocaleDateString("sv-SE", { timeZone: zone });
+  const { times, tomorrowFajr, day, source } = useMemo(() => {
+    const d = new Date(dateStr + "T12:00:00");
+    d.setDate(d.getDate() + offset);
+    const res = PrayerService.calculateLocal(city, d, method, madhab);
+    return { ...res, day: d };
+  }, [city, dateStr, method, madhab, offset]);
+
+  const i = times.findIndex((d, j) => j !== 1 && +d > now),
+    next = i < 0 ? 0 : i,
+    target = i < 0 ? tomorrowFajr : times[i],
+    left = Math.max(0, Math.ceil((+target - now) / 1000)),
+    count = [Math.floor(left / 3600), Math.floor(left / 60) % 60, left % 60]
+      .map(pad)
+      .join(":");
+
+  const fmt = (d: Date) =>
+    isNaN(+d)
+      ? "—"
+      : d.toLocaleTimeString("ar-EG-u-nu-latn", {
+          timeZone: zone,
+          hour12: true,
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+
+  return {
+    times,
+    day,
+    next,
+    target,
+    count,
+    fmt,
+    method,
+    madhab,
+    source,
+    valid: times.every((d) => !isNaN(+d)),
+    date: dateStr,
+    city,
+  };
+}
+
+export function Alerts() {
+  const { times } = useTimes(),
+    s = useStore();
+  useEffect(() => {
+    if (
+      !s.notifications ||
+      !("Notification" in window) ||
+      Notification.permission !== "granted"
+    )
+      return;
+    const timers = times.map((d, i) => {
+      const delay = +d - Date.now();
+      if (i !== 1 && delay > 0) {
+        return setTimeout(() => {
+          const title = "حان وقت صلاة " + labels[i];
+          toast(title);
+          if (navigator.serviceWorker?.controller)
+            navigator.serviceWorker.ready.then((r) =>
+              r.showNotification(title),
+            );
+          else new Notification(title);
+        }, delay);
+      }
+    });
+    return () => timers.forEach(clearTimeout);
+  }, [times, s.notifications]);
+  return null;
+}
+
+function dates(day: Date) {
+  const { hijri, gregorian } = CalendarService.formatDualDate(day);
+  return (
+    <div className="date">
+      <CalendarDays size={17} />
+      {hijri}
+      <i />
+      {gregorian}
+    </div>
+  );
+}
+
+export function Prayer({ home = false }: { home?: boolean }) {
+  const s = useStore(),
+    [offset, setOffset] = useState(0),
+    { day, times, next, target, fmt, count, valid, method, madhab, city } =
+      useTimes(offset),
+    [cal, setCal] = useState(""),
+    [apiData, setApiData] = useState<{
+      times: string[];
+      hijriLabel: string;
+      source: string;
+    } | null>(null),
+    [apiBusy, setApiBusy] = useState(false);
+
+  async function bell() {
+    if (s.notifications) return put("notifications", false);
+    if (
+      !("Notification" in window) ||
+      (await Notification.requestPermission().catch(() => null)) !== "granted"
+    )
+      return toast("التنبيهات غير مدعومة أو لم يُمنح الإذن");
+    put("notifications", true);
+    toast("تم تفعيل التنبيهات أثناء فتح التطبيق");
+  }
+
+  async function checkAlAdhan() {
+    setApiBusy(true);
+    const res = await PrayerService.fetchAlAdhanTimings(
+      city,
+      day,
+      method,
+      madhab,
+    );
+    setApiBusy(false);
+    if (!res) {
+      toast("تعذر الاتصال بـ AlAdhan API حالياً — يستمر الحساب المحلي.");
+      return;
+    }
+    setApiData(res);
+    toast("تم تحديث المقارنة عبر AlAdhan API");
+  }
+
+  return (
+    <>
+      {home && (
+        <div className="welcome between">
+          <div>
+            <h1>
+              السلام عليكم ورحمة الله <SunMedium className="sun" />
+            </h1>
+            {dates(day)}
+          </div>
+          <Place />
+        </div>
+      )}
+      <section className="hero">
+        <div className="pattern" />
+        <div className="heroTop">
+          <div>
+            {!offset && valid ? (
+              <>
+                <div className="upcoming">
+                  الصلاة القادمة{" "}
+                  <button
+                    aria-label="تنبيهات الصلاة"
+                    title="تنبيهات الصلاة أثناء فتح التطبيق"
+                    onClick={bell}
+                  >
+                    {s.notifications ? <BellRing /> : <Bell />}
+                  </button>
+                </div>
+                <div className="next">
+                  <strong>{labels[next]}</strong>
+                  <span>{fmt(target)}</span>
+                </div>
+                <div className="remaining">
+                  <Clock3 size={18} /> متبقي على الأذان <b dir="ltr">{count}</b>
+                </div>
+              </>
+            ) : (
+              <h2>
+                {valid
+                  ? "مواقيت اليوم المحدد"
+                  : "تعذر حساب جميع الأوقات لهذا الموقع"}
+              </h2>
+            )}
+          </div>
+        </div>
+        <div className="times">
+          {times.map((d, i) => {
+            const Icon = icons[i];
+            return (
+              <button
+                key={i}
+                onClick={() =>
+                  home
+                    ? go("prayer")
+                    : document
+                        .querySelector("#options")
+                        ?.scrollIntoView({ behavior: "smooth" })
+                }
+                className={i === next && !offset && valid ? "current" : ""}
+              >
+                <Icon />
+                <span>
+                  {labels[i]}
+                  <b>{fmt(i === next && !offset ? target : d)}</b>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+      {!home && (
+        <section className="panel stack" id="options">
+          <div className="between">
+            <Place />
+            {dates(day)}
+          </div>
+          <div className="tools">
+            <label>
+              <small>التاريخ الميلادي</small>
+              <input
+                type="date"
+                value={cal}
+                onChange={(e) => {
+                  setCal(e.target.value);
+                  setApiData(null);
+                  setOffset(
+                    e.target.value
+                      ? Math.round(
+                          (Date.parse(e.target.value) -
+                            Date.parse(
+                              new Date().toLocaleDateString("sv-SE", {
+                                timeZone: s.city?.[3] || "Asia/Riyadh",
+                              }),
+                            )) /
+                            86400000,
+                        )
+                      : 0,
+                  );
+                }}
+              />
+            </label>
+            <label>
+              <small>طريقة الحساب</small>
+              <select
+                value={method}
+                onChange={(e) => {
+                  setApiData(null);
+                  put("user_preferences", {
+                    ...s.user_preferences,
+                    method: e.target.value,
+                  });
+                }}
+              >
+                {Object.entries(CALC_METHODS).map(([k, v]) => (
+                  <option value={k} key={k}>
+                    {v.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              <small>حساب العصر</small>
+              <select
+                value={madhab}
+                onChange={(e) => {
+                  setApiData(null);
+                  put("user_preferences", {
+                    ...s.user_preferences,
+                    madhab: e.target.value,
+                  });
+                }}
+              >
+                <option value="Shafi">الجمهور (شافعي/مالكي/حنبلي)</option>
+                <option value="Hanafi">المذهب الحنفي</option>
+              </select>
+            </label>
+          </div>
+          <div className="tools">
+            <button className="primary" onClick={bell}>
+              <Bell size={17} />
+              {s.notifications ? "إيقاف" : "تفعيل"} التنبيهات
+            </button>
+            <button disabled={apiBusy} onClick={checkAlAdhan}>
+              <RefreshCw size={16} className={apiBusy ? "spin" : ""} />
+              مقارنة عبر AlAdhan API
+            </button>
+            <button onClick={() => go("qibla")}>
+              <Navigation size={16} /> اتجاه القبلة
+            </button>
+            <button onClick={() => go("calendar")}>
+              <CalendarDays size={16} /> التقويم الهجري
+            </button>
+          </div>
+
+          {apiData && (
+            <div className="panel stack">
+              <strong>
+                مواقيت AlAdhan API ({apiData.hijriLabel || "مباشر"})
+              </strong>
+              <div className="tools">
+                {apiData.times.map((t, idx) => (
+                  <span className="tag" key={idx}>
+                    {labels[idx]}: <b dir="ltr">{t}</b>
+                  </span>
+                ))}
+              </div>
+              <small>المصدر: AlAdhan API</small>
+            </div>
+          )}
+
+          <p className="muted">
+            المصدر الأساسي يعمل دون إنترنت عبر Adhan JS (مع تقويم أم القرى) ويمكن
+            التحقق عبر AlAdhan API عند الاتصال. التنبيهات تعمل أثناء فتح التطبيق
+            فقط. الشروق ليس صلاة.
+          </p>
+        </section>
+      )}
+    </>
+  );
+}
+
+export function Compass() {
+  const c = usePlace(),
+    angle = QiblaService.getBearing(c[1], c[2]),
+    distanceKm = QiblaService.getDistanceKm(c[1], c[2]),
+    directionAr = QiblaService.getCompassDirectionAr(angle),
+    [heading, setHeading] = useState<number | null>(null),
+    [live, start] = useState(false),
+    [sensorErr, setSensorErr] = useState("");
+
+  useEffect(() => {
+    if (!live) return;
+    let received = false;
+    const handle = (e: any) => {
+      if (e.webkitCompassHeading != null) {
+        received = true;
+        setHeading(e.webkitCompassHeading);
+        setSensorErr("");
+      } else if (e.absolute && e.alpha != null) {
+        received = true;
+        setHeading(360 - e.alpha);
+        setSensorErr("");
+      }
+    };
+    const timer = setTimeout(() => {
+      if (!received) {
+        setSensorErr(
+          "لم تصل قراءة مطلقة من مستشعر البوصلة على هذا الجهاز. وجّه أعلى الهاتف نحو الشمال الجغرافي يدوياً.",
+        );
+      }
+    }, 3500);
+    window.addEventListener("deviceorientationabsolute", handle);
+    window.addEventListener("deviceorientation", handle);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("deviceorientationabsolute", handle);
+      window.removeEventListener("deviceorientation", handle);
+    };
+  }, [live]);
+
+  return (
+    <section className="panel centered stack">
+      <div className="between">
+        <Place />
+        <small dir="ltr">
+          {c[1].toFixed(3)}°, {c[2].toFixed(3)}°
+        </small>
+      </div>
+
+      <div
+        className="compass"
+        style={{ transform: `rotate(${-Number(heading || 0)}deg)` }}
+      >
+        <span className="cardinal n">شمال</span>
+        <span className="cardinal e">شرق</span>
+        <span className="cardinal s">جنوب</span>
+        <span className="cardinal w">غرب</span>
+        <div
+          className="qiblaNeedle"
+          style={{ transform: `rotate(${angle}deg)` }}
+          aria-hidden="true"
+        >
+          <span className="kaabaDot">🕋</span>
+          <Navigation size={44} fill="currentColor" style={{ transform: "rotate(-45deg)" }} />
+        </div>
+      </div>
+
+      <div>
+        <h2>
+          {angle.toFixed(1)}° باتجاه {directionAr}
+        </h2>
+        <p>
+          المسافة إلى الكعبة المشرفة:{" "}
+          <strong>{Math.round(distanceKm).toLocaleString("ar-EG")} كم</strong>
+        </p>
+      </div>
+
+      <p>
+        {heading !== null
+          ? "المستشعر نشط • ضع الهاتف أفقياً وحرّكه على شكل رقم 8 بعيداً عن المعادن للمعايرة."
+          : "البوصلة في الوضع الثابت • وجّه أعلى الشاشة نحو الشمال الحقيقي ثم اتجه نحو السهم الذهبي."}
+      </p>
+
+      {sensorErr && <div className="noticeBox">{sensorErr}</div>}
+
+      {!live ? (
+        <button
+          className="primary"
+          style={{ alignSelf: "center" }}
+          onClick={async () => {
+            try {
+              const d = (window as any).DeviceOrientationEvent;
+              if (!d) throw new Error("unsupported");
+              if (
+                d.requestPermission &&
+                (await d.requestPermission()) !== "granted"
+              )
+                throw new Error("denied");
+              setSensorErr("");
+              start(true);
+            } catch {
+              setSensorErr(
+                "المستشعر غير مدعوم أو لم يُمنح الإذن على هذا المتصفح. استخدم الاتجاه الموضح أعلاه.",
+              );
+              toast("المستشعر غير متاح");
+            }
+          }}
+        >
+          تشغيل مستشعر البوصلة التفاعلية
+        </button>
+      ) : (
+        <button
+          style={{ alignSelf: "center" }}
+          onClick={() => {
+            start(false);
+            setHeading(null);
+          }}
+        >
+          إيقاف المستشعر
+        </button>
+      )}
+    </section>
+  );
+}
