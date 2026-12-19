@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { Component, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -107,7 +107,7 @@ function Header({
     <header>
       <div className="wrap bar">
         <button className="brand" onClick={() => go("home")}>
-          <img src="/logo.svg" alt="" />
+          <img src="/logo.svg" alt="" width={55} height={55} />
           <span>
             طاعة<small dir="ltr">MR1 TAA’A</small>
           </span>
@@ -608,6 +608,85 @@ function SettingsPage({ installPrompt, onClearInstall }: { installPrompt: any; o
   );
 }
 
+export class ErrorBoundary extends Component<
+  { children: ReactNode },
+  { hasError: boolean; message: string }
+> {
+  state = { hasError: false, message: "" };
+
+  static getDerivedStateFromError(error: Error) {
+    return { hasError: true, message: error?.message || "" };
+  }
+
+  componentDidCatch(error: Error) {
+    console.error("MR1 TAA'A UI error:", error);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div
+          dir="rtl"
+          style={{
+            minHeight: "100vh",
+            display: "grid",
+            placeItems: "center",
+            padding: 24,
+            background: "#f7f9f6",
+            color: "#152f2a",
+            fontFamily: "Tajawal, Arial, sans-serif",
+            textAlign: "center",
+          }}
+        >
+          <div
+            style={{
+              maxWidth: 460,
+              background: "#fff",
+              border: "1px solid #e3eae5",
+              borderRadius: 20,
+              padding: 28,
+            }}
+          >
+            <img
+              src="/logo.svg"
+              alt="طاعة"
+              width={56}
+              height={56}
+              style={{ margin: "0 auto 12px", display: "block" }}
+            />
+            <h1 style={{ fontSize: 22, margin: "0 0 8px" }}>
+              حدث خطأ غير متوقع أثناء عرض الصفحة
+            </h1>
+            <p style={{ color: "#657773", margin: "0 0 18px", fontSize: 14 }}>
+              يمكنك إعادة تحميل الصفحة أو مسح ذاكرة التخزين المؤقت والمحاولة مجدداً.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                this.setState({ hasError: false, message: "" });
+                location.hash = "#home";
+                location.reload();
+              }}
+              style={{
+                background: "#08745b",
+                color: "#fff",
+                border: 0,
+                borderRadius: 12,
+                padding: "10px 20px",
+                fontWeight: 700,
+                cursor: "pointer",
+              }}
+            >
+              إعادة تحميل الصفحة
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 const current = () => location.hash.slice(1) || "home";
 
 export default function App() {
@@ -655,7 +734,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (page !== "read") window.scrollTo(0, 0);
+    if (page !== "read") window.scrollTo?.(0, 0);
   }, [hash, page]);
 
   const title =

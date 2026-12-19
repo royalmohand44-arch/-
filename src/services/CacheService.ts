@@ -43,9 +43,17 @@ export const CacheService = {
         if (stored !== undefined) return stored;
       }
 
-      const res = await fetch(url, {
-        signal: AbortSignal.timeout(opts?.timeoutMs ?? 18000),
-      });
+      const controller = new AbortController();
+      const timer = setTimeout(
+        () => controller.abort(),
+        opts?.timeoutMs ?? 18000,
+      );
+      let res: Response;
+      try {
+        res = await fetch(url, { signal: controller.signal });
+      } finally {
+        clearTimeout(timer);
+      }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = (await res.json()) as T;
       if (opts?.validate && !opts.validate(json)) {
@@ -65,7 +73,7 @@ export const CacheService = {
   },
 
   async downloadOfflineTextBundle(): Promise<void> {
-    const cache = await caches.open("taaa-content-2");
+    const cache = await caches.open("taaa-content-3");
     await cache.addAll([
       "/quran.json",
       "/bukhari.json",

@@ -1,5 +1,5 @@
-const SHELL_CACHE = "taaa-shell-2";
-const CONTENT_CACHE = "taaa-content-2";
+const SHELL_CACHE = "taaa-shell-3";
+const CONTENT_CACHE = "taaa-content-3";
 const SHELL_ASSETS = [
   "/",
   "/logo.svg",
@@ -20,7 +20,9 @@ self.addEventListener("install", (e) => {
   e.waitUntil(
     caches
       .open(SHELL_CACHE)
-      .then((c) => c.addAll(SHELL_ASSETS))
+      .then((c) =>
+        Promise.allSettled(SHELL_ASSETS.map((url) => c.add(url))),
+      )
       .then(() => self.skipWaiting()),
   );
 });
@@ -55,8 +57,10 @@ self.addEventListener("fetch", (e) => {
     e.respondWith(
       fetch(r)
         .then((res) => {
-          const clone = res.clone();
-          caches.open(SHELL_CACHE).then((c) => c.put("/", clone)).catch(() => {});
+          if (res.ok) {
+            const clone = res.clone();
+            caches.open(SHELL_CACHE).then((c) => c.put("/", clone)).catch(() => {});
+          }
           return res;
         })
         .catch(() => caches.match("/")),
