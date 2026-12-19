@@ -73,7 +73,7 @@ export const CacheService = {
   },
 
   async downloadOfflineTextBundle(): Promise<void> {
-    const cache = await caches.open("taaa-content-3");
+    const cache = await caches.open("taaa-content-4");
     await cache.addAll([
       "/quran.json",
       "/bukhari.json",

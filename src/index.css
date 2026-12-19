@@ -46,7 +46,7 @@ button:has(> svg),
 .between,
 .brand,
 .actions,
-nav,
+header nav,
 .heading,
 .date,
 h1,
@@ -127,11 +127,11 @@ header {
   color: var(--gold);
   letter-spacing: 1.35px;
 }
-nav {
+header nav {
   gap: clamp(14px, 2vw, 34px);
   height: 100%;
 }
-nav button {
+header nav button {
   display: flex;
   align-items: center;
   gap: 7px;
@@ -140,21 +140,21 @@ nav button {
   position: relative;
   white-space: nowrap;
 }
-nav button svg:first-child {
+header nav button svg:first-child {
   width: 19px;
 }
-nav button:has(> svg) {
+header nav button:has(> svg) {
   gap: 7px;
 }
-nav .selected,
-nav button:hover,
+header nav .selected,
+header nav button:hover,
 .quick button:hover,
 .row:hover,
 footer button:hover,
 a:hover {
   color: var(--main);
 }
-nav .selected:after {
+header nav .selected:after {
   content: "";
   position: absolute;
   bottom: 0;
@@ -741,10 +741,10 @@ a {
   .wrap {
     width: 93%;
   }
-  nav button svg:first-child {
+  header nav button svg:first-child {
     display: none;
   }
-  nav {
+  header nav {
     gap: 19px;
   }
   .shortcuts {
@@ -769,7 +769,7 @@ a {
   }
 }
 @media (max-width: 940px) {
-  nav {
+  header nav {
     display: none;
   }
   .actions .mobile {
@@ -1226,11 +1226,17 @@ a {
 @media (max-width: 940px) {
   .mobileBottomNav {
     position: fixed;
+    top: auto;
     bottom: 0;
+    left: 0;
+    right: 0;
     inset-inline: 0;
+    height: auto;
     z-index: 35;
     display: grid;
     grid-template-columns: repeat(5, 1fr);
+    align-items: stretch;
+    gap: 2px;
     background: var(--card);
     border-top: 1px solid var(--line);
     padding: 6px 4px max(6px, env(safe-area-inset-bottom));
@@ -1242,11 +1248,19 @@ a {
     align-items: center;
     justify-content: center;
     gap: 3px;
+    height: auto;
+    min-height: 48px;
+    white-space: nowrap;
     font-size: 11px;
     font-weight: 700;
     color: var(--muted);
     padding: 6px 2px;
     border-radius: 12px;
+  }
+  .mobileBottomNav button svg {
+    display: block;
+    width: 20px;
+    height: 20px;
   }
   .mobileBottomNav button.active {
     color: var(--main);
@@ -1311,6 +1325,8 @@ a {
 .audioBar {
   position: fixed;
   bottom: 12px;
+  left: 12px;
+  right: 12px;
   inset-inline: 12px;
   z-index: 40;
   display: flex;
@@ -1324,7 +1340,9 @@ a {
   grid-template-columns: minmax(180px, 1.2fr) minmax(160px, 2fr) auto;
   align-items: center;
   gap: 14px;
+  background: var(--card);
   background: color-mix(in srgb, var(--card) 96%, #034739);
+  border: 1px solid var(--line);
   border: 1px solid color-mix(in srgb, var(--gold) 55%, var(--line));
   border-radius: 18px;
   padding: 10px 14px;
@@ -1401,7 +1419,9 @@ a {
 
 @media (max-width: 940px) {
   .audioBar {
-    bottom: 66px;
+    bottom: 72px;
+    left: 8px;
+    right: 8px;
     inset-inline: 8px;
   }
   .audioBarInner {

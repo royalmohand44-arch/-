@@ -1,5 +1,5 @@
-const SHELL_CACHE = "taaa-shell-3";
-const CONTENT_CACHE = "taaa-content-3";
+const SHELL_CACHE = "taaa-shell-4";
+const CONTENT_CACHE = "taaa-content-4";
 const SHELL_ASSETS = [
   "/",
   "/logo.svg",
