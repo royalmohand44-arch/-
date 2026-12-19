@@ -66,18 +66,25 @@ export const PrayerService = {
     method: CalcMethodKey,
     madhab: AsrMadhabKey,
   ) {
+    const safeMethod = (
+      method && method in CalculationMethod ? method : "UmmAlQura"
+    ) as CalcMethodKey;
     const calc = (offsetDays: number) => {
       const at = new Date(date);
       at.setDate(at.getDate() + offsetDays);
-      const params = CalculationMethod[method]();
+      const params = CalculationMethod[safeMethod]();
       params.madhab = madhab === "Hanafi" ? Madhab.Hanafi : Madhab.Shafi;
-      if (
-        method === "UmmAlQura" &&
-        Number(
-          at.toLocaleString("en-u-ca-islamic-umalqura", { month: "numeric" }),
-        ) === 9
-      ) {
-        params.ishaInterval = 120;
+      try {
+        if (
+          safeMethod === "UmmAlQura" &&
+          Number(
+            at.toLocaleString("en-u-ca-islamic-umalqura", { month: "numeric" }),
+          ) === 9
+        ) {
+          params.ishaInterval = 120;
+        }
+      } catch {
+        // ignore if calendar locale unavailable
       }
       return new PrayerTimes(new Coordinates(city[1], city[2]), at, params);
     };

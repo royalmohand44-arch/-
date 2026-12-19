@@ -34,9 +34,30 @@ const labels = ["الفجر", "الشروق", "الظهر", "العصر", "ال�
 const icons = [MoonStar, Sunrise, Sun, CloudSun, Sunset, Moon];
 const pad = (x: number) => String(x).padStart(2, "0");
 
+function isValidCity(c: any): c is CityTuple {
+  if (
+    !Array.isArray(c) ||
+    c.length < 4 ||
+    typeof c[0] !== "string" ||
+    typeof c[1] !== "number" ||
+    typeof c[2] !== "number" ||
+    !Number.isFinite(c[1]) ||
+    !Number.isFinite(c[2]) ||
+    typeof c[3] !== "string"
+  ) {
+    return false;
+  }
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: c[3] });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function usePlace(): CityTuple {
   const s = useStore();
-  return (s.city || CITIES[0]) as CityTuple;
+  return isValidCity(s.city) ? s.city : (CITIES[0] as CityTuple);
 }
 
 export function Place() {
@@ -137,20 +158,34 @@ export function useTimes(offset = 0) {
     city = usePlace(),
     [now, tick] = useState(Date.now),
     zone = city[3],
-    method = (s.user_preferences?.method || "UmmAlQura") as CalcMethodKey,
-    madhab = (s.user_preferences?.madhab || "Shafi") as AsrMadhabKey;
+    rawMethod = s.user_preferences?.method,
+    method = (
+      rawMethod && rawMethod in CALC_METHODS ? rawMethod : "UmmAlQura"
+    ) as CalcMethodKey,
+    madhab = (
+      s.user_preferences?.madhab === "Hanafi" ? "Hanafi" : "Shafi"
+    ) as AsrMadhabKey;
 
   useEffect(() => {
     const id = setInterval(() => tick(Date.now()), 1000);
     return () => clearInterval(id);
   }, []);
 
-  const dateStr = new Date(now).toLocaleDateString("sv-SE", { timeZone: zone });
+  let dateStr: string;
+  try {
+    dateStr = new Date(now).toLocaleDateString("sv-SE", { timeZone: zone });
+  } catch {
+    dateStr = new Date(now).toISOString().slice(0, 10);
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+    dateStr = new Date(now).toISOString().slice(0, 10);
+  }
   const { times, tomorrowFajr, day, source } = useMemo(() => {
     const d = new Date(dateStr + "T12:00:00");
-    d.setDate(d.getDate() + offset);
-    const res = PrayerService.calculateLocal(city, d, method, madhab);
-    return { ...res, day: d };
+    const safeDay = isNaN(+d) ? new Date() : d;
+    safeDay.setDate(safeDay.getDate() + offset);
+    const res = PrayerService.calculateLocal(city, safeDay, method, madhab);
+    return { ...res, day: safeDay };
   }, [city, dateStr, method, madhab, offset]);
 
   const i = times.findIndex((d, j) => j !== 1 && +d > now),

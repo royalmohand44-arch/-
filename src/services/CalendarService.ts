@@ -26,19 +26,28 @@ export interface HijriParts {
 }
 
 export function getHijriParts(date: Date): HijriParts {
-  const numFmt = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura", {
-    day: "numeric",
-    month: "numeric",
-    year: "numeric",
-  });
-  const parts = numFmt.formatToParts(date);
-  const day = Number(parts.find((p) => p.type === "day")?.value || 1);
-  const month = Number(parts.find((p) => p.type === "month")?.value || 1);
-  const year = Number(parts.find((p) => p.type === "year")?.value || 1448);
-  const monthName = new Intl.DateTimeFormat("ar-EG-u-ca-islamic-umalqura", {
-    month: "long",
-  }).format(date);
-  return { day, month, year, monthName };
+  try {
+    const numFmt = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura", {
+      day: "numeric",
+      month: "numeric",
+      year: "numeric",
+    });
+    const parts = numFmt.formatToParts(date);
+    const day = Number(parts.find((p) => p.type === "day")?.value || 1);
+    const month = Number(parts.find((p) => p.type === "month")?.value || 1);
+    const year = Number(parts.find((p) => p.type === "year")?.value || 1448);
+    const monthName = new Intl.DateTimeFormat("ar-EG-u-ca-islamic-umalqura", {
+      month: "long",
+    }).format(date);
+    return { day, month, year, monthName };
+  } catch {
+    return {
+      day: date.getDate(),
+      month: date.getMonth() + 1,
+      year: date.getFullYear(),
+      monthName: "",
+    };
+  }
 }
 
 export interface CalendarDay {
@@ -55,18 +64,28 @@ export const CalendarService = {
   getHijriParts,
 
   formatDualDate(date: Date): { hijri: string; gregorian: string } {
-    const hijri = date.toLocaleDateString("ar-EG-u-ca-islamic-umalqura-nu-latn", {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    });
-    const gregorian = date.toLocaleDateString("ar-EG-u-ca-gregory-nu-latn", {
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    });
-    return { hijri, gregorian: `${gregorian} م` };
+    let hijri = "";
+    let gregorian = "";
+    try {
+      hijri = date.toLocaleDateString("ar-EG-u-ca-islamic-umalqura-nu-latn", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      });
+    } catch {
+      hijri = "";
+    }
+    try {
+      gregorian = `${date.toLocaleDateString("ar-EG-u-ca-gregory-nu-latn", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      })} م`;
+    } catch {
+      gregorian = date.toISOString().slice(0, 10);
+    }
+    return { hijri: hijri || gregorian, gregorian };
   },
 
   buildGregorianMonth(year: number, monthIndex: number): {
