@@ -13,6 +13,10 @@ class AudioService extends ChangeNotifier {
   String? currentTitle;
   String? currentSubtitle;
   String? currentId;
+  /// Currently playing ayah key `"surah:ayah"`, or null if not playing an ayah.
+  String? playingAyahKey;
+  /// Invoked when an individual ayah finishes so the reader can auto-advance.
+  VoidCallback? onAyahCompleted;
   bool isAzan = false;
   bool isPlaying = false;
   bool isLoading = false;
@@ -51,9 +55,18 @@ class AudioService extends ChangeNotifier {
       isLoading = state == ProcessingState.loading ||
           state == ProcessingState.buffering;
       if (state == ProcessingState.completed) {
+        final hadAyahCallback = playingAyahKey != null && onAyahCompleted != null;
         isPlaying = false;
         isAzan = false;
         position = Duration.zero;
+        if (hadAyahCallback) {
+          final cb = onAyahCompleted;
+          playingAyahKey = null;
+          notifyListeners();
+          cb?.call();
+          return;
+        }
+        playingAyahKey = null;
       }
       notifyListeners();
     });
@@ -337,6 +350,38 @@ class AudioService extends ChangeNotifier {
     }
   }
 
+  Future<void> playAyah({
+    required int surahId,
+    required int ayahNum,
+    required String surahName,
+    String reciterFolder = 'Alafasy_128kbps',
+    String reciterName = 'مشاري راشد العفاسي',
+    VoidCallback? onCompleted,
+  }) async {
+    final s = surahId.toString().padLeft(3, '0');
+    final a = ayahNum.toString().padLeft(3, '0');
+    final url = 'https://everyayah.com/data/$reciterFolder/$s$a.mp3';
+    final key = '$surahId:$ayahNum';
+    try {
+      onAyahCompleted = null;
+      await _player.stop();
+      currentId = 'ayah:$key';
+      playingAyahKey = key;
+      currentTitle = 'سورة $surahName • آية $ayahNum';
+      currentSubtitle = reciterName;
+      isAzan = false;
+      onAyahCompleted = onCompleted;
+      notifyListeners();
+      await _player.setUrl(url);
+      await _player.play();
+    } catch (_) {
+      isPlaying = false;
+      playingAyahKey = null;
+      onAyahCompleted = null;
+      notifyListeners();
+    }
+  }
+
   Future<void> playStream({
     required String id,
     required String title,
@@ -344,6 +389,8 @@ class AudioService extends ChangeNotifier {
     required String url,
   }) async {
     try {
+      onAyahCompleted = null;
+      playingAyahKey = null;
       await _player.stop();
       currentId = id;
       currentTitle = title;
@@ -371,6 +418,8 @@ class AudioService extends ChangeNotifier {
   }
 
   Future<void> stop() async {
+    onAyahCompleted = null;
+    playingAyahKey = null;
     try {
       await _player.stop();
     } catch (_) {}

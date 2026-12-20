@@ -1,7 +1,7 @@
 name: taaa
 description: "طاعة — رفيق المسلم اليومي (القرآن الكريم، مواقيت الصلاة، الأذان، القبلة، الأذكار، والتلاوات)"
 publish_to: "none"
-version: 2.4.0+10
+version: 2.5.0+11
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -52,6 +52,7 @@ flutter:
   assets:
     - assets/audio/azan.mp3
     - assets/data/quran.json
+    - assets/data/tafseer_muyassar.json
     - assets/data/adhkar.json
     - assets/data/hisn.json
     - assets/data/names.json
