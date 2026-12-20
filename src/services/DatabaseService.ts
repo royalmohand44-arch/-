@@ -114,6 +114,24 @@ export const DatabaseService = {
     notify();
   },
 
+  async switchOwner(nextOwner: string, seedFromGuest = false) {
+    const prevGuest = owner === "guest" ? { ...state } : null;
+    owner = nextOwner || "guest";
+    const loaded = (await safeIdbGet(owner)) || {};
+    if (
+      seedFromGuest &&
+      prevGuest &&
+      Object.keys(prevGuest).length > 0 &&
+      Object.keys(loaded).length === 0
+    ) {
+      state = prevGuest;
+      await safeIdbSet(owner, state);
+    } else {
+      state = loaded;
+    }
+    notify();
+  },
+
   put(key: string, value: any) {
     state = { ...state, [key]: value };
     notify();

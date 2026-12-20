@@ -1,4 +1,12 @@
-import { Component, useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  Component,
+  lazy,
+  Suspense,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -43,27 +51,74 @@ import {
   type Verse,
 } from "./data";
 import { CacheService, DatabaseService } from "./services";
-import {
-  Adhkar,
-  GlobalSearch,
-  Hadiths,
-  Library,
-  Names,
-  Saved,
-  Tasbih,
-} from "./Content";
 import { Alerts, Compass, Prayer } from "./Prayer";
 import { Reader, Index, Save, Share, Status } from "./Reader";
-import { AudioLibrary, PersistentAudioBar } from "./components/AudioPlayer";
-import {
-  HajjUmrahGuide,
-  HifzTracker,
-  HijriCalendar,
-  IslamicAssistant,
-  KhatmaTracker,
-  TajweedAcademy,
-  ZakatCalculator,
-} from "./components/AdvancedTools";
+
+const PersistentAudioBar = lazy(() =>
+  import("./components/AudioPlayer").then((m) => ({
+    default: m.PersistentAudioBar,
+  })),
+);
+
+const Adhkar = lazy(() =>
+  import("./Content").then((m) => ({ default: m.Adhkar })),
+);
+const GlobalSearch = lazy(() =>
+  import("./Content").then((m) => ({ default: m.GlobalSearch })),
+);
+const Hadiths = lazy(() =>
+  import("./Content").then((m) => ({ default: m.Hadiths })),
+);
+const Library = lazy(() =>
+  import("./Content").then((m) => ({ default: m.Library })),
+);
+const Names = lazy(() =>
+  import("./Content").then((m) => ({ default: m.Names })),
+);
+const Saved = lazy(() =>
+  import("./Content").then((m) => ({ default: m.Saved })),
+);
+const Tasbih = lazy(() =>
+  import("./Content").then((m) => ({ default: m.Tasbih })),
+);
+const AudioLibrary = lazy(() =>
+  import("./components/AudioPlayer").then((m) => ({ default: m.AudioLibrary })),
+);
+const HajjUmrahGuide = lazy(() =>
+  import("./components/AdvancedTools").then((m) => ({
+    default: m.HajjUmrahGuide,
+  })),
+);
+const HifzTracker = lazy(() =>
+  import("./components/AdvancedTools").then((m) => ({
+    default: m.HifzTracker,
+  })),
+);
+const HijriCalendar = lazy(() =>
+  import("./components/AdvancedTools").then((m) => ({
+    default: m.HijriCalendar,
+  })),
+);
+const IslamicAssistant = lazy(() =>
+  import("./components/AdvancedTools").then((m) => ({
+    default: m.IslamicAssistant,
+  })),
+);
+const KhatmaTracker = lazy(() =>
+  import("./components/AdvancedTools").then((m) => ({
+    default: m.KhatmaTracker,
+  })),
+);
+const TajweedAcademy = lazy(() =>
+  import("./components/AdvancedTools").then((m) => ({
+    default: m.TajweedAcademy,
+  })),
+);
+const ZakatCalculator = lazy(() =>
+  import("./components/AdvancedTools").then((m) => ({
+    default: m.ZakatCalculator,
+  })),
+);
 
 const primaryNav = [
   ["home", "الرئيسية", House],
@@ -432,13 +487,21 @@ function Daily({ q }: { q: Surah[] }) {
 
 function SettingsPage({ installPrompt, onClearInstall }: { installPrompt: any; onClearInstall: () => void }) {
   const [email, set] = useState(""),
+    [password, setPassword] = useState(""),
+    [authMode, setAuthMode] = useState<"login" | "signup" | "magic">("login"),
     [user, account] = useState(""),
+    [lastSync, setLastSync] = useState(""),
     [busy, wait] = useState(false);
 
   useEffect(() => {
-    db?.auth
+    if (!db) return;
+    db.auth
       .getSession()
       .then(({ data }) => account(data.session?.user.email || ""));
+    const { data: sub } = db.auth.onAuthStateChange((_ev, session) => {
+      account(session?.user.email || "");
+    });
+    return () => sub.subscription.unsubscribe();
   }, []);
 
   async function offline() {
@@ -465,12 +528,72 @@ function SettingsPage({ installPrompt, onClearInstall }: { installPrompt: any; o
     wait(true);
     try {
       await sync(down);
-      toast("تمت المزامنة بنجاح");
-    } catch {
-      toast("فشلت المزامنة، يرجى إعادة المحاولة");
+      setLastSync(new Date().toLocaleTimeString("ar-EG"));
+      toast(down ? "تمت الاستعادة من السحابة بنجاح" : "تم رفع النسخة السحابية بنجاح");
+    } catch (err: any) {
+      toast(`فشلت المزامنة: ${err?.message || "يرجى إعادة المحاولة"}`);
     } finally {
       wait(false);
     }
+  }
+
+  async function handleAuth(e: React.FormEvent) {
+    e.preventDefault();
+    if (!db) return;
+    wait(true);
+    try {
+      if (authMode === "magic") {
+        const { error } = await db.auth.signInWithOtp({
+          email,
+          options: { emailRedirectTo: `${window.location.origin}/#settings` },
+        });
+        toast(error ? `تعذر إرسال الرابط: ${error.message}` : "راجع بريدك لتسجيل الدخول");
+        return;
+      }
+      if (authMode === "signup") {
+        const { data, error } = await db.auth.signUp({ email, password });
+        if (error) {
+          toast(`تعذر إنشاء الحساب: ${error.message}`);
+          return;
+        }
+        if (data.session?.user) {
+          await DatabaseService.switchOwner(data.session.user.id, true);
+          account(data.session.user.email || "");
+          toast("تم إنشاء الحساب ونقل بيانات الضيف المحلية");
+        } else {
+          toast("تم إنشاء الحساب، راجع بريدك للتأكيد");
+        }
+        setPassword("");
+        return;
+      }
+      const { data, error } = await db.auth.signInWithPassword({ email, password });
+      if (error) {
+        toast(`بيانات الدخول غير صحيحة: ${error.message}`);
+        return;
+      }
+      if (data.session?.user) {
+        await DatabaseService.switchOwner(data.session.user.id, true);
+        account(data.session.user.email || "");
+        toast("تم تسجيل الدخول بنجاح — يمكنك الآن الرفع أو الاستعادة");
+      }
+      setPassword("");
+    } finally {
+      wait(false);
+    }
+  }
+
+  function importBackup(file: File | undefined) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const count = DatabaseService.importJson(String(reader.result || ""));
+        toast(`تم استيراد ${count} قسم من النسخة الاحتياطية`);
+      } catch (err: any) {
+        toast(`تعذر الاستيراد: ${err?.message || "ملف غير صالح"}`);
+      }
+    };
+    reader.readAsText(file);
   }
 
   async function installApp() {
@@ -515,6 +638,20 @@ function SettingsPage({ installPrompt, onClearInstall }: { installPrompt: any; o
           >
             تصدير نسخة احتياطية JSON
           </button>
+          <label className="fileBtn" style={{ cursor: "pointer" }}>
+            <input
+              type="file"
+              accept="application/json,.json"
+              style={{ display: "none" }}
+              onChange={(e) => {
+                importBackup(e.target.files?.[0]);
+                e.target.value = "";
+              }}
+            />
+            <span className="pill" style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "9px 14px" }}>
+              استيراد نسخة احتياطية JSON
+            </span>
+          </label>
         </div>
       </section>
 
@@ -529,18 +666,24 @@ function SettingsPage({ installPrompt, onClearInstall }: { installPrompt: any; o
           </p>
         ) : user ? (
           <>
-            <p>{user}</p>
+            <p>
+              مسجّل الدخول: <strong>{user}</strong>
+              {lastSync ? ` • آخر مزامنة: ${lastSync}` : ""}
+            </p>
             <div className="tools">
-              <button disabled={busy} onClick={() => transfer(false)}>
+              <button disabled={busy} className="primary" onClick={() => transfer(false)}>
                 رفع نسخة سحابية
               </button>
               <button disabled={busy} onClick={() => transfer(true)}>
                 استعادة من السحابة
               </button>
               <button
+                disabled={busy}
                 onClick={async () => {
                   await db?.auth.signOut();
-                  location.reload();
+                  await DatabaseService.switchOwner("guest", false);
+                  account("");
+                  toast("تم تسجيل الخروج والعودة لوضع الضيف");
                 }}
               >
                 تسجيل الخروج
@@ -548,25 +691,64 @@ function SettingsPage({ installPrompt, onClearInstall }: { installPrompt: any; o
             </div>
           </>
         ) : (
-          <form
-            className="tools"
-            onSubmit={async (e) => {
-              e.preventDefault();
-              const r = await db?.auth.signInWithOtp({ email });
-              toast(
-                r?.error ? "تعذر إرسال الرابط" : "راجع بريدك لتسجيل الدخول",
-              );
-            }}
-          >
-            <input
-              type="email"
-              required
-              placeholder="البريد الإلكتروني"
-              value={email}
-              onChange={(e) => set(e.target.value)}
-            />
-            <button className="primary">إرسال رابط الدخول</button>
-          </form>
+          <div className="stack">
+            <div className="tools">
+              <button
+                type="button"
+                className={authMode === "login" ? "primary" : ""}
+                onClick={() => setAuthMode("login")}
+              >
+                تسجيل الدخول
+              </button>
+              <button
+                type="button"
+                className={authMode === "signup" ? "primary" : ""}
+                onClick={() => setAuthMode("signup")}
+              >
+                إنشاء حساب جديد
+              </button>
+              <button
+                type="button"
+                className={authMode === "magic" ? "primary" : ""}
+                onClick={() => setAuthMode("magic")}
+              >
+                رابط دخول بالبريد
+              </button>
+            </div>
+            <form className="tools" onSubmit={handleAuth}>
+              <input
+                type="email"
+                required
+                autoComplete="email"
+                placeholder="البريد الإلكتروني"
+                value={email}
+                onChange={(e) => set(e.target.value)}
+              />
+              {authMode !== "magic" && (
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  autoComplete={authMode === "signup" ? "new-password" : "current-password"}
+                  placeholder="كلمة المرور (6 أحرف على الأقل)"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+              )}
+              <button disabled={busy} className="primary">
+                {busy
+                  ? "جارٍ المعالجة…"
+                  : authMode === "login"
+                    ? "دخول"
+                    : authMode === "signup"
+                      ? "إنشاء حساب"
+                      : "إرسال رابط الدخول"}
+              </button>
+            </form>
+            <small className="muted">
+              تتم مزامنة العلامات، المفضلة، الختمة، الحفظ، الملاحظات، قوائم التشغيل، وتفضيلاتك بأمان عبر RLS.
+            </small>
+          </div>
         )}
       </section>
 
@@ -867,7 +1049,7 @@ export default function App() {
               <h1>{title || "أقسام طاعة"}</h1>
             </div>
           )}
-          {content()}
+          <Suspense fallback={<Status />}>{content()}</Suspense>
           <footer className="between">
             <span>
               <Star size={15} /> نورٌ في يومك، ورفيقٌ في رحلتك.
@@ -880,7 +1062,9 @@ export default function App() {
         </main>
       </div>
 
-      <PersistentAudioBar />
+      <Suspense fallback={null}>
+        <PersistentAudioBar />
+      </Suspense>
       <MobileBottomNav route={page} onMore={() => setMenuOpen(true)} />
 
       {notice && (

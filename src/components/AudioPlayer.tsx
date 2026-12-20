@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import {
+  Check,
+  Download,
   Headphones,
   ListMusic,
+  Moon,
   Pause,
   Play,
   Plus,
@@ -26,6 +29,7 @@ import {
   type AudioPlaylist,
   type AudioTrack,
   type MP3Reciter,
+  type SleepTimerMode,
   type Surah,
 } from "../services";
 import { norm } from "../data";
@@ -39,6 +43,22 @@ function formatTime(sec: number): string {
 
 export function PersistentAudioBar() {
   const a = useAudioState();
+  const [sleepLabel, setSleepLabel] = useState("");
+
+  useEffect(() => {
+    if (!a.sleepEndsAt) {
+      setSleepLabel(a.sleepMode === "track" ? "نهاية المقطع" : "");
+      return;
+    }
+    const tick = () => {
+      const rem = Math.max(0, Math.ceil((a.sleepEndsAt! - Date.now()) / 60_000));
+      setSleepLabel(`${rem} د`);
+    };
+    tick();
+    const id = window.setInterval(tick, 15_000);
+    return () => window.clearInterval(id);
+  }, [a.sleepEndsAt, a.sleepMode]);
+
   if (!a.track) return null;
 
   return (
@@ -60,7 +80,11 @@ export function PersistentAudioBar() {
           </button>
           <div className="audioText">
             <strong>{a.track.title}</strong>
-            <small>{a.error || a.track.subtitle}</small>
+            <small>
+              {a.error || a.track.subtitle}
+              {sleepLabel ? ` • ⏱ ${sleepLabel}` : ""}
+              {a.loopLimit > 0 ? ` • تكرار ${a.loopsCompleted + 1}/${a.loopLimit}` : ""}
+            </small>
           </div>
         </div>
 
@@ -120,6 +144,31 @@ export function PersistentAudioBar() {
               </option>
             ))}
           </select>
+          <select
+            className="audioRate hideMobile"
+            aria-label="مؤقت النوم"
+            title="مؤقت النوم"
+            value={String(a.sleepMode)}
+            onChange={(e) => {
+              const v = e.target.value;
+              const mode: SleepTimerMode =
+                v === "off" || v === "track" ? v : (Number(v) as 15 | 30 | 60);
+              AudioService.setSleepTimer(mode);
+              toast(
+                mode === "off"
+                  ? "تم إيقاف مؤقت النوم"
+                  : mode === "track"
+                    ? "سيتوقف التشغيل عند نهاية المقطع"
+                    : `سيتوقف التشغيل بعد ${mode} دقيقة`,
+              );
+            }}
+          >
+            <option value="off">مؤقت</option>
+            <option value="track">نهاية المقطع</option>
+            <option value="15">15 د</option>
+            <option value="30">30 د</option>
+            <option value="60">60 د</option>
+          </select>
           <button
             className="icon sm hideMobile"
             title={a.muted ? "إلغاء الكتم" : "كتم"}
@@ -170,6 +219,72 @@ export function AudioLibrary({ q }: { q: Surah[] }) {
     s.user_preferences?.voice || AYAH_RECITERS[0].id,
   );
   const [newPlaylistName, setNewPlaylistName] = useState("");
+  const [cachedUrls, setCachedUrls] = useState<Set<string>>(new Set());
+  const [downloadingUrl, setDownloadingUrl] = useState<string>("");
+  const [rangeSurahId, setRangeSurahId] = useState<number>(1);
+  const [rangeFrom, setRangeFrom] = useState<number>(1);
+  const [rangeTo, setRangeTo] = useState<number>(7);
+  const [rangeRepeat, setRangeRepeat] = useState<number>(3);
+
+  useEffect(() => {
+    AudioService.listCachedUrls().then(setCachedUrls);
+  }, []);
+
+  async function toggleOfflineSurah(sr: Surah) {
+    if (!activeMoshaf) return;
+    const url = AudioService.buildSurahUrl(activeMoshaf.server, sr.id);
+    if (cachedUrls.has(url)) {
+      await AudioService.removeCachedTrack(url);
+      setCachedUrls((prev) => {
+        const next = new Set(prev);
+        next.delete(url);
+        return next;
+      });
+      toast(`تم حذف سورة ${sr.name} من التخزين المحلي`);
+      return;
+    }
+    setDownloadingUrl(url);
+    try {
+      await AudioService.downloadTrack(url);
+      setCachedUrls((prev) => new Set(prev).add(url));
+      toast(`تم حفظ سورة ${sr.name} للاستماع دون إنترنت`);
+    } catch (err: any) {
+      toast(err?.message || "تعذر تنزيل السورة للاستماع دون إنترنت");
+    } finally {
+      setDownloadingUrl("");
+    }
+  }
+
+  function playAyahRange() {
+    const surah = q.find((x) => x.id === rangeSurahId);
+    if (!surah) return;
+    const start = Math.max(1, Math.min(rangeFrom, surah.verses.length));
+    const end = Math.max(start, Math.min(rangeTo, surah.verses.length));
+    const rec =
+      AYAH_RECITERS.find((r) => r.id === ayahReciterId) || AYAH_RECITERS[0];
+    const queue: AudioTrack[] = surah.verses
+      .filter((v) => v.id >= start && v.id <= end)
+      .map((v) => ({
+        url: AudioService.buildAyahUrl(rec.id, v.num),
+        title: `سورة ${surah.name} • آية ${v.id}`,
+        subtitle: `${rec.name} • نطاق ${start}-${end}`,
+        mode: "ayah",
+        surahId: surah.id,
+        ayahNum: v.num,
+        reciterId: rec.id,
+      }));
+    if (!queue.length) return;
+    AudioService.playTrack(queue[0], queue, 0, {
+      repeat: rangeRepeat === 1 ? "off" : "all",
+      loopLimit: rangeRepeat === 0 ? 0 : rangeRepeat === 1 ? 0 : rangeRepeat,
+      resetLoops: true,
+    });
+    toast(
+      rangeRepeat === 0
+        ? `تشغيل متكرر مستمر للآيات ${start}–${end}`
+        : `تشغيل الآيات ${start}–${end} (${rangeRepeat} مرات)`,
+    );
+  }
 
   useEffect(() => {
     let live = true;
@@ -446,20 +561,49 @@ export function AudioLibrary({ q }: { q: Surah[] }) {
                         </div>
                         <Play size={18} />
                       </button>
-                      {playlists.length > 0 && (
-                        <button
-                          className="chipBtn"
-                          title="إضافة إلى أول قائمة تشغيل"
-                          onClick={() =>
-                            addSurahToPlaylist(playlists[0].id, sr)
-                          }
-                        >
-                          <Plus size={14} /> {playlists[0].name}
-                        </button>
-                      )}
+                      <div className="tools" style={{ gap: 6, flexWrap: "wrap" }}>
+                        {playlists.length > 0 && (
+                          <button
+                            className="chipBtn"
+                            title="إضافة إلى أول قائمة تشغيل"
+                            onClick={() =>
+                              addSurahToPlaylist(playlists[0].id, sr)
+                            }
+                          >
+                            <Plus size={14} /> {playlists[0].name}
+                          </button>
+                        )}
+                        {(() => {
+                          const url = AudioService.buildSurahUrl(activeMoshaf.server, sr.id);
+                          const isSaved = cachedUrls.has(url);
+                          const isBusy = downloadingUrl === url;
+                          return (
+                            <button
+                              className={`chipBtn ${isSaved ? "activeIcon" : ""}`}
+                              title={isSaved ? "محفوظة دون إنترنت (اضغط للحذف)" : "تنزيل للاستماع دون إنترنت"}
+                              disabled={isBusy}
+                              onClick={() => toggleOfflineSurah(sr)}
+                            >
+                              {isBusy ? (
+                                <Loader2 size={13} className="spin" />
+                              ) : isSaved ? (
+                                <Check size={13} />
+                              ) : (
+                                <Download size={13} />
+                              )}
+                              {isSaved ? "محفوظة" : "أوفلاين"}
+                            </button>
+                          );
+                        })()}
+                      </div>
                     </div>
                   ))}
               </div>
+              {cachedUrls.size > 0 && (
+                <small className="muted">
+                  السور المحفوظة للاستماع دون إنترنت: {cachedUrls.size}
+                </small>
+              )}
             </>
           )}
         </div>
@@ -467,6 +611,66 @@ export function AudioLibrary({ q }: { q: Surah[] }) {
 
       {tab === "ayah" && (
         <div className="stack">
+          <div className="panel stack">
+            <h3>
+              <Moon size={16} style={{ display: "inline", verticalAlign: "-3px" }} />{" "}
+              تكرار نطاق آيات للحفظ
+            </h3>
+            <div className="tools" style={{ flexWrap: "wrap" }}>
+              <select
+                value={rangeSurahId}
+                onChange={(e) => {
+                  const id = Number(e.target.value);
+                  const sr = q.find((x) => x.id === id);
+                  setRangeSurahId(id);
+                  setRangeFrom(1);
+                  setRangeTo(Math.min(7, sr?.verses.length || 7));
+                }}
+              >
+                {q.map((sr) => (
+                  <option key={sr.id} value={sr.id}>
+                    {sr.id}. {sr.name}
+                  </option>
+                ))}
+              </select>
+              <input
+                type="number"
+                min={1}
+                max={q.find((x) => x.id === rangeSurahId)?.verses.length || 286}
+                value={rangeFrom}
+                onChange={(e) => setRangeFrom(Number(e.target.value) || 1)}
+                style={{ width: 90 }}
+                aria-label="من الآية"
+                placeholder="من"
+              />
+              <input
+                type="number"
+                min={rangeFrom}
+                max={q.find((x) => x.id === rangeSurahId)?.verses.length || 286}
+                value={rangeTo}
+                onChange={(e) => setRangeTo(Number(e.target.value) || rangeFrom)}
+                style={{ width: 90 }}
+                aria-label="إلى الآية"
+                placeholder="إلى"
+              />
+              <select
+                value={rangeRepeat}
+                onChange={(e) => setRangeRepeat(Number(e.target.value))}
+                aria-label="عدد التكرارات"
+              >
+                <option value={1}>مرة واحدة</option>
+                <option value={3}>3 مرات</option>
+                <option value={5}>5 مرات</option>
+                <option value={7}>7 مرات</option>
+                <option value={10}>10 مرات</option>
+                <option value={0}>تكرار مستمر ∞</option>
+              </select>
+              <button className="primary" onClick={playAyahRange}>
+                <Play size={16} /> تشغيل النطاق
+              </button>
+            </div>
+          </div>
+
           <div className="panel stack">
             <label>
               <small>اختر القارئ (حفص عن عاصم • CDN Islamic Network)</small>

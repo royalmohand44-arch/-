@@ -35,6 +35,7 @@ export {
   type MP3Reciter,
   type AudioTrack,
   type RepeatMode,
+  type SleepTimerMode,
 } from "./AudioService";
 export {
   HadithService,
