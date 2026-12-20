@@ -113,6 +113,106 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           ls -lh out/
 
+      - name: Verify APK signature, alignment, manifest & ABIs
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set +e
+          BUILD_TOOLS="$(ls -d "$ANDROID_HOME/build-tools/"* | sort -V | tail -n 1)"
+          APKSIGNER="$BUILD_TOOLS/apksigner"
+          ZIPALIGN="$BUILD_TOOLS/zipalign"
+          AAPT2="$BUILD_TOOLS/aapt2"
+          echo "::warning::BUILD_TOOLS=$BUILD_TOOLS"
+
+          # Dump manifest badging (package, versionCode, sdkVersion, targetSdkVersion, native-code)
+          "$AAPT2" dump badging out/app-release.apk > /tmp/badging.txt 2>&1
+          grep -E "^(package:|sdkVersion:|targetSdkVersion:|native-code:|application-label:|application-debuggable)" /tmp/badging.txt | while IFS= read -r line; do
+            echo "::warning::BADGING: $line"
+          done
+
+          # Check existing signature & alignment
+          "$APKSIGNER" verify --verbose --print-certs out/app-release.apk > /tmp/verify_before.txt 2>&1
+          VERIFY_RC=$?
+          echo "::warning::VERIFY_BEFORE_RC=$VERIFY_RC"
+          grep -E "Verifies|Verified using|Number of signers|Signer #1 certificate DN|Signer #1 certificate SHA-256|ERROR|DOES NOT VERIFY|Missing" /tmp/verify_before.txt | head -n 20 | while IFS= read -r line; do
+            echo "::warning::VERIFY_BEFORE: $line"
+          done
+
+          "$ZIPALIGN" -c -v 4 out/app-release.apk > /tmp/align_before.txt 2>&1
+          ALIGN_RC=$?
+          echo "::warning::ALIGN_4_BEFORE_RC=$ALIGN_RC"
+          tail -n 3 /tmp/align_before.txt | while IFS= read -r line; do
+            echo "::warning::ALIGN_4_BEFORE: $line"
+          done
+
+          # Check 16KB page alignment (Android 15/16)
+          "$ZIPALIGN" -c -P 16 4 out/app-release.apk > /tmp/align16.txt 2>&1
+          echo "::warning::ALIGN_16K_RC=$?"
+
+          # Check APK internal structure (ABIs, dex, manifest, META-INF)
+          unzip -l out/app-release.apk > /tmp/apk_files.txt
+          echo "::warning::ABIS=$(grep -oE 'lib/[^/]+' /tmp/apk_files.txt | sort -u | tr '\n' ' ')"
+          echo "::warning::DEX_COUNT=$(grep -cE 'classes[0-9]*\.dex$' /tmp/apk_files.txt)"
+          echo "::warning::META_INF=$(grep -oE 'META-INF/[^ ]+' /tmp/apk_files.txt | head -n 10 | tr '\n' ' ')"
+          echo "::warning::HAS_MANIFEST=$(grep -c 'AndroidManifest.xml' /tmp/apk_files.txt)"
+          echo "::warning::HAS_AZAN_RAW=$(grep -c 'res/raw/azan.mp3\|res/.*mp3' /tmp/apk_files.txt)"
+
+          # If missing/invalid signature OR misaligned, zipalign + sign cleanly with v1+v2+v3
+          if [ $VERIFY_RC -ne 0 ] || [ $ALIGN_RC -ne 0 ] || ! grep -q "Verified using v1 scheme (JAR signing): true" /tmp/verify_before.txt || ! grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" /tmp/verify_before.txt; then
+            echo "::warning::Re-aligning and re-signing APK with v1+v2+v3 schemes..."
+            cp out/app-release.apk out/unsigned-tmp.apk
+            # Strip old META-INF signatures before re-aligning/re-signing
+            zip -d out/unsigned-tmp.apk "META-INF/*.SF" "META-INF/*.RSA" "META-INF/*.DSA" "META-INF/*.EC" "META-INF/MANIFEST.MF" >/dev/null 2>&1 || true
+            "$ZIPALIGN" -f -p 4 out/unsigned-tmp.apk out/aligned-tmp.apk
+            if [ -n "${KEYSTORE_FILE:-}" ] && [ -f "${KEYSTORE_FILE:-}" ]; then
+              "$APKSIGNER" sign \
+                --v1-signing-enabled true \
+                --v2-signing-enabled true \
+                --v3-signing-enabled true \
+                --ks "$KEYSTORE_FILE" \
+                --ks-key-alias "$KEY_ALIAS" \
+                --ks-pass "env:KEYSTORE_PASSWORD" \
+                --key-pass "env:KEY_PASSWORD" \
+                --out out/app-release.apk \
+                out/aligned-tmp.apk
+            else
+              KEYSTORE_TMP="$HOME/.android/debug.keystore"
+              if [ ! -f "$KEYSTORE_TMP" ]; then
+                mkdir -p "$HOME/.android"
+                keytool -genkeypair -v -keystore "$KEYSTORE_TMP" \
+                  -storepass android -alias androiddebugkey -keypass android \
+                  -keyalg RSA -keysize 2048 -validity 10000 \
+                  -dname "CN=Android Debug,O=Android,C=US"
+              fi
+              "$APKSIGNER" sign \
+                --v1-signing-enabled true \
+                --v2-signing-enabled true \
+                --v3-signing-enabled true \
+                --ks "$KEYSTORE_TMP" \
+                --ks-key-alias androiddebugkey \
+                --ks-pass pass:android \
+                --key-pass pass:android \
+                --out out/app-release.apk \
+                out/aligned-tmp.apk
+            fi
+            rm -f out/unsigned-tmp.apk out/aligned-tmp.apk
+            cp out/app-release.apk out/MR1-TAAA.apk
+
+            "$APKSIGNER" verify --verbose --print-certs out/app-release.apk > /tmp/verify_after.txt 2>&1
+            AFTER_RC=$?
+            echo "::warning::VERIFY_AFTER_RC=$AFTER_RC"
+            grep -E "Verifies|Verified using|Signer #1 certificate SHA-256|ERROR|DOES NOT VERIFY" /tmp/verify_after.txt | head -n 15 | while IFS= read -r line; do
+              echo "::warning::VERIFY_AFTER: $line"
+            done
+            if [ $AFTER_RC -ne 0 ]; then
+              echo "::error::APK failed apksigner verification after re-signing!"
+              exit 1
+            fi
+          fi
+          set -e
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
