@@ -1,4 +1,6 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../app_state.dart';
 import '../data/adhan_voices.dart';
 import '../data/cities.dart';
@@ -15,11 +17,51 @@ class PrayerScreen extends StatefulWidget {
   State<PrayerScreen> createState() => _PrayerScreenState();
 }
 
-class _PrayerScreenState extends State<PrayerScreen> {
+class _PrayerScreenState extends State<PrayerScreen>
+    with WidgetsBindingObserver {
+  static const MethodChannel _overlayChannel =
+      MethodChannel('app.mr1.taaa/overlay');
+
   int _tab = 0; // 0 = adhan & voices, 1 = log, 2 = monthly & calc
   bool _gpsLoading = false;
+  bool _overlayGranted = false;
   List<String>? _aladhanTimes;
   bool _apiLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _checkOverlayPermission();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _checkOverlayPermission();
+    }
+  }
+
+  Future<void> _checkOverlayPermission() async {
+    if (!Platform.isAndroid) return;
+    try {
+      final ok = await _overlayChannel.invokeMethod<bool>('canDrawOverlays');
+      if (mounted) setState(() => _overlayGranted = ok == true);
+    } catch (_) {}
+  }
+
+  Future<void> _requestOverlayPermission() async {
+    if (!Platform.isAndroid) return;
+    try {
+      await _overlayChannel.invokeMethod('requestOverlayPermission');
+    } catch (_) {}
+  }
 
   void _openOverlay(int prayerIdx, String name, String timeLabel) {
     Navigator.of(context).push(
@@ -201,29 +243,38 @@ class _PrayerScreenState extends State<PrayerScreen> {
               ),
               const SizedBox(height: 14),
 
-              // Horizontal pill tabs
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
+              // Full-width balanced segmented control (no awkward horizontal clipping)
+              Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: c.card,
+                  borderRadius: BorderRadius.circular(28),
+                  border: Border.all(color: c.line),
+                ),
                 child: Row(
                   children: [
-                    _pillTab(0, 'الأذان والأصوات', Icons.volume_up_rounded),
-                    const SizedBox(width: 8),
-                    _pillTab(1, 'سجل الصلوات', Icons.check_circle_outline),
-                    const SizedBox(width: 8),
-                    _pillTab(2, 'الحساب والشهري', Icons.calendar_month_rounded),
+                    _segmentedTab(0, 'الأذان والأصوات', Icons.volume_up_rounded),
+                    _segmentedTab(1, 'سجل الصلوات', Icons.task_alt_rounded),
+                    _segmentedTab(2, 'الحساب والشهري', Icons.calendar_month_rounded),
                   ],
                 ),
               ),
               const SizedBox(height: 12),
 
               if (_tab == 0) ...[
-                // Quick controls & preview row
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      ElevatedButton.icon(
-                        onPressed: () async {
+                // Clean 2x2 quick action buttons grid
+                Row(
+                  children: [
+                    Expanded(
+                      child: _actionTile(
+                        icon: settings.notifEnabled
+                            ? Icons.notifications_active_rounded
+                            : Icons.notifications_off_rounded,
+                        label: settings.notifEnabled
+                            ? 'التنبيهات مفعّلة'
+                            : 'تفعيل التنبيهات',
+                        highlighted: settings.notifEnabled,
+                        onTap: () async {
                           final nextVal = !settings.notifEnabled;
                           if (nextVal) {
                             await services.notifications.requestPermissions();
@@ -234,43 +285,65 @@ class _PrayerScreenState extends State<PrayerScreen> {
                             prayerService: services.prayer,
                           );
                         },
-                        icon: Icon(settings.notifEnabled
-                            ? Icons.notifications_active_rounded
-                            : Icons.notifications_off_rounded),
-                        label: Text(settings.notifEnabled
-                            ? 'التنبيهات مفعّلة'
-                            : 'تفعيل التنبيهات'),
                       ),
-                      const SizedBox(width: 8),
-                      OutlinedButton.icon(
-                        onPressed: () => _openOverlay(
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _actionTile(
+                        icon: Icons.alarm_on_rounded,
+                        label: 'اختبار إشعار',
+                        onTap: () =>
+                            services.notifications.showTestNotification('الظهر'),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _actionTile(
+                        icon: Icons.wb_sunny_rounded,
+                        label: 'معاينة أذان نهاري',
+                        onTap: () => _openOverlay(
                           2,
                           'الظهر',
                           PrayerService.formatTime(times[2].time),
                         ),
-                        icon: const Icon(Icons.wb_sunny_rounded, size: 16),
-                        label: const Text('معاينة نهاري'),
                       ),
-                      const SizedBox(width: 8),
-                      OutlinedButton.icon(
-                        onPressed: () => _openOverlay(
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _actionTile(
+                        icon: Icons.nightlight_round,
+                        label: 'معاينة أذان ليلي',
+                        onTap: () => _openOverlay(
                           4,
                           'المغرب',
                           PrayerService.formatTime(times[4].time),
                         ),
-                        icon: const Icon(Icons.nightlight_round, size: 16),
-                        label: const Text('معاينة ليلي'),
                       ),
-                      const SizedBox(width: 8),
-                      OutlinedButton.icon(
-                        onPressed: () =>
-                            services.notifications.showTestNotification('الظهر'),
-                        icon: const Icon(Icons.alarm_on_rounded, size: 16),
-                        label: const Text('اختبار إشعار'),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
+                if (Platform.isAndroid) ...[
+                  const SizedBox(height: 10),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 6),
+                      child: LuxuryToggleTile(
+                        title: 'العرض فوق التطبيقات للأذان',
+                        subtitle: _overlayGranted
+                            ? 'مفعّل — تظهر شاشة الأذان تلقائياً فور دخول الوقت'
+                            : 'اضغط لمنح الإذن لتشغيل شاشة الأذان فوق التطبيقات',
+                        icon: Icons.layers_rounded,
+                        value: _overlayGranted,
+                        onChanged: (_) => _requestOverlayPermission(),
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 14),
 
                 // 14 Adhan Voices library
@@ -574,26 +647,123 @@ class _PrayerScreenState extends State<PrayerScreen> {
     );
   }
 
-  Widget _pillTab(int index, String label, IconData icon) {
+  Widget _segmentedTab(int index, String label, IconData icon) {
     final c = context.appColors;
     final active = _tab == index;
-    return ChoiceChip(
-      selected: active,
-      showCheckmark: false,
-      avatar: Icon(icon, size: 16, color: active ? Colors.white : c.main),
-      selectedColor: c.main,
-      backgroundColor: c.card,
-      side: BorderSide(color: active ? c.main : c.line),
-      shape: const StadiumBorder(),
-      label: Text(
-        label,
-        style: TextStyle(
-          fontWeight: FontWeight.w700,
-          color: active ? Colors.white : c.text,
-          fontSize: 12.5,
+    return Expanded(
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(24),
+          onTap: () {
+            HapticFeedback.selectionClick();
+            setState(() => _tab = index);
+          },
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 240),
+            curve: Curves.easeOutCubic,
+            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+            decoration: BoxDecoration(
+              color: active ? c.main : Colors.transparent,
+              borderRadius: BorderRadius.circular(24),
+              boxShadow: active
+                  ? [
+                      BoxShadow(
+                        color: c.main.withValues(alpha: 0.28),
+                        blurRadius: 10,
+                        offset: const Offset(0, 3),
+                      ),
+                    ]
+                  : null,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  icon,
+                  size: 18,
+                  color: active ? (c.isDark ? c.bg : Colors.white) : c.muted,
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontWeight: active ? FontWeight.w800 : FontWeight.w600,
+                    color: active ? (c.isDark ? c.bg : Colors.white) : c.text,
+                    fontSize: 11,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
-      onSelected: (_) => setState(() => _tab = index),
+    );
+  }
+
+  Widget _actionTile({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+    bool highlighted = false,
+  }) {
+    final c = context.appColors;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: () {
+          HapticFeedback.lightImpact();
+          onTap();
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+          decoration: BoxDecoration(
+            color: highlighted ? c.main : c.card,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: highlighted ? c.main : c.line,
+            ),
+            boxShadow: highlighted
+                ? [
+                    BoxShadow(
+                      color: c.main.withValues(alpha: 0.25),
+                      blurRadius: 10,
+                      offset: const Offset(0, 4),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                icon,
+                size: 18,
+                color: highlighted ? (c.isDark ? c.bg : Colors.white) : c.main,
+              ),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w800,
+                    color: highlighted
+                        ? (c.isDark ? c.bg : Colors.white)
+                        : c.text,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 

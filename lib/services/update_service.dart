@@ -16,7 +16,7 @@ class AppUpdateInfo {
 }
 
 class UpdateService {
-  static const String currentVersion = '2.2.0';
+  static const String currentVersion = '2.3.0';
   static const String latestReleaseApi =
       'https://api.github.com/repos/royalmohand44-arch/-/releases/latest';
   static const String directApkUrl =
