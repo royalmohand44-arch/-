@@ -459,7 +459,6 @@ class _ReaderScreenState extends State<ReaderScreen> {
   }
 
   Widget _buildPage(int pageNumber, AppServices services, _ReaderTone tone) {
-    final background = _backgroundForTone(tone);
     final ink = _inkForTone(tone);
     final muted = _mutedForTone(tone);
     final ornament = _ornamentForTone(tone);
