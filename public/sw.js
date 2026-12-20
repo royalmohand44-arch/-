@@ -1,5 +1,5 @@
-const SHELL_CACHE = "taaa-shell-6";
-const CONTENT_CACHE = "taaa-content-6";
+const SHELL_CACHE = "taaa-shell-7";
+const CONTENT_CACHE = "taaa-content-7";
 const SHELL_ASSETS = [
   "/",
   "/logo.svg",
@@ -53,6 +53,7 @@ self.addEventListener("fetch", (e) => {
   if (r.method !== "GET") return;
   const u = new URL(r.url);
   if (u.origin !== location.origin) return;
+  if (u.pathname === "/version.json") return;
 
   if (r.mode === "navigate") {
     e.respondWith(

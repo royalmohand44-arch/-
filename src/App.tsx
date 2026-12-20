@@ -62,6 +62,12 @@ import { Reader, Index, Save, Share, Status } from "./Reader";
 import { AuthGate } from "./components/AuthGate";
 import { OnboardingModal } from "./components/OnboardingModal";
 import { AdhanOverlay, type AdhanEventDetail } from "./components/AdhanOverlay";
+import { UpdateModal } from "./components/UpdateModal";
+import { APK_DOWNLOAD_URL, APP_VERSION } from "./config/version";
+import {
+  checkForUpdates,
+  type UpdateInfo,
+} from "./services/UpdateService";
 import { App as CapApp } from "@capacitor/app";
 
 const PersistentAudioBar = lazy(() =>
@@ -1448,6 +1454,56 @@ function SettingsPage({
           </section>
 
           <section className="panel stack">
+            <h2>تحديثات التطبيق</h2>
+            <p className="muted">
+              الإصدار الحالي: <strong>{APP_VERSION}</strong>. يتحقق التطبيق
+              تلقائياً عند الفتح من وجود نسخة أحدث ويظهر لك رابط التحميل
+              المباشر.
+            </p>
+            <div className="tools" style={{ flexWrap: "wrap" }}>
+              <button
+                type="button"
+                className="primary"
+                onClick={async () => {
+                  toast("جارٍ التحقق من وجود تحديث…");
+                  const res = await checkForUpdates(true);
+                  if (res.status === "available" && res.update) {
+                    window.dispatchEvent(
+                      new CustomEvent("open-update", { detail: res.update }),
+                    );
+                  } else if (res.status === "latest") {
+                    toast("أنت تستخدم أحدث إصدار من التطبيق");
+                  } else {
+                    toast("تعذر التحقق الآن، تأكد من الاتصال بالإنترنت");
+                  }
+                }}
+              >
+                التحقق من وجود تحديث
+              </button>
+              <a
+                href={APK_DOWNLOAD_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btnLink"
+              >
+                <Download size={16} />
+                تحميل أحدث نسخة (APK)
+              </a>
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard
+                    ?.writeText(APK_DOWNLOAD_URL)
+                    .then(() => toast("تم نسخ رابط تحميل التطبيق المباشر"))
+                    .catch(() => toast(APK_DOWNLOAD_URL));
+                }}
+              >
+                نسخ رابط التحميل
+              </button>
+            </div>
+          </section>
+
+          <section className="panel stack">
             <h2>إدارة البيانات المحلية</h2>
             <p className="muted">
               يمكنك إعادة ضبط التفضيلات أو مسح البيانات المحفوظة على هذا الجهاز.
@@ -1597,6 +1653,7 @@ export default function App() {
     [authChecked, setAuthChecked] = useState(() => !db),
     [showAuth, setShowAuth] = useState(false),
     [adhanDetail, setAdhanDetail] = useState<AdhanEventDetail | null>(null),
+    [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null),
     [showOnboarding, setShowOnboarding] = useState(
       () =>
         typeof localStorage !== "undefined" &&
@@ -1612,9 +1669,34 @@ export default function App() {
       const d = (e as CustomEvent<AdhanEventDetail>).detail;
       if (d?.prayerName) setAdhanDetail(d);
     };
+    const onUpdate = (e: Event) => {
+      const d = (e as CustomEvent<UpdateInfo>).detail;
+      if (d?.version) setUpdateInfo(d);
+    };
     window.addEventListener("adhan-trigger", onAdhan);
-    return () => window.removeEventListener("adhan-trigger", onAdhan);
+    window.addEventListener("open-update", onUpdate);
+    return () => {
+      window.removeEventListener("adhan-trigger", onAdhan);
+      window.removeEventListener("open-update", onUpdate);
+    };
   }, []);
+
+  // Silent in-app update check on launch (works inside Android APK & web)
+  useEffect(() => {
+    if (!authChecked || showAuth) return;
+    let alive = true;
+    const t = window.setTimeout(() => {
+      checkForUpdates(false).then((res) => {
+        if (alive && res.status === "available" && res.update) {
+          setUpdateInfo(res.update);
+        }
+      });
+    }, 1800);
+    return () => {
+      alive = false;
+      window.clearTimeout(t);
+    };
+  }, [authChecked, showAuth]);
 
   useEffect(() => {
     const reopen = () => setShowAuth(true);
@@ -1887,6 +1969,13 @@ export default function App() {
             <AdhanOverlay
               detail={adhanDetail}
               onClose={() => setAdhanDetail(null)}
+            />
+          )}
+
+          {updateInfo && (
+            <UpdateModal
+              info={updateInfo}
+              onClose={() => setUpdateInfo(null)}
             />
           )}
 
