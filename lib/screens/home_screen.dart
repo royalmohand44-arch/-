@@ -6,6 +6,7 @@ import '../services/hijri_service.dart';
 import '../services/prayer_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/floating_pill_nav.dart';
+import '../widgets/living_home_widgets.dart';
 import '../widgets/photo_card.dart';
 import 'audio_screen.dart';
 import 'hijri_screen.dart';
@@ -163,32 +164,34 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: 16),
 
-              // Next prayer hero card (Cairo mosque courtyard at sunset)
-              TaaaPhotoBackdrop(
-                assetPath: TaaaPhotos.cairoMosque,
-                fallbackIcon: Icons.mosque_rounded,
-                alignment: const Alignment(0.0, 0.18),
-                borderRadius: 26,
-                padding: const EdgeInsets.all(20),
-                scrimColors: c.isDark
-                    ? [
-                        const Color(0xFF0A392E).withValues(alpha: 0.78),
-                        const Color(0xFF071B16).withValues(alpha: 0.90),
-                      ]
-                    : [
-                        const Color(0xFF04735B).withValues(alpha: 0.68),
-                        const Color(0xFF053D34).withValues(alpha: 0.86),
-                      ],
-                boxShadow: [
-                  BoxShadow(
-                    color: c.main.withValues(alpha: 0.22),
-                    blurRadius: 18,
-                    offset: const Offset(0, 8),
-                  ),
-                ],
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+              // Next prayer hero card (Cairo mosque courtyard at sunset) with living sky atmosphere
+              Stack(
+                children: [
+                  TaaaPhotoBackdrop(
+                    assetPath: TaaaPhotos.cairoMosque,
+                    fallbackIcon: Icons.mosque_rounded,
+                    alignment: const Alignment(0.0, 0.18),
+                    borderRadius: 26,
+                    padding: const EdgeInsets.all(20),
+                    scrimColors: c.isDark
+                        ? [
+                            const Color(0xFF0A392E).withValues(alpha: 0.78),
+                            const Color(0xFF071B16).withValues(alpha: 0.90),
+                          ]
+                        : [
+                            const Color(0xFF04735B).withValues(alpha: 0.68),
+                            const Color(0xFF053D34).withValues(alpha: 0.86),
+                          ],
+                    boxShadow: [
+                      BoxShadow(
+                        color: c.main.withValues(alpha: 0.22),
+                        blurRadius: 18,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                       Row(
                         children: [
                           Container(
@@ -279,7 +282,13 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 10),
+                      LivingCelestialArc(
+                        now: _now,
+                        fajr: todayTimes.firstWhere((e) => e.index == 0).time,
+                        maghrib: todayTimes.firstWhere((e) => e.index == 4).time,
+                      ),
+                      const SizedBox(height: 10),
                       SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
                         child: Row(
@@ -338,9 +347,25 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                       ),
                     ],
+                    ),
                   ),
+                  Positioned.fill(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(26),
+                      child: LivingHeroAtmosphere(now: _now),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
+
+              // Living breathing Dhikr ticker
+              LivingDhikrTicker(
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const TasbihScreen()),
+                ),
+              ),
+              const SizedBox(height: 12),
 
               // Continue Reading + Daily Progress (responsive row on tablet)
               if (isTablet)
@@ -406,60 +431,86 @@ class _HomeScreenState extends State<HomeScreen> {
               if (settings.showDailyAyahCard) ...[
                 const SizedBox(height: 14),
 
-                // Daily ayah card (desert sunrise backdrop with theme-aware scrim)
-                TaaaPhotoBackdrop(
-                assetPath: TaaaPhotos.dailyReminder,
-                fallbackIcon: Icons.auto_awesome_rounded,
-                alignment: Alignment.center,
-                borderRadius: 22,
-                padding: const EdgeInsets.all(18),
-                border: Border.all(color: c.line),
-                scrimColors: c.isDark
-                    ? [
-                        const Color(0xFF0E1B18).withValues(alpha: 0.78),
-                        const Color(0xFF0B1412).withValues(alpha: 0.90),
-                      ]
-                    : [
-                        Colors.white.withValues(alpha: 0.80),
-                        const Color(0xFFF6F2E9).withValues(alpha: 0.90),
-                      ],
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(Icons.auto_awesome_rounded,
-                            color: c.gold, size: 18),
-                        const SizedBox(width: 6),
-                        Text(
-                          'آية اليوم',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w800,
-                            color: c.main,
-                            fontSize: 14,
-                          ),
+                // Daily ayah card with gentle living golden sheen sweep (tap to open in Mushaf!)
+                LivingSheenCard(
+                  borderRadius: 22,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(22),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => ReaderScreen(
+                          initialPage: dailyVerse.page,
+                          initialHighlightKey:
+                              '${dailyVerse.surahId}:${dailyVerse.num}',
                         ),
-                        const Spacer(),
-                        Text(
-                          'سورة ${dailyVerse.surahName} • آية ${dailyVerse.num}',
-                          style: TextStyle(fontSize: 12, color: c.muted),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      dailyVerse.text,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontFamily: 'UthmanicHafs',
-                        fontSize: 22,
-                        height: 1.9,
-                        color: c.text,
                       ),
                     ),
-                  ],
+                    child: TaaaPhotoBackdrop(
+                      assetPath: TaaaPhotos.dailyReminder,
+                      fallbackIcon: Icons.auto_awesome_rounded,
+                      alignment: Alignment.center,
+                      borderRadius: 22,
+                      padding: const EdgeInsets.all(18),
+                      border: Border.all(color: c.line),
+                      scrimColors: c.isDark
+                          ? [
+                              const Color(0xFF0E1B18).withValues(alpha: 0.78),
+                              const Color(0xFF0B1412).withValues(alpha: 0.90),
+                            ]
+                          : [
+                              Colors.white.withValues(alpha: 0.80),
+                              const Color(0xFFF6F2E9).withValues(alpha: 0.90),
+                            ],
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(Icons.auto_awesome_rounded,
+                                  color: c.gold, size: 18),
+                              const SizedBox(width: 6),
+                              Text(
+                                'آية اليوم',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  color: c.main,
+                                  fontSize: 14,
+                                ),
+                              ),
+                              const Spacer(),
+                              Text(
+                                'سورة ${dailyVerse.surahName} • آية ${dailyVerse.num}',
+                                style: TextStyle(fontSize: 12, color: c.muted),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            dailyVerse.text,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontFamily: 'UthmanicHafs',
+                              fontSize: 22,
+                              height: 1.9,
+                              color: c.text,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Center(
+                            child: Text(
+                              'اضغط لفتح الآية في المصحف',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: c.main.withValues(alpha: 0.85),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
-              ),
               ],
             ],
           );
@@ -581,38 +632,33 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _progressCard(BuildContext context, int logged) {
     final c = context.appColors;
-    final ratio = (logged / 5).clamp(0.0, 1.0);
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(
           children: [
-            Row(
-              children: [
-                Text(
-                  'صلوات اليوم',
-                  style: TextStyle(fontWeight: FontWeight.w800, color: c.text),
-                ),
-                const Spacer(),
-                Text(
-                  '$logged / 5',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    color: c.main,
-                    fontSize: 13,
+            LivingPrayerRing(logged: logged),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'صلوات اليوم',
+                    style: TextStyle(fontWeight: FontWeight.w800, color: c.text),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: LinearProgressIndicator(
-                value: ratio,
-                minHeight: 8,
-                backgroundColor: c.soft,
-                valueColor: AlwaysStoppedAnimation(c.main),
+                  const SizedBox(height: 2),
+                  Text(
+                    logged >= 5
+                        ? 'ما شاء الله! أتممت صلوات اليوم'
+                        : 'متبقٍ ${5 - logged} صلوات مسجلة',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: logged >= 5 ? c.gold : c.muted,
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
