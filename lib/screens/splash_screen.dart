@@ -30,7 +30,7 @@ class _SplashScreenState extends State<SplashScreen>
 
     _intro.addStatusListener((status) {
       if (status == AnimationStatus.completed) {
-        Future.delayed(const Duration(milliseconds: 220), _goHome);
+        Future.delayed(const Duration(milliseconds: 200), _goHome);
       }
     });
   }
@@ -68,6 +68,9 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
+    final screen = MediaQuery.sizeOf(context);
+    final starSize = math.min(screen.width, screen.height) * 0.86;
+
     final logoScale = CurvedAnimation(
       parent: _intro,
       curve: const Interval(0.08, 0.52, curve: Curves.easeOutBack),
@@ -89,172 +92,204 @@ class _SplashScreenState extends State<SplashScreen>
       curve: const Interval(0.15, 0.96, curve: Curves.easeInOutCubic),
     );
 
-    return GestureDetector(
-      onTap: _goHome,
-      child: Scaffold(
-        body: Container(
-          decoration: const BoxDecoration(
-            gradient: RadialGradient(
-              center: Alignment(0, -0.18),
-              radius: 1.15,
-              colors: [
-                Color(0xFF0A6C56),
-                Color(0xFF073A30),
-                Color(0xFF051A16),
-              ],
+    return Scaffold(
+      backgroundColor: const Color(0xFF051A16),
+      body: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: _goHome,
+        child: SizedBox.expand(
+          child: DecoratedBox(
+            decoration: const BoxDecoration(
+              gradient: RadialGradient(
+                center: Alignment.center,
+                radius: 1.25,
+                colors: [
+                  Color(0xFF0A6C56),
+                  Color(0xFF073A30),
+                  Color(0xFF051A16),
+                ],
+              ),
             ),
-          ),
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              // Rotating Islamic geometric 8-point star mandala
-              AnimatedBuilder(
-                animation: Listenable.merge([_rotate, _intro]),
-                builder: (context, _) {
-                  final drawFactor = CurvedAnimation(
-                    parent: _intro,
-                    curve: const Interval(0.0, 0.72, curve: Curves.easeOutCubic),
-                  ).value;
-                  return Opacity(
-                    opacity: 0.22 * drawFactor,
-                    child: Transform.rotate(
-                      angle: _rotate.value * 2 * math.pi,
-                      child: CustomPaint(
-                        size: const Size(360, 360),
-                        painter: _IslamicStarPainter(drawFactor),
-                      ),
-                    ),
-                  );
-                },
-              ),
-
-              // Breathing golden halo behind emblem
-              AnimatedBuilder(
-                animation: _intro,
-                builder: (context, _) {
-                  final glow = logoFade.value;
-                  return Container(
-                    width: 220 * (0.75 + 0.25 * glow),
-                    height: 220 * (0.75 + 0.25 * glow),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: RadialGradient(
-                        colors: [
-                          const Color(0xFFEFC87B).withValues(alpha: 0.28 * glow),
-                          const Color(0xFF70DCBA).withValues(alpha: 0.10 * glow),
-                          Colors.transparent,
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              ),
-
-              // Main brand emblem + Arabic calligraphy title
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  FadeTransition(
-                    opacity: logoFade,
-                    child: ScaleTransition(
-                      scale: logoScale,
-                      child: Container(
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: const Color(0xFFEFC87B).withValues(alpha: 0.65),
-                            width: 1.8,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(0xFFEFC87B)
-                                  .withValues(alpha: 0.28),
-                              blurRadius: 34,
-                              spreadRadius: 4,
+            child: Stack(
+              fit: StackFit.expand,
+              alignment: Alignment.center,
+              children: [
+                // Full-screen centered rotating Islamic geometric 8-point star
+                Positioned.fill(
+                  child: Center(
+                    child: AnimatedBuilder(
+                      animation: Listenable.merge([_rotate, _intro]),
+                      builder: (context, _) {
+                        final drawFactor = CurvedAnimation(
+                          parent: _intro,
+                          curve: const Interval(0.0, 0.72,
+                              curve: Curves.easeOutCubic),
+                        ).value;
+                        return Opacity(
+                          opacity: 0.24 * drawFactor,
+                          child: Transform.rotate(
+                            angle: _rotate.value * 2 * math.pi,
+                            child: CustomPaint(
+                              size: Size(starSize, starSize),
+                              painter: _IslamicStarPainter(drawFactor),
                             ),
-                          ],
-                        ),
-                        child: ClipOval(
-                          child: Image.asset(
-                            'assets/images/app_icon.png',
-                            width: 96,
-                            height: 96,
                           ),
-                        ),
-                      ),
+                        );
+                      },
                     ),
                   ),
-                  const SizedBox(height: 26),
-                  AnimatedBuilder(
-                    animation: titleSlide,
-                    builder: (context, child) => Opacity(
-                      opacity: titleSlide.value,
-                      child: Transform.translate(
-                        offset: Offset(0, (1 - titleSlide.value) * 20),
-                        child: child,
-                      ),
-                    ),
-                    child: const Text(
-                      'طاعة',
-                      style: TextStyle(
-                        fontFamily: 'Tajawal',
-                        fontSize: 44,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.2,
-                        color: Color(0xFFEFC87B),
-                        shadows: [
-                          Shadow(
-                            color: Color(0x66EFC87B),
-                            blurRadius: 20,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  FadeTransition(
-                    opacity: subFade,
-                    child: Text(
-                      'رفيقك اليومي للقرآن والصلاة والذكر',
-                      style: TextStyle(
-                        fontFamily: 'Tajawal',
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w500,
-                        color: Colors.white.withValues(alpha: 0.84),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 36),
-                  AnimatedBuilder(
-                    animation: barProgress,
-                    builder: (context, _) => Container(
-                      width: 132,
-                      height: 3,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      alignment: AlignmentDirectional.centerStart,
-                      child: FractionallySizedBox(
-                        widthFactor: barProgress.value.clamp(0.0, 1.0),
-                        child: Container(
+                ),
+
+                // Centered breathing golden halo behind emblem
+                Positioned.fill(
+                  child: Center(
+                    child: AnimatedBuilder(
+                      animation: _intro,
+                      builder: (context, _) {
+                        final glow = logoFade.value;
+                        final halo = math.min(screen.width * 0.75, 280.0) *
+                            (0.75 + 0.25 * glow);
+                        return Container(
+                          width: halo,
+                          height: halo,
                           decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(10),
-                            gradient: const LinearGradient(
+                            shape: BoxShape.circle,
+                            gradient: RadialGradient(
                               colors: [
-                                Color(0xFF70DCBA),
-                                Color(0xFFEFC87B),
+                                const Color(0xFFEFC87B)
+                                    .withValues(alpha: 0.28 * glow),
+                                const Color(0xFF70DCBA)
+                                    .withValues(alpha: 0.12 * glow),
+                                Colors.transparent,
                               ],
                             ),
                           ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+
+                // Centered brand emblem + Arabic title + progress bar
+                Positioned.fill(
+                  child: SafeArea(
+                    child: Center(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            FadeTransition(
+                              opacity: logoFade,
+                              child: ScaleTransition(
+                                scale: logoScale,
+                                child: Container(
+                                  padding: const EdgeInsets.all(6),
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: const Color(0xFFEFC87B)
+                                          .withValues(alpha: 0.65),
+                                      width: 1.8,
+                                    ),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: const Color(0xFFEFC87B)
+                                            .withValues(alpha: 0.30),
+                                        blurRadius: 34,
+                                        spreadRadius: 4,
+                                      ),
+                                    ],
+                                  ),
+                                  child: ClipOval(
+                                    child: Image.asset(
+                                      'assets/images/app_icon.png',
+                                      width: 98,
+                                      height: 98,
+                                      fit: BoxFit.cover,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 26),
+                            AnimatedBuilder(
+                              animation: titleSlide,
+                              builder: (context, child) => Opacity(
+                                opacity: titleSlide.value,
+                                child: Transform.translate(
+                                  offset: Offset(0, (1 - titleSlide.value) * 20),
+                                  child: child,
+                                ),
+                              ),
+                              child: const Text(
+                                'طاعة',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontFamily: 'Tajawal',
+                                  fontSize: 44,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 1.2,
+                                  color: Color(0xFFEFC87B),
+                                  shadows: [
+                                    Shadow(
+                                      color: Color(0x66EFC87B),
+                                      blurRadius: 20,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            FadeTransition(
+                              opacity: subFade,
+                              child: Text(
+                                'رفيقك اليومي للقرآن والصلاة والذكر',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontFamily: 'Tajawal',
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w500,
+                                  color: Colors.white.withValues(alpha: 0.86),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 36),
+                            AnimatedBuilder(
+                              animation: barProgress,
+                              builder: (context, _) => Container(
+                                width: 140,
+                                height: 3.5,
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.14),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                alignment: AlignmentDirectional.centerStart,
+                                child: FractionallySizedBox(
+                                  widthFactor: barProgress.value.clamp(0.0, 1.0),
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(10),
+                                      gradient: const LinearGradient(
+                                        colors: [
+                                          Color(0xFF70DCBA),
+                                          Color(0xFFEFC87B),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
                   ),
-                ],
-              ),
-            ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -262,7 +297,6 @@ class _SplashScreenState extends State<SplashScreen>
   }
 }
 
-/// Crisp geometric Rub-el-Hizb (8-pointed Islamic star) + outer rings painter.
 class _IslamicStarPainter extends CustomPainter {
   final double progress;
 
@@ -284,11 +318,9 @@ class _IslamicStarPainter extends CustomPainter {
       ..strokeWidth = 1.0
       ..color = const Color(0xFF70DCBA);
 
-    // Outer double circle
     canvas.drawCircle(center, rOuter, goldPaint);
     canvas.drawCircle(center, rOuter * 0.90, mintPaint);
 
-    // Two overlapping rotated squares (classic Islamic Rub-el-Hizb)
     for (final angle in [0.0, math.pi / 4]) {
       final path = Path();
       for (var i = 0; i < 4; i++) {
@@ -307,7 +339,6 @@ class _IslamicStarPainter extends CustomPainter {
       canvas.drawPath(path, goldPaint);
     }
 
-    // 16 subtle radial star dots
     final dotPaint = Paint()..color = const Color(0xFFEFC87B);
     for (var i = 0; i < 16; i++) {
       final a = i * (2 * math.pi / 16);

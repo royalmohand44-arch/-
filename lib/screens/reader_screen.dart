@@ -121,24 +121,29 @@ class _ReaderScreenState extends State<ReaderScreen> {
       context: context,
       backgroundColor: colors.card,
       isScrollControlled: true,
+      useSafeArea: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
-      builder: (sheetContext) => StatefulBuilder(
-        builder: (sheetContext, setSheetState) => SafeArea(
-          top: false,
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(
-              20,
-              14,
-              20,
-              20 + MediaQuery.viewInsetsOf(sheetContext).bottom,
-            ),
-            child: SingleChildScrollView(
+      builder: (sheetContext) {
+        final maxH = MediaQuery.sizeOf(sheetContext).height * 0.78;
+        final bottomInset = systemBottomInset(sheetContext);
+
+        return StatefulBuilder(
+          builder: (sheetContext, setSheetState) => ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: maxH),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                20,
+                12,
+                20,
+                16 + max(bottomInset, MediaQuery.viewInsetsOf(sheetContext).bottom),
+              ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  // Fixed handle & header (never scrolls away)
                   Center(
                     child: Container(
                       width: 44,
@@ -149,7 +154,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 12),
                   Row(
                     children: [
                       Expanded(
@@ -169,26 +174,36 @@ class _ReaderScreenState extends State<ReaderScreen> {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: colors.soft.withValues(alpha: 0.45),
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: colors.line),
-                    ),
-                    child: Text(
-                      verse.text,
-                      textAlign: TextAlign.center,
-                      textDirection: TextDirection.rtl,
-                      style: TextStyle(
-                        fontFamily: 'UthmanicHafs',
-                        fontSize: 23,
-                        height: 1.9,
-                        color: colors.text,
+
+                  // ONLY the verse text scrolls if long — buttons stay pinned & always reachable!
+                  Flexible(
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 12),
+                      decoration: BoxDecoration(
+                        color: colors.soft.withValues(alpha: 0.45),
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: colors.line),
+                      ),
+                      child: SingleChildScrollView(
+                        child: Text(
+                          verse.text,
+                          textAlign: TextAlign.center,
+                          textDirection: TextDirection.rtl,
+                          style: TextStyle(
+                            fontFamily: 'UthmanicHafs',
+                            fontSize: 22,
+                            height: 1.9,
+                            color: colors.text,
+                          ),
+                        ),
                       ),
                     ),
                   ),
                   const SizedBox(height: 12),
+
+                  // Pinned bookmark & action buttons (never cut off!)
                   LuxuryCheckTile(
                     title: bookmarked
                         ? 'محفوظة في علاماتك'
@@ -207,60 +222,65 @@ class _ReaderScreenState extends State<ReaderScreen> {
                     },
                   ),
                   const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    alignment: WrapAlignment.center,
+                  Row(
                     children: [
-                      FilledButton.tonalIcon(
-                        onPressed: () {
-                          Clipboard.setData(
-                            ClipboardData(
-                              text: verse.text +
-                                  ' (سورة ' +
+                      Expanded(
+                        child: FilledButton.tonalIcon(
+                          onPressed: () {
+                            Clipboard.setData(
+                              ClipboardData(
+                                text: verse.text +
+                                    ' (سورة ' +
+                                    verse.surahName +
+                                    ': ' +
+                                    verse.num.toString() +
+                                    ')',
+                              ),
+                            );
+                            Navigator.pop(sheetContext);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('تم نسخ الآية')),
+                            );
+                          },
+                          icon: const Icon(Icons.copy_rounded, size: 17),
+                          label: const Text('نسخ'),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: FilledButton.tonalIcon(
+                          onPressed: () {
+                            Navigator.pop(sheetContext);
+                            Share.share(
+                              verse.text +
+                                  '\n(سورة ' +
                                   verse.surahName +
                                   ': ' +
                                   verse.num.toString() +
                                   ')',
-                            ),
-                          );
-                          Navigator.pop(sheetContext);
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('تم نسخ الآية')),
-                          );
-                        },
-                        icon: const Icon(Icons.copy_rounded, size: 17),
-                        label: const Text('نسخ'),
+                            );
+                          },
+                          icon: const Icon(Icons.share_rounded, size: 17),
+                          label: const Text('مشاركة'),
+                        ),
                       ),
-                      FilledButton.tonalIcon(
-                        onPressed: () {
-                          Navigator.pop(sheetContext);
-                          Share.share(
-                            verse.text +
-                                '\n(سورة ' +
-                                verse.surahName +
-                                ': ' +
-                                verse.num.toString() +
-                                ')',
-                          );
-                        },
-                        icon: const Icon(Icons.share_rounded, size: 17),
-                        label: const Text('مشاركة'),
-                      ),
-                      FilledButton.tonalIcon(
-                        onPressed: () {
-                          Navigator.pop(sheetContext);
-                          services.audio.playStream(
-                            id: 'surah:' + verse.surahId.toString(),
-                            title: 'سورة ' + verse.surahName,
-                            subtitle: 'مشاري راشد العفاسي',
-                            url: 'https://server8.mp3quran.net/afs/' +
-                                verse.surahId.toString().padLeft(3, '0') +
-                                '.mp3',
-                          );
-                        },
-                        icon: const Icon(Icons.play_arrow_rounded, size: 18),
-                        label: const Text('استماع'),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          onPressed: () {
+                            Navigator.pop(sheetContext);
+                            services.audio.playStream(
+                              id: 'surah:' + verse.surahId.toString(),
+                              title: 'سورة ' + verse.surahName,
+                              subtitle: 'مشاري راشد العفاسي',
+                              url: 'https://server8.mp3quran.net/afs/' +
+                                  verse.surahId.toString().padLeft(3, '0') +
+                                  '.mp3',
+                            );
+                          },
+                          icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                          label: const Text('استماع'),
+                        ),
                       ),
                     ],
                   ),
@@ -268,8 +288,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
               ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     ).whenComplete(() {
       if (mounted) setState(() => _selectedVerse = null);
     });
@@ -314,7 +334,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
     required Color ink,
     required bool centerLine,
   }) {
-    final rawLine = line.glyphs.map((glyph) => glyph.character).join(' ');
+    final rawLine = line.glyphs.map((glyph) => glyph.character).join('');
     final measure = TextPainter(
       text: TextSpan(
         text: rawLine,
@@ -324,46 +344,57 @@ class _ReaderScreenState extends State<ReaderScreen> {
       maxLines: 1,
     )..layout();
 
+    final safeWidth = max(1.0, availableWidth - (line.glyphs.length * 2.5 + 6.0));
     final fitRatio = measure.width <= 0
         ? 1.0
-        : min(1.0, availableWidth / measure.width);
-    final fittedFontSize = baseFontSize * fitRatio;
+        : min(1.0, safeWidth / measure.width);
+    final fittedFontSize = (baseFontSize * fitRatio).clamp(9.0, 30.0).toDouble();
 
-    return Row(
-      textDirection: TextDirection.rtl,
-      mainAxisAlignment:
-          centerLine ? MainAxisAlignment.center : MainAxisAlignment.spaceBetween,
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: line.glyphs.map((glyph) {
-        final selected = _selectedVerse != null &&
-            _selectedVerse!.surahId == glyph.verse.surahId &&
-            _selectedVerse!.num == glyph.verse.num;
+    return SizedBox(
+      width: availableWidth,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.center,
+        child: Row(
+          mainAxisSize: centerLine ? MainAxisSize.min : MainAxisSize.max,
+          textDirection: TextDirection.rtl,
+          mainAxisAlignment: centerLine
+              ? MainAxisAlignment.center
+              : MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: line.glyphs.map((glyph) {
+            final selected = _selectedVerse != null &&
+                _selectedVerse!.surahId == glyph.verse.surahId &&
+                _selectedVerse!.num == glyph.verse.num;
 
-        return GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => _showAyahSheet(glyph.verse),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 140),
-            padding: const EdgeInsets.symmetric(horizontal: 1, vertical: 1),
-            decoration: BoxDecoration(
-              color: selected ? ink.withValues(alpha: 0.13) : Colors.transparent,
-              borderRadius: BorderRadius.circular(5),
-            ),
-            child: Text(
-              glyph.character,
-              maxLines: 1,
-              textDirection: TextDirection.rtl,
-              style: TextStyle(
-                fontFamily: fontFamily,
-                fontSize: fittedFontSize,
-                height: 1.16,
-                color: ink,
-                fontWeight: FontWeight.normal,
+            return GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _showAyahSheet(glyph.verse),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 140),
+                padding: const EdgeInsets.symmetric(horizontal: 1, vertical: 1),
+                decoration: BoxDecoration(
+                  color:
+                      selected ? ink.withValues(alpha: 0.13) : Colors.transparent,
+                  borderRadius: BorderRadius.circular(5),
+                ),
+                child: Text(
+                  glyph.character,
+                  maxLines: 1,
+                  textDirection: TextDirection.rtl,
+                  style: TextStyle(
+                    fontFamily: fontFamily,
+                    fontSize: fittedFontSize,
+                    height: 1.15,
+                    color: ink,
+                    fontWeight: FontWeight.normal,
+                  ),
+                ),
               ),
-            ),
-          ),
-        );
-      }).toList(growable: false),
+            );
+          }).toList(growable: false),
+        ),
+      ),
     );
   }
 
@@ -387,7 +418,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
     final totalUnits = page.lines.length + extraUnits;
     final rowHeight = height / max(1.0, totalUnits);
     final baseFontSize =
-        (rowHeight * 0.68 * fontScale).clamp(14.0, 31.0).toDouble();
+        (rowHeight * 0.64 * fontScale).clamp(12.0, 29.0).toDouble();
 
     final children = <Widget>[];
     for (final line in page.lines) {
