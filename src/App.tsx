@@ -26,7 +26,6 @@ import {
   Headphones,
   House,
   LibraryBig,
-  Menu,
   Moon,
   ScrollText,
   Search,
@@ -35,7 +34,6 @@ import {
   Star,
   Sun,
   WifiOff,
-  X,
 } from "lucide-react";
 import {
   db,
@@ -63,6 +61,7 @@ import { Alerts, Compass, Prayer } from "./Prayer";
 import { Reader, Index, Save, Share, Status } from "./Reader";
 import { AuthGate } from "./components/AuthGate";
 import { OnboardingModal } from "./components/OnboardingModal";
+import { AdhanOverlay, type AdhanEventDetail } from "./components/AdhanOverlay";
 import { App as CapApp } from "@capacitor/app";
 
 const PersistentAudioBar = lazy(() =>
@@ -157,13 +156,9 @@ const sidebarExtra = [
 function Header({
   route,
   offline,
-  onToggleMenu,
-  menuOpen,
 }: {
   route: string;
   offline: boolean;
-  onToggleMenu: () => void;
-  menuOpen: boolean;
 }) {
   const s = useStore(),
     dark = s.user_preferences?.dark;
@@ -228,46 +223,7 @@ function Header({
           >
             {dark ? <Sun /> : <Moon />}
           </button>
-          <button
-            className="icon mobile"
-            title="القائمة"
-            onClick={onToggleMenu}
-          >
-            <Menu />
-          </button>
         </div>
-
-        {menuOpen && (
-          <>
-            <button
-              className="scrim"
-              aria-label="إغلاق القائمة"
-              onClick={onToggleMenu}
-            />
-            <div className="dropdown panel" onClick={onToggleMenu}>
-              <div className="between">
-                <h3>أقسام طاعة</h3>
-                <button title="إغلاق" onClick={onToggleMenu}>
-                  <X />
-                </button>
-              </div>
-              {["home", ...paths, "saved", "search", "settings"].map((k, i) => (
-                <button className="row" key={k} onClick={() => go(k)}>
-                  {
-                    [
-                      "الرئيسية",
-                      ...descriptions,
-                      "المحفوظات والملاحظات",
-                      "البحث الشامل",
-                      "الإعدادات",
-                    ][i]
-                  }
-                  <ArrowLeft size={15} />
-                </button>
-              ))}
-            </div>
-          </>
-        )}
       </div>
     </header>
   );
@@ -310,13 +266,14 @@ function MobileBottomNav({ route }: { route: string }) {
   const activeRoute = route === "read" ? "quran" : route;
   const items = [
     ["home", "الرئيسية", House],
-    ["adhkar", "الأذكار", HandHeart],
-    ["quran", "القرآن", BookOpen],
     ["prayer", "الصلاة", CalendarDays],
+    ["quran", "المصحف", BookOpen],
+    ["adhkar", "الأذكار", HandHeart],
+    ["all", "الأقسام", Grid2X2],
   ] as const;
 
   return (
-    <nav className="mobileBottomNav" aria-label="التنقل السفلي">
+    <nav className="mobileBottomNav floatingPillNav" aria-label="التنقل السفلي">
       {items.map(([k, label, Icon]) => (
         <button
           key={k}
@@ -327,13 +284,6 @@ function MobileBottomNav({ route }: { route: string }) {
           <span>{label}</span>
         </button>
       ))}
-      <button
-        className={activeRoute === "all" ? "active" : ""}
-        onClick={() => go("all")}
-      >
-        <Grid2X2 size={20} />
-        <span>المزيد</span>
-      </button>
     </nav>
   );
 }
@@ -1640,13 +1590,13 @@ const current = () => location.hash.replace(/^#\/?/, "") || "home";
 export default function App() {
   const [hash, route] = useState(current),
     [notice, msg] = useState(""),
-    [menuOpen, setMenuOpen] = useState(false),
     [offline, setOffline] = useState(
       typeof navigator !== "undefined" ? !navigator.onLine : false,
     ),
     [installPrompt, setInstallPrompt] = useState<any>(null),
     [authChecked, setAuthChecked] = useState(() => !db),
     [showAuth, setShowAuth] = useState(false),
+    [adhanDetail, setAdhanDetail] = useState<AdhanEventDetail | null>(null),
     [showOnboarding, setShowOnboarding] = useState(
       () =>
         typeof localStorage !== "undefined" &&
@@ -1658,6 +1608,15 @@ export default function App() {
     verses = useMemo<Verse[]>(() => q?.flatMap((x) => x.verses) || [], [q]);
 
   useEffect(() => {
+    const onAdhan = (e: Event) => {
+      const d = (e as CustomEvent<AdhanEventDetail>).detail;
+      if (d?.prayerName) setAdhanDetail(d);
+    };
+    window.addEventListener("adhan-trigger", onAdhan);
+    return () => window.removeEventListener("adhan-trigger", onAdhan);
+  }, []);
+
+  useEffect(() => {
     const reopen = () => setShowAuth(true);
     window.addEventListener("open-auth", reopen);
     if (!db) return () => window.removeEventListener("open-auth", reopen);
@@ -1667,10 +1626,8 @@ export default function App() {
       .then(({ data }) => {
         if (!live) return;
         const hasSession = !!data.session?.user;
-        const isGuest =
-          typeof localStorage !== "undefined" &&
-          localStorage.getItem("taaa_guest_mode") === "1";
-        setShowAuth(!hasSession && !isGuest);
+        // Mandatory login gate whenever Supabase auth is configured
+        setShowAuth(!hasSession);
         setAuthChecked(true);
       })
       .catch(() => {
@@ -1863,6 +1820,8 @@ export default function App() {
     .filter(Boolean)
     .join(" ");
 
+  const isReader = page === "read";
+
   return (
     <div className={appClasses}>
       {!authChecked ? (
@@ -1875,64 +1834,70 @@ export default function App() {
             setShowAuth(false);
             go("home");
           }}
-          onGuest={() => {
-            setShowAuth(false);
-            go("home");
-          }}
         />
       ) : (
         <>
-      <Alerts />
-      <Header
-        route={page}
-        offline={offline}
-        menuOpen={menuOpen}
-        onToggleMenu={() => setMenuOpen(!menuOpen)}
-      />
-      <div className="appShell wrap">
-        <DesktopSidebar route={page} />
-        <main className="mainCol">
-          {page !== "home" && (
-            <div className="heading">
-              <button
-                className="icon"
-                title="رجوع"
-                onClick={() => {
-                  if (history.state?.inside) history.back();
-                  else go("home");
-                }}
-              >
-                <ArrowRight />
-              </button>
-              <h1>{title || "أقسام طاعة"}</h1>
+          <Alerts />
+          {!isReader && <Header route={page} offline={offline} />}
+          {isReader ? (
+            <Suspense fallback={<Status />}>{content()}</Suspense>
+          ) : (
+            <div className="appShell wrap">
+              <DesktopSidebar route={page} />
+              <main className="mainCol">
+                {page !== "home" && (
+                  <div className="heading">
+                    <button
+                      className="icon"
+                      title="رجوع"
+                      onClick={() => {
+                        if (history.state?.inside) history.back();
+                        else go("home");
+                      }}
+                    >
+                      <ArrowRight />
+                    </button>
+                    <h1>{title || "أقسام طاعة"}</h1>
+                  </div>
+                )}
+                <Suspense fallback={<Status />}>{content()}</Suspense>
+                <footer className="between">
+                  <span>
+                    <Star size={15} /> نورٌ في يومك، ورفيقٌ في رحلتك.
+                  </span>
+                  <button onClick={() => go("settings")}>
+                    <Settings size={17} />
+                    الإعدادات
+                  </button>
+                </footer>
+              </main>
             </div>
           )}
-          <Suspense fallback={<Status />}>{content()}</Suspense>
-          <footer className="between">
-            <span>
-              <Star size={15} /> نورٌ في يومك، ورفيقٌ في رحلتك.
-            </span>
-            <button onClick={() => go("settings")}>
-              <Settings size={17} />
-              الإعدادات
-            </button>
-          </footer>
-        </main>
-      </div>
 
-      <Suspense fallback={null}>
-        <PersistentAudioBar />
-      </Suspense>
-      <MobileBottomNav route={page} />
+          {!isReader && (
+            <>
+              <Suspense fallback={null}>
+                <PersistentAudioBar />
+              </Suspense>
+              <MobileBottomNav route={page} />
+            </>
+          )}
 
-      {notice && (
-        <div className="toast" role="status">
-          {notice}
-        </div>
-      )}
-      {showOnboarding && (
-        <OnboardingModal onDone={() => setShowOnboarding(false)} />
-      )}
+          {adhanDetail && (
+            <AdhanOverlay
+              detail={adhanDetail}
+              onClose={() => setAdhanDetail(null)}
+            />
+          )}
+
+          {notice && (
+            <div className="toast" role="status">
+              {notice}
+            </div>
+          )}
+          {showOnboarding && (
+            <OnboardingModal onDone={() => setShowOnboarding(false)} />
+          )}
         </>
       )}
     </div>

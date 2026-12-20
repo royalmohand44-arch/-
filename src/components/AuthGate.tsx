@@ -1,14 +1,12 @@
 import { useState, type FormEvent } from "react";
-import { LogIn, UserPlus, ArrowLeft } from "lucide-react";
+import { LogIn, UserPlus } from "lucide-react";
 import { db, toast } from "../data";
 import { DatabaseService } from "../services";
 
 export function AuthGate({
   onAuthenticated,
-  onGuest,
 }: {
   onAuthenticated: (email: string) => void;
-  onGuest: () => void;
 }) {
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
@@ -23,7 +21,7 @@ export function AuthGate({
     setInfo("");
 
     if (!db) {
-      onGuest();
+      setError("خدمة الحسابات غير متوفرة حالياً في هذه النسخة.");
       return;
     }
 
@@ -47,7 +45,6 @@ export function AuthGate({
         if (err) throw err;
         if (data.user) {
           await DatabaseService.switchOwner(data.user.id, true);
-          localStorage.removeItem("taaa_guest_mode");
           toast("أهلاً بك في طاعة");
           onAuthenticated(data.user.email || cleanEmail);
         }
@@ -59,7 +56,6 @@ export function AuthGate({
         if (err) throw err;
         if (data.session?.user) {
           await DatabaseService.switchOwner(data.session.user.id, true);
-          localStorage.removeItem("taaa_guest_mode");
           toast("تم إنشاء حسابك بنجاح");
           onAuthenticated(data.session.user.email || cleanEmail);
         } else {
@@ -86,7 +82,7 @@ export function AuthGate({
         <div className="authBrand">
           <img src="/logo.svg" alt="طاعة" width={68} height={68} />
           <h1>طاعة</h1>
-          <small className="muted">رفيقك اليومي للقرآن والذكر والصلاة</small>
+          <small className="muted">سجّل دخولك أو أنشئ حساباً للمتابعة</small>
         </div>
 
         <div className="authTabs" role="tablist" aria-label="خيارات الحساب">
@@ -119,7 +115,7 @@ export function AuthGate({
         </div>
 
         <form className="stack" onSubmit={handleSubmit}>
-          <label className="stack" style={{ gap: 6 }}>
+          <label className="fieldGroup">
             <small>البريد الإلكتروني</small>
             <input
               type="email"
@@ -131,7 +127,7 @@ export function AuthGate({
               required
             />
           </label>
-          <label className="stack" style={{ gap: 6 }}>
+          <label className="fieldGroup">
             <small>كلمة المرور</small>
             <input
               type="password"
@@ -161,18 +157,6 @@ export function AuthGate({
                 : "إنشاء الحساب"}
           </button>
         </form>
-
-        <button
-          type="button"
-          className="authGuestBtn"
-          onClick={() => {
-            localStorage.setItem("taaa_guest_mode", "1");
-            onGuest();
-          }}
-        >
-          المتابعة كضيف (بدون حساب)
-          <ArrowLeft size={16} />
-        </button>
       </div>
     </div>
   );
