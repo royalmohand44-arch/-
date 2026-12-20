@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
+import 'taaa_motion.dart';
 
 /// Centralized registry of verified, offline-bundled WebP photography assets.
 /// All images are bundled inside `assets/images/` and rendered exclusively
@@ -159,44 +160,48 @@ class TaaaPhotoBackdrop extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(borderRadius);
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: radius,
-        boxShadow: boxShadow,
-        border: border,
-      ),
-      child: ClipRRect(
-        borderRadius: radius,
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: Image.asset(
-                assetPath,
-                fit: BoxFit.cover,
-                alignment: alignment,
-                gaplessPlayback: true,
-                errorBuilder: (_, __, ___) => TaaaPhotoFallback(
-                  icon: fallbackIcon,
-                  iconSize: 44,
-                ),
-              ),
-            ),
-            Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topRight,
-                    end: Alignment.bottomLeft,
-                    colors: scrimColors,
+    return TaaaMotionReveal(
+      child: TaaaPressScale(
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            boxShadow: boxShadow,
+            border: border,
+          ),
+          child: ClipRRect(
+            borderRadius: radius,
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: Image.asset(
+                    assetPath,
+                    fit: BoxFit.cover,
+                    alignment: alignment,
+                    gaplessPlayback: true,
+                    errorBuilder: (_, __, ___) => TaaaPhotoFallback(
+                      icon: fallbackIcon,
+                      iconSize: 44,
+                    ),
                   ),
                 ),
-              ),
+                Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topRight,
+                        end: Alignment.bottomLeft,
+                        colors: scrimColors,
+                      ),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: padding,
+                  child: child,
+                ),
+              ],
             ),
-            Padding(
-              padding: padding,
-              child: child,
-            ),
-          ],
+          ),
         ),
       ),
     );
