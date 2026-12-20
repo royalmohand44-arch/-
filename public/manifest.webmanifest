@@ -1,1 +1,55 @@
-{"name":"MR1 طاعة | TAA'A","short_name":"طاعة","lang":"ar","dir":"rtl","start_url":"/","display":"standalone","theme_color":"#075246","background_color":"#f7f9f6","icons":[{"src":"/app192.png","type":"image/png","sizes":"192x192"},{"src":"/app512.png","type":"image/png","sizes":"512x512"}]}
+{
+  "id": "/",
+  "name": "MR1 طاعة | TAA'A",
+  "short_name": "طاعة",
+  "description": "القرآن الكريم، الحديث الشريف، الأذكار، مواقيت الصلاة، القبلة، والتلاوات",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#075246",
+  "background_color": "#f7f9f6",
+  "categories": ["lifestyle", "books", "education"],
+  "icons": [
+    {
+      "src": "/app192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/app512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "القرآن الكريم",
+      "short_name": "المصحف",
+      "url": "/#quran",
+      "icons": [{ "src": "/app192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "أذكار الصباح والمساء",
+      "short_name": "الأذكار",
+      "url": "/#adhkar/1",
+      "icons": [{ "src": "/app192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "مواقيت الصلاة",
+      "short_name": "الصلاة",
+      "url": "/#prayer",
+      "icons": [{ "src": "/app192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "المسبحة الإلكترونية",
+      "short_name": "التسبيح",
+      "url": "/#tasbih",
+      "icons": [{ "src": "/app192.png", "sizes": "192x192" }]
+    }
+  ]
+}

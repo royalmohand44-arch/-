@@ -3,12 +3,14 @@ import {
   Check,
   Download,
   Heart,
+  ImageDown,
   NotebookPen,
   RotateCcw,
   Search,
   Upload,
   Vibrate,
 } from "lucide-react";
+import { shareTextAsCard } from "./utils/shareCard";
 import {
   beads,
   api,
@@ -173,6 +175,20 @@ export function Hadiths({
                       text={text}
                     />
                     <Share text={text + " — " + label} />
+                    <button
+                      className="icon"
+                      title="حفظ الحديث كبطاقة صورة"
+                      onClick={() =>
+                        shareTextAsCard(
+                          text,
+                          label,
+                          "« حَدِيثٌ شَرِيفٌ »",
+                          "taaa-hadith",
+                        )
+                      }
+                    >
+                      <ImageDown size={17} />
+                    </button>
                   </div>
                 </div>
                 <p className="naskh">{text}</p>
@@ -390,6 +406,20 @@ export function Adhkar({
                   <Heart size={17} fill={isFav ? "currentColor" : "none"} />
                 </button>
                 <Share text={`${content}\n— ${source}`} />
+                <button
+                  className="icon"
+                  title="حفظ الذكر كبطاقة صورة"
+                  onClick={() =>
+                    shareTextAsCard(
+                      content,
+                      source,
+                      "﴿ ذِكْرٌ وَدُعَاءٌ ﴾",
+                      "taaa-dhikr",
+                    )
+                  }
+                >
+                  <ImageDown size={17} />
+                </button>
                 <button
                   className="icon"
                   title="تصفير"
