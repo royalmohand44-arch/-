@@ -5,6 +5,7 @@ import '../theme/app_theme.dart';
 import '../widgets/floating_pill_nav.dart';
 import '../widgets/luxury_toggles.dart';
 import '../widgets/photo_card.dart';
+import '../widgets/taaa_motion.dart';
 
 class AdhkarScreen extends StatefulWidget {
   const AdhkarScreen({super.key});
@@ -49,7 +50,8 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
           children: [
             Padding(
               padding: EdgeInsets.fromLTRB(16, topPad, 16, 10),
-              child: Column(
+              child: TaaaMotionReveal(
+                child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
@@ -127,6 +129,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
                 ),
               ],
             ),
+              ),
           ),
           Expanded(
             child: _tab == 3
