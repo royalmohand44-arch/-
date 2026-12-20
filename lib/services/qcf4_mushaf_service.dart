@@ -381,9 +381,11 @@ class Qcf4MushafService {
         }
 
         final family = fontFamilyForPage(page);
-        await FontLoader(family)
-            .addFont(Future<ByteData>.value(ByteData.sublistView(bytes)))
-            .load();
+        final loader = FontLoader(family);
+        loader.addFont(
+          Future<ByteData>.value(ByteData.sublistView(bytes)),
+        );
+        await loader.load();
         _loadedFontPages.add(page);
       } catch (_) {
         _fontLoads.remove(page);
@@ -424,7 +426,7 @@ class Qcf4MushafService {
         break;
       case 8:
         output = Uint8List.fromList(
-          const ZLibDecoder(raw: true).convert(compressed),
+          ZLibDecoder(raw: true).convert(compressed),
         );
         break;
       default:
@@ -465,7 +467,7 @@ class Qcf4MushafService {
     final centralSize = tailData.getUint32(eocdOffset + 12, Endian.little);
     final centralOffset = tailData.getUint32(eocdOffset + 16, Endian.little);
     if (centralSize == 0xffffffff || centralOffset == 0xffffffff) {
-      throw const UnsupportedError('حزم ZIP ذات فهرس ZIP64 غير مدعومة.');
+      throw UnsupportedError('حزم ZIP ذات فهرس ZIP64 غير مدعومة.');
     }
 
     final centralDirectory = await _getRange(
