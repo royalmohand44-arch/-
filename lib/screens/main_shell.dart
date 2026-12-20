@@ -62,13 +62,18 @@ class _MainShellState extends State<MainShell> {
     });
   }
 
-  void _setTab(int i) => setState(() => _index = i);
+  void _setTab(int i) {
+    if (i == _index) return;
+    setState(() => _index = i);
+  }
 
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
     final isTablet = width >= 720;
     final c = context.appColors;
+    final topInset = systemTopInset(context);
+    final bottomInset = systemBottomInset(context);
 
     final pages = [
       HomeScreen(onSwitchTab: _setTab),
@@ -78,34 +83,63 @@ class _MainShellState extends State<MainShell> {
       const MoreScreen(),
     ];
 
+    // Keep state & scroll positions alive while giving every tab switch a silky fade/slide
+    final animatedPages = IndexedStack(
+      index: _index,
+      children: List.generate(pages.length, (i) {
+        final active = i == _index;
+        return AnimatedOpacity(
+          duration: const Duration(milliseconds: 240),
+          curve: Curves.easeOutCubic,
+          opacity: active ? 1.0 : 0.0,
+          child: AnimatedSlide(
+            duration: const Duration(milliseconds: 260),
+            curve: Curves.easeOutCubic,
+            offset: active ? Offset.zero : const Offset(0, 0.025),
+            child: IgnorePointer(
+              ignoring: !active,
+              child: pages[i],
+            ),
+          ),
+        );
+      }),
+    );
+
     if (isTablet) {
       return Scaffold(
+        backgroundColor: c.bg,
         body: Row(
           children: [
-            NavigationRail(
-              selectedIndex: _index,
-              onDestinationSelected: _setTab,
-              backgroundColor: c.card,
-              indicatorColor: c.soft,
-              labelType: NavigationRailLabelType.all,
-              destinations: _navItems
-                  .map(
-                    (it) => NavigationRailDestination(
-                      icon: Icon(it.icon),
-                      selectedIcon: Icon(it.activeIcon, color: c.main),
-                      label: Text(it.label),
-                    ),
-                  )
-                  .toList(),
+            SafeArea(
+              right: false,
+              child: NavigationRail(
+                selectedIndex: _index,
+                onDestinationSelected: _setTab,
+                backgroundColor: c.card,
+                indicatorColor: c.soft,
+                labelType: NavigationRailLabelType.all,
+                destinations: _navItems
+                    .map(
+                      (it) => NavigationRailDestination(
+                        icon: Icon(it.icon),
+                        selectedIcon: Icon(it.activeIcon, color: c.main),
+                        label: Text(it.label),
+                      ),
+                    )
+                    .toList(),
+              ),
             ),
             VerticalDivider(width: 1, color: c.line),
             Expanded(
               child: Stack(
                 children: [
-                  IndexedStack(index: _index, children: pages),
-                  const Align(
+                  animatedPages,
+                  Align(
                     alignment: Alignment.bottomCenter,
-                    child: SafeArea(child: MiniAudioBar()),
+                    child: Padding(
+                      padding: EdgeInsets.only(bottom: bottomInset + 8),
+                      child: const MiniAudioBar(),
+                    ),
                   ),
                 ],
               ),
@@ -116,10 +150,61 @@ class _MainShellState extends State<MainShell> {
     }
 
     return Scaffold(
+      backgroundColor: c.bg,
       extendBody: true,
       body: Stack(
         children: [
-          IndexedStack(index: _index, children: pages),
+          // Main tab views (each reserves dynamic top & bottom clearance)
+          animatedPages,
+
+          // Soft status bar / camera cutout gradient scrim (never harsh black)
+          if (topInset > 0)
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: topInset + 14,
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        c.bg.withValues(alpha: 0.94),
+                        c.bg.withValues(alpha: 0.65),
+                        c.bg.withValues(alpha: 0.0),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+
+          // Soft bottom fade scrim extending all the way under Android nav buttons
+          Positioned(
+            bottom: 0,
+            left: 0,
+            right: 0,
+            height: bottomInset + 110,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.bottomCenter,
+                    end: Alignment.topCenter,
+                    colors: [
+                      c.bg.withValues(alpha: 0.96),
+                      c.bg.withValues(alpha: 0.78),
+                      c.bg.withValues(alpha: 0.0),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+
+          // Floating MiniAudioBar + FloatingPillNav safely above system nav buttons
           Align(
             alignment: Alignment.bottomCenter,
             child: Column(

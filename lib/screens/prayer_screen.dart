@@ -5,6 +5,7 @@ import '../data/cities.dart';
 import '../services/prayer_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/adhan_overlay.dart';
+import '../widgets/floating_pill_nav.dart';
 
 class PrayerScreen extends StatefulWidget {
   const PrayerScreen({super.key});
@@ -79,18 +80,19 @@ class _PrayerScreenState extends State<PrayerScreen> {
     final settings = services.settings;
     final c = context.appColors;
 
-    return SafeArea(
-      bottom: false,
-      child: ListenableBuilder(
-        listenable: Listenable.merge([settings, services.audio]),
-        builder: (context, _) {
-          final now = DateTime.now();
-          final times = services.prayer.calculateForDate(now);
-          final next = services.prayer.nextPrayer(now);
+    return ListenableBuilder(
+      listenable: Listenable.merge([settings, services.audio]),
+      builder: (context, _) {
+        final now = DateTime.now();
+        final times = services.prayer.calculateForDate(now);
+        final next = services.prayer.nextPrayer(now);
+        final hasAudio = services.audio.currentTitle != null;
+        final topPad = systemTopInset(context) + 12;
+        final bottomPad = navBottomClearance(context, hasAudio: hasAudio);
 
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 110),
-            children: [
+        return ListView(
+          padding: EdgeInsets.fromLTRB(16, topPad, 16, bottomPad),
+          children: [
               Row(
                 children: [
                   Text(
@@ -570,8 +572,7 @@ class _PrayerScreenState extends State<PrayerScreen> {
               ],
             ],
           );
-        },
-      ),
+      },
     );
   }
 

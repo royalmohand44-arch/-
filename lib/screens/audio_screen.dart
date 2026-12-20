@@ -87,7 +87,12 @@ class _AudioScreenState extends State<AudioScreen> {
               Expanded(
                 child: _tab == 1
                     ? ListView.separated(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                        padding: EdgeInsets.fromLTRB(
+                          16,
+                          0,
+                          16,
+                          28 + MediaQuery.viewPaddingOf(context).bottom,
+                        ),
                         itemCount: kRadios.length,
                         separatorBuilder: (_, __) => const SizedBox(height: 8),
                         itemBuilder: (context, i) {
@@ -128,7 +133,12 @@ class _AudioScreenState extends State<AudioScreen> {
                         },
                       )
                     : ListView.separated(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                        padding: EdgeInsets.fromLTRB(
+                          16,
+                          0,
+                          16,
+                          28 + MediaQuery.viewPaddingOf(context).bottom,
+                        ),
                         itemCount: services.repo.surahs.length,
                         separatorBuilder: (_, __) => const SizedBox(height: 8),
                         itemBuilder: (context, i) {

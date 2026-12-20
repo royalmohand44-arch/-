@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../app_state.dart';
 import '../theme/app_theme.dart';
@@ -13,78 +14,140 @@ class MiniAudioBar extends StatelessWidget {
     return ListenableBuilder(
       listenable: audio,
       builder: (context, _) {
-        if (audio.currentTitle == null) return const SizedBox.shrink();
+        final visible = audio.currentTitle != null;
+        final totalMs = audio.duration.inMilliseconds;
+        final progress =
+            totalMs > 0 ? (audio.position.inMilliseconds / totalMs).clamp(0.0, 1.0) : 0.0;
 
-        return Container(
-          margin: const EdgeInsets.fromLTRB(14, 0, 14, 8),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            color: c.card,
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: c.main.withValues(alpha: 0.35)),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.1),
-                blurRadius: 12,
-                offset: const Offset(0, 4),
-              ),
-            ],
+        return AnimatedSwitcher(
+          duration: const Duration(milliseconds: 260),
+          switchInCurve: Curves.easeOutCubic,
+          switchOutCurve: Curves.easeInCubic,
+          transitionBuilder: (child, anim) => FadeTransition(
+            opacity: anim,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0, 0.35),
+                end: Offset.zero,
+              ).animate(anim),
+              child: child,
+            ),
           ),
-          child: Row(
-            children: [
-              IconButton.filled(
-                style: IconButton.styleFrom(
-                  backgroundColor: c.main,
-                  foregroundColor: c.isDark ? c.bg : Colors.white,
-                  minimumSize: const Size(38, 38),
-                ),
-                onPressed: audio.isLoading ? null : audio.togglePlayPause,
-                icon: audio.isLoading
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
+          child: !visible
+              ? const SizedBox.shrink(key: ValueKey('empty'))
+              : Padding(
+                  key: const ValueKey('mini_audio'),
+                  padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(24),
+                    child: BackdropFilter(
+                      filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: c.card.withValues(alpha: c.isDark ? 0.90 : 0.92),
+                          borderRadius: BorderRadius.circular(24),
+                          border: Border.all(
+                            color: c.main.withValues(alpha: 0.35),
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black
+                                  .withValues(alpha: c.isDark ? 0.38 : 0.10),
+                              blurRadius: 16,
+                              offset: const Offset(0, 6),
+                            ),
+                          ],
                         ),
-                      )
-                    : Icon(
-                        audio.isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                        size: 20,
-                      ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      audio.currentTitle ?? '',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: c.text,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 8),
+                              child: Row(
+                                children: [
+                                  IconButton.filled(
+                                    style: IconButton.styleFrom(
+                                      backgroundColor: c.main,
+                                      foregroundColor:
+                                          c.isDark ? c.bg : Colors.white,
+                                      minimumSize: const Size(38, 38),
+                                    ),
+                                    onPressed: audio.isLoading
+                                        ? null
+                                        : audio.togglePlayPause,
+                                    icon: audio.isLoading
+                                        ? SizedBox(
+                                            width: 16,
+                                            height: 16,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                              color: c.isDark
+                                                  ? c.bg
+                                                  : Colors.white,
+                                            ),
+                                          )
+                                        : AnimatedSwitcher(
+                                            duration: const Duration(
+                                                milliseconds: 180),
+                                            child: Icon(
+                                              audio.isPlaying
+                                                  ? Icons.pause_rounded
+                                                  : Icons.play_arrow_rounded,
+                                              key: ValueKey(audio.isPlaying),
+                                              size: 20,
+                                            ),
+                                          ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          audio.currentTitle ?? '',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w700,
+                                            color: c.text,
+                                          ),
+                                        ),
+                                        if (audio.currentSubtitle != null)
+                                          Text(
+                                            audio.currentSubtitle!,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                                fontSize: 11, color: c.muted),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                  IconButton(
+                                    onPressed: audio.stop,
+                                    icon: Icon(Icons.close_rounded,
+                                        color: c.muted, size: 20),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (totalMs > 0)
+                              LinearProgressIndicator(
+                                value: progress,
+                                minHeight: 2.5,
+                                backgroundColor: c.soft,
+                                valueColor: AlwaysStoppedAnimation(c.main),
+                              ),
+                          ],
+                        ),
                       ),
                     ),
-                    if (audio.currentSubtitle != null)
-                      Text(
-                        audio.currentSubtitle!,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 11, color: c.muted),
-                      ),
-                  ],
+                  ),
                 ),
-              ),
-              IconButton(
-                onPressed: audio.stop,
-                icon: Icon(Icons.close_rounded, color: c.muted, size: 20),
-              ),
-            ],
-          ),
         );
       },
     );
