@@ -42,7 +42,7 @@ export const HADITH_BOOKS: HadithBookMeta[] = [
     sourceUrl:
       "https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/ara-abudawud.min.json",
     offline: false,
-    gradeNote: "يحتاج تحققاً من درجة كل حديث في كتب التخريج (لم يرفق حكم مستقل في هذا المصدر)",
+    gradeNote: "يحتاج تحققاً من درجة كل حديث في كتب التخريج",
     editionSlug: "ara-abudawud",
   },
   {
@@ -53,7 +53,7 @@ export const HADITH_BOOKS: HadithBookMeta[] = [
     sourceUrl:
       "https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/ara-tirmidhi.min.json",
     offline: false,
-    gradeNote: "يحتاج تحققاً من درجة كل حديث في كتب التخريج (لم يرفق حكم مستقل في هذا المصدر)",
+    gradeNote: "يحتاج تحققاً من درجة كل حديث في كتب التخريج",
     editionSlug: "ara-tirmidhi",
   },
   {
@@ -64,7 +64,7 @@ export const HADITH_BOOKS: HadithBookMeta[] = [
     sourceUrl:
       "https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/ara-nasai.min.json",
     offline: false,
-    gradeNote: "يحتاج تحققاً من درجة كل حديث في كتب التخريج (لم يرفق حكم مستقل في هذا المصدر)",
+    gradeNote: "يحتاج تحققاً من درجة كل حديث في كتب التخريج",
     editionSlug: "ara-nasai",
   },
   {
@@ -75,7 +75,7 @@ export const HADITH_BOOKS: HadithBookMeta[] = [
     sourceUrl:
       "https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/ara-ibnmajah.min.json",
     offline: false,
-    gradeNote: "يحتاج تحققاً من درجة كل حديث في كتب التخريج (لم يرفق حكم مستقل في هذا المصدر)",
+    gradeNote: "يحتاج تحققاً من درجة كل حديث في كتب التخريج",
     editionSlug: "ara-ibnmajah",
   },
 ];

@@ -6,18 +6,13 @@ import {
   ChevronRight,
   Eye,
   EyeOff,
-  Headphones,
   Heart,
   ImageDown,
-  Maximize,
-  Minimize,
   Minus,
-  NotebookPen,
   Play,
   Plus,
   Share2,
   Star,
-  Sparkles,
 } from "lucide-react";
 import {
   editions,
@@ -32,15 +27,9 @@ import {
 import {
   AudioService,
   AYAH_RECITERS,
-  DatabaseService,
-  QURAN_TOPICS,
-  QuranService,
   TafsirService,
   useAudioState,
-  type AyahEnrichment,
-  type PersonalNote,
   type TafsirResult,
-  type WordMeaning,
 } from "./services";
 import { shareTextAsCard } from "./utils/shareCard";
 
@@ -126,9 +115,7 @@ export function Index({
   tafsir?: boolean;
 }) {
   const [term, search] = useState(""),
-    [tab, setTab] = useState<"surahs" | "juz" | "topics">(
-      tafsir ? "topics" : "surahs",
-    ),
+    [tab, setTab] = useState<"surahs" | "juz">("surahs"),
     [favOnly, setFavOnly] = useState(false),
     s = useStore(),
     favSurahs: Record<string, boolean> = s.favorite_surahs || {},
@@ -154,22 +141,22 @@ export function Index({
     <div className="stack">
       <div className="tools">
         <button
-          className={tab === "surahs" ? "primary" : ""}
-          onClick={() => setTab("surahs")}
+          className={tab === "surahs" && !favOnly ? "primary" : ""}
+          onClick={() => {
+            setTab("surahs");
+            setFavOnly(false);
+          }}
         >
           السور (114)
         </button>
         <button
           className={tab === "juz" ? "primary" : ""}
-          onClick={() => setTab("juz")}
+          onClick={() => {
+            setTab("juz");
+            setFavOnly(false);
+          }}
         >
           الأجزاء (30)
-        </button>
-        <button
-          className={tab === "topics" ? "primary" : ""}
-          onClick={() => setTab("topics")}
-        >
-          <Sparkles size={16} /> الموضوعات القرآنية
         </button>
         <button
           className={favOnly ? "primary" : ""}
@@ -181,15 +168,12 @@ export function Index({
           <Star size={16} fill={favOnly ? "currentColor" : "none"} /> المفضلة (
           {Object.keys(favSurahs).length})
         </button>
-        <button onClick={() => go("audio")}>
-          <Headphones size={16} /> التلاوات
-        </button>
       </div>
 
-      {last && !term && tab === "surahs" && (
+      {last && !term && tab === "surahs" && !favOnly && (
         <button className="primary" onClick={() => go("read/" + last.num)}>
-          <BookOpen size={18} /> متابعة القراءة • {last.name} : {last.id} • صفحة{" "}
-          {last.page} • الجزء {last.juz}
+          <BookOpen size={18} /> متابعة القراءة • {last.name} : {last.id} • ص{" "}
+          {last.page}
         </button>
       )}
 
@@ -289,43 +273,6 @@ export function Index({
           })}
         </div>
       )}
-
-      {tab === "topics" && (
-        <div className="stack">
-          <small>
-            فهرس موضوعي مستند مباشرة إلى آيات المصحف المحلي. اضغط أي آية لفتحها
-            مع التفسير ومعاني الكلمات.
-          </small>
-          <div className="gridList">
-            {QURAN_TOPICS.map((topic) => (
-              <article className="panel stack" key={topic.id}>
-                <div>
-                  <h3>{topic.title}</h3>
-                  <small>{topic.description}</small>
-                </div>
-                <div className="stack topicRefs">
-                  {topic.refs.map(([sId, aId]) => {
-                    const v = q[sId - 1]?.verses[aId - 1];
-                    if (!v) return null;
-                    return (
-                      <button
-                        className="topicVerseBtn"
-                        key={`${sId}:${aId}`}
-                        onClick={() => go(`read/${v.num}/explain`)}
-                      >
-                        <small>
-                          {v.name} : {v.id}
-                        </small>
-                        <p className="naskh line-clamp-2">{v.text}</p>
-                      </button>
-                    );
-                  })}
-                </div>
-              </article>
-            ))}
-          </div>
-        </div>
-      )}
     </div>
   );
 }
@@ -358,54 +305,9 @@ function Explain({ v, edition }: { v: Verse; edition: string }) {
         <strong>
           {v.name} : {v.id}
         </strong>
-        <Share
-          text={`${v.text}\n\n${res.data.text}\n— ${res.data.sourceLabel}`}
-        />
+        <Share text={`${v.text}\n\n${res.data.text}`} />
       </div>
       <p dir={res.data.dir}>{res.data.text}</p>
-      <small>
-        المصدر: {res.data.sourceLabel} • {res.data.author}
-      </small>
-    </div>
-  );
-}
-
-function WordByWord({ v }: { v: Verse }) {
-  const [words, setWords] = useState<WordMeaning[] | null | undefined>(
-    undefined,
-  );
-  useEffect(() => {
-    let live = true;
-    setWords(undefined);
-    QuranService.fetchWordMeanings(v.surah, v.id).then(
-      (w) => live && setWords(w),
-    );
-    return () => {
-      live = false;
-    };
-  }, [v.surah, v.id]);
-
-  if (words === undefined) return <small>جارٍ جلب معاني الكلمات…</small>;
-  if (!words?.length)
-    return (
-      <small>
-        معاني الكلمات غير متاحة حالياً. تأكد من الاتصال بالإنترنت وأعد المحاولة.
-      </small>
-    );
-
-  return (
-    <div className="panel stack">
-      <strong>
-        كلمات الآية ({v.name} : {v.id})
-      </strong>
-      <div className="wordGrid">
-        {words.map((w) => (
-          <div className="wordChip" key={w.id}>
-            <span className="naskh">{w.text_uthmani}</span>
-            {w.translation && <small dir="ltr">{w.translation}</small>}
-          </div>
-        ))}
-      </div>
     </div>
   );
 }
@@ -426,26 +328,18 @@ export function Reader({
     prefs = s.user_preferences || {},
     size = prefs.size || 29,
     paperMode: "ivory" | "sepia" | "night" = prefs.paper || "ivory",
-    [full, zoom] = useState(false),
     [hideUI, setHideUI] = useState(false),
     [flipDir, setFlipDir] = useState<"next" | "prev" | "">(""),
     [edition, change] = useState(
       explain ? prefs.defaultTafsir || "ar.muyassar" : "",
     ),
-    [compareEdition, setCompareEdition] = useState(""),
-    [showWords, setShowWords] = useState(false),
-    [showNote, setShowNote] = useState(false),
-    [noteDraft, setNoteDraft] = useState(""),
-    [meta, setMeta] = useState<AyahEnrichment | null>(null),
     audioState = useAudioState(),
     start = useRef(0),
     prevPageRef = useRef(v.page),
     voice = prefs.voice || AYAH_RECITERS[0].id,
     label = "سورة " + v.name + " • الآية " + v.id,
     id = "read/" + v.num,
-    pageVerses = verses.filter((x) => x.page === v.page),
-    notesMap: Record<string, PersonalNote> = s.personal_notes || {},
-    existingNote = notesMap[id];
+    pageVerses = verses.filter((x) => x.page === v.page);
 
   function select(num: number) {
     if (verses[num - 1]) {
@@ -480,7 +374,6 @@ export function Reader({
     }
   }, [v]);
 
-  // Sync reader highlight & page when global audio player advances ayah-by-ayah
   useEffect(() => {
     if (
       audioState.playing &&
@@ -493,24 +386,8 @@ export function Reader({
   }, [audioState.playing, audioState.track?.mode, audioState.track?.ayahNum]);
 
   useEffect(() => {
-    let live = true;
-    setMeta(null);
-    QuranService.fetchAyahMetadata(v.num).then((m) => live && setMeta(m));
-    return () => {
-      live = false;
-    };
-  }, [v.num]);
-
-  useEffect(() => {
-    if (showNote) setNoteDraft(existingNote?.note || "");
-  }, [showNote, id, existingNote?.note]);
-
-  useEffect(() => {
     const esc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        zoom(false);
-        setHideUI(false);
-      }
+      if (e.key === "Escape") setHideUI(false);
     };
     window.addEventListener("keydown", esc);
     return () => window.removeEventListener("keydown", esc);
@@ -532,36 +409,12 @@ export function Reader({
     AudioService.playTrack(queue[v.id - 1], queue, v.id - 1);
   }
 
-  function saveNote() {
-    const trimmed = noteDraft.trim();
-    const next = { ...notesMap };
-    if (!trimmed) {
-      delete next[id];
-      toast("تم حذف الملاحظة");
-    } else {
-      next[id] = {
-        id,
-        targetType: "verse",
-        label,
-        excerpt: v.text,
-        note: trimmed,
-        route: id,
-        updatedAt: new Date().toISOString(),
-      };
-      toast("تم حفظ الملاحظة");
-    }
-    DatabaseService.put("personal_notes", next);
-    setShowNote(false);
-  }
-
-  const hizbText = QuranService.formatHizbLabel(meta?.hizbQuarter);
-
   return (
     <section
-      className={`panel reader stack paper-${paperMode} ${full ? "full" : ""} ${hideUI ? "immersive" : ""}`}
+      className={`panel reader stack paper-${paperMode} ${hideUI ? "immersive" : ""}`}
     >
       {!hideUI && (
-        <>
+        <div className="between" style={{ flexWrap: "wrap", gap: 8 }}>
           <div className="tools">
             <button title="فهرس السور" onClick={() => go("quran")}>
               الفهرس
@@ -577,31 +430,17 @@ export function Reader({
                 </option>
               ))}
             </select>
-            <select
-              aria-label="الآية"
-              value={v.id}
-              onChange={(e) => select(v.num - v.id + Number(e.target.value))}
+          </div>
+          <div className="tools">
+            <button
+              title="تصغير الخط"
+              disabled={size <= 19}
+              onClick={() =>
+                put("user_preferences", { ...prefs, size: size - 2 })
+              }
             >
-              {q[v.surah - 1].verses.map((x) => (
-                <option key={x.id} value={x.id}>
-                  آية {x.id}
-                </option>
-              ))}
-            </select>
-            <select
-              aria-label="الجزء"
-              value={v.juz}
-              onChange={(e) => {
-                const target = verses.find((x) => x.juz === +e.target.value);
-                if (target) select(target.num);
-              }}
-            >
-              {Array.from({ length: 30 }, (_, i) => (
-                <option key={i} value={i + 1}>
-                  جزء {i + 1}
-                </option>
-              ))}
-            </select>
+              <Minus size={16} />
+            </button>
             <button
               title="تكبير الخط"
               disabled={size >= 48}
@@ -612,61 +451,13 @@ export function Reader({
               <Plus size={16} />
             </button>
             <button
-              title="تصغير الخط"
-              disabled={size <= 19}
-              onClick={() =>
-                put("user_preferences", { ...prefs, size: size - 2 })
-              }
-            >
-              <Minus size={16} />
-            </button>
-            <select
-              aria-label="خلفية القراءة"
-              value={paperMode}
-              onChange={(e) =>
-                put("user_preferences", { ...prefs, paper: e.target.value })
-              }
-            >
-              <option value="ivory">عاجي</option>
-              <option value="sepia">ورقي دافئ</option>
-              <option value="night">ليلي</option>
-            </select>
-            <button title="ملء الشاشة" onClick={() => zoom(!full)}>
-              {full ? <Minimize size={16} /> : <Maximize size={16} />}
-            </button>
-            <button
-              title="إخفاء الأدوات أثناء القراءة"
+              title="وضع القراءة الهادئة"
               onClick={() => setHideUI(true)}
             >
               <EyeOff size={16} />
             </button>
           </div>
-
-          <div className="between">
-            <button disabled={v.page === 1} onClick={() => goPage(v.page - 1)}>
-              <ChevronRight />
-              السابقة
-            </button>
-            <select
-              aria-label="الصفحة"
-              value={v.page}
-              onChange={(e) => goPage(+e.target.value)}
-            >
-              {Array.from({ length: 604 }, (_, i) => (
-                <option key={i} value={i + 1}>
-                  صفحة {i + 1}
-                </option>
-              ))}
-            </select>
-            <button
-              disabled={v.page === 604}
-              onClick={() => goPage(v.page + 1)}
-            >
-              التالية
-              <ChevronLeft />
-            </button>
-          </div>
-        </>
+        </div>
       )}
 
       {hideUI && (
@@ -692,11 +483,7 @@ export function Reader({
       >
         <div className="mushafHeader">
           <span>الجزء {v.juz.toLocaleString("ar-EG")}</span>
-          <span>
-            {hizbText && `${hizbText} • `}
-            سورة {v.name}
-            {meta?.sajda ? " • ۩ سجدة" : ""}
-          </span>
+          <span>سورة {v.name}</span>
         </div>
 
         <div
@@ -744,144 +531,75 @@ export function Reader({
       </div>
 
       {!hideUI && (
-        <div className="controls stack">
-          <div className="tools">
-            <button
-              title="الآية السابقة"
-              disabled={v.num === 1}
-              onClick={() => select(v.num - 1)}
-            >
+        <>
+          <div className="between">
+            <button disabled={v.page === 1} onClick={() => goPage(v.page - 1)}>
               <ChevronRight />
-            </button>
-            <button
-              className="primary"
-              title="تشغيل التلاوة في المشغل المستمر"
-              onClick={playFromCurrentAyah}
-            >
-              <Play size={16} /> استماع للآية
-            </button>
-            <button
-              title="الآية التالية"
-              disabled={v.num === 6236}
-              onClick={() => select(v.num + 1)}
-            >
-              <ChevronLeft />
+              السابقة
             </button>
             <select
-              aria-label="القارئ"
-              value={voice}
-              onChange={(e) =>
-                put("user_preferences", { ...prefs, voice: e.target.value })
-              }
+              aria-label="الصفحة"
+              value={v.page}
+              onChange={(e) => goPage(+e.target.value)}
             >
-              {AYAH_RECITERS.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.name}
+              {Array.from({ length: 604 }, (_, i) => (
+                <option key={i} value={i + 1}>
+                  صفحة {i + 1}
                 </option>
               ))}
             </select>
+            <button
+              disabled={v.page === 604}
+              onClick={() => goPage(v.page + 1)}
+            >
+              التالية
+              <ChevronLeft />
+            </button>
           </div>
-          <div className="tools">
-            <small>{label}</small>
-            <Save {...{ id, label, text: v.text }} />
-            <Save {...{ id, label, text: v.text }} table="favorite_verses" />
-            <button
-              className={`icon ${existingNote ? "activeIcon" : ""}`}
-              title="إضافة ملاحظة شخصية"
-              onClick={() => setShowNote(!showNote)}
-            >
-              <NotebookPen size={18} />
-            </button>
-            <Share text={v.text + " — " + label} />
-            <button
-              className="icon"
-              title="حفظ الآية كبطاقة صورة"
-              onClick={() =>
-                shareTextAsCard(
-                  v.text,
-                  label,
-                  "﴿ آيَةٌ مِنَ الْقُرْآنِ الْكَرِيمِ ﴾",
-                  "taaa-verse",
-                )
-              }
-            >
-              <ImageDown size={18} />
-            </button>
-            <button
-              className={showWords ? "primary" : ""}
-              onClick={() => setShowWords(!showWords)}
-            >
-              معاني الكلمات
-            </button>
+
+          <div className="tools" style={{ justifyContent: "space-between" }}>
+            <div className="tools">
+              <button
+                className="primary"
+                title="استماع للآية"
+                onClick={playFromCurrentAyah}
+              >
+                <Play size={16} /> استماع
+              </button>
+              <Save {...{ id, label, text: v.text }} />
+              <Share text={v.text + " — " + label} />
+              <button
+                className="icon"
+                title="حفظ الآية كصورة"
+                onClick={() =>
+                  shareTextAsCard(
+                    v.text,
+                    label,
+                    "﴿ آيَةٌ مِنَ الْقُرْآنِ الْكَرِيمِ ﴾",
+                    "taaa-verse",
+                  )
+                }
+              >
+                <ImageDown size={18} />
+              </button>
+            </div>
             <select
-              aria-label="التفسير والترجمة"
+              aria-label="التفسير"
               value={edition}
-              onChange={(e) => {
-                change(e.target.value);
-                if (!e.target.value) setCompareEdition("");
-              }}
+              onChange={(e) => change(e.target.value)}
             >
-              <option value="">التفسير والترجمة</option>
+              <option value="">التفسير</option>
               {Object.entries(editions).map(([k, t]) => (
                 <option value={k} key={k}>
                   {t}
                 </option>
               ))}
             </select>
-            {edition && (
-              <select
-                aria-label="مقارنة بتفسير آخر"
-                value={compareEdition}
-                onChange={(e) => setCompareEdition(e.target.value)}
-              >
-                <option value="">+ مقارنة بتفسير آخر</option>
-                {Object.entries(editions)
-                  .filter(([k]) => k !== edition)
-                  .map(([k, t]) => (
-                    <option value={k} key={k}>
-                      {t}
-                    </option>
-                  ))}
-              </select>
-            )}
           </div>
-        </div>
+        </>
       )}
 
-      {showNote && (
-        <div className="panel stack">
-          <strong>ملاحظتك على {label}</strong>
-          <textarea
-            rows={3}
-            placeholder="اكتب خواطرك أو تدبرك لهذه الآية…"
-            value={noteDraft}
-            onChange={(e) => setNoteDraft(e.target.value)}
-          />
-          <div className="tools">
-            <button className="primary" onClick={saveNote}>
-              حفظ الملاحظة
-            </button>
-            <button onClick={() => setShowNote(false)}>إلغاء</button>
-          </div>
-        </div>
-      )}
-
-      {showWords && <WordByWord v={v} />}
-      {edition && !compareEdition && <Explain v={v} edition={edition} />}
-      {edition && compareEdition && (
-        <div
-          className="gridList"
-          style={{ gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))" }}
-        >
-          <Explain v={v} edition={edition} />
-          <Explain v={v} edition={compareEdition} />
-        </div>
-      )}
-
-      <small>
-        الجزء {v.juz}
-        {hizbText && ` • ${hizbText}`}
-      </small>
+      {edition && <Explain v={v} edition={edition} />}
     </section>
   );
 }

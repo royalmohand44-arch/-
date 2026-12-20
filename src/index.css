@@ -1909,3 +1909,60 @@ textarea {
 .spin {
   animation: spin 1s linear infinite;
 }
+
+/* Vertical sections list for More (#all) */
+.moreList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.moreRow {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: right;
+  padding: 14px 16px;
+  border-radius: 16px;
+  transition:
+    transform 0.16s ease,
+    border-color 0.16s ease,
+    background 0.16s ease;
+}
+.moreRow:hover {
+  border-color: var(--main);
+  transform: translateY(-1px);
+}
+.moreIcon {
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--soft);
+  color: var(--main);
+  display: grid;
+  place-items: center;
+}
+.moreText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.moreText strong {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+.moreText small {
+  font-size: 0.84rem;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.moreArrow {
+  flex: 0 0 auto;
+  color: var(--muted);
+}

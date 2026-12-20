@@ -80,8 +80,6 @@ export const CacheService = {
       "/muslim.json",
       "/adhkar.json",
       "/hisn.json",
-      "/Hisn.txt",
-      "/Seen.txt",
     ]);
   },
 

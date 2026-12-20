@@ -16,7 +16,7 @@ import {
   Bookmark,
   Calculator,
   CalendarDays,
-  ChevronDown,
+  ChevronLeft,
   Compass as CompassIcon,
   Download,
   Flower2,
@@ -131,12 +131,12 @@ const ZakatCalculator = lazy(() =>
 const primaryNav = [
   ["home", "الرئيسية", House],
   ["quran", "القرآن", BookOpen],
-  ["audio", "التلاوات", Headphones],
   ["adhkar", "الأذكار", HandHeart],
   ["hadith", "الحديث", ScrollText],
 ] as const;
 
 const sidebarExtra = [
+  ["audio", "التلاوات الصوتية", Headphones],
   ["prayer", "مواقيت الصلاة", CalendarDays],
   ["qibla", "اتجاه القبلة", CompassIcon],
   ["khatma", "متابعة الختمة", Award],
@@ -187,10 +187,12 @@ function Header({
               {label}
             </button>
           ))}
-          <button onClick={onToggleMenu} aria-expanded={menuOpen}>
+          <button
+            onClick={() => go("all")}
+            className={activeRoute === "all" ? "selected" : ""}
+          >
             <Grid2X2 />
             المزيد
-            <ChevronDown size={15} />
           </button>
         </nav>
 
@@ -301,19 +303,13 @@ function DesktopSidebar({ route }: { route: string }) {
   );
 }
 
-function MobileBottomNav({
-  route,
-  onMore,
-}: {
-  route: string;
-  onMore: () => void;
-}) {
+function MobileBottomNav({ route }: { route: string }) {
   const activeRoute = route === "read" ? "quran" : route;
   const items = [
     ["home", "الرئيسية", House],
-    ["quran", "المصحف", BookOpen],
-    ["audio", "التلاوات", Headphones],
     ["adhkar", "الأذكار", HandHeart],
+    ["quran", "القرآن", BookOpen],
+    ["prayer", "الصلاة", CalendarDays],
   ] as const;
 
   return (
@@ -328,7 +324,10 @@ function MobileBottomNav({
           <span>{label}</span>
         </button>
       ))}
-      <button onClick={onMore}>
+      <button
+        className={activeRoute === "all" ? "active" : ""}
+        onClick={() => go("all")}
+      >
         <Grid2X2 size={20} />
         <span>المزيد</span>
       </button>
@@ -337,80 +336,95 @@ function MobileBottomNav({
 }
 
 function Quick({ all = false }: { all?: boolean }) {
-  const advancedShortcuts = [
-    ["audio", "التلاوات الصوتية", Headphones],
-    ["khatma", "متابعة الختمة", Award],
-    ["hifz", "الحفظ والمراجعة", BookOpenText],
-    ["tajweed", "أكاديمية التجويد", GraduationCap],
-    ["calendar", "التقويم الهجري", CalendarDays],
-    ["zakat", "حاسبة الزكاة", Calculator],
-    ["hajj", "دليل الحج والعمرة", CompassIcon],
-    ["assistant", "المساعد البحثي", Sparkles],
-    ["saved", "المحفوظات والملاحظات", Bookmark],
-    ["search", "البحث الشامل", Search],
-    ["settings", "الإعدادات", Settings],
+  const allSections = [
+    ["audio", "التلاوات الصوتية والإذاعات", "تلاوات مرتلة وإذاعات القرآن الكريم المباشرة", Headphones],
+    ["quran", "القرآن الكريم", "المصحف الشريف كاملاً بالقراءة المريحة", BookOpen],
+    ["tafsir", "التفسير", "تفسير الآيات والموضوعات القرآنية", BookOpenText],
+    ["hadith", "الحديث الشريف", "أحاديث الصحيحين مرتبة حسب الأبواب", ScrollText],
+    ["adhkar", "الأذكار والأدعية", "أذكار الصباح والمساء وحصن المسلم", HandHeart],
+    ["prayer", "مواقيت الصلاة", "المواقيت اليومية والتنبيهات ومتابعة الصلوات", CalendarDays],
+    ["qibla", "اتجاه القبلة", "بوصلة القبلة نحو الكعبة المشرفة", CompassIcon],
+    ["tasbih", "التسبيح", "مسبحة إلكترونية مع عداد يومي", Sparkles],
+    ["khatma", "متابعة الختمة", "خطة ختم القرآن الكريم اليومية", Award],
+    ["hifz", "الحفظ والمراجعة", "تنظيم ورد الحفظ وجلسات المراجعة", BookOpenText],
+    ["tajweed", "أكاديمية التجويد", "دروس مبسّطة في أحكام التجويد", GraduationCap],
+    ["library", "المكتبة الإسلامية", "أبواب وكتب مختارة للتعلم والتدبر", LibraryBig],
+    ["names", "أسماء الله الحسنى", "الأسماء الحسنى ومعانيها المختصرة", Star],
+    ["calendar", "التقويم الهجري", "التاريخ الهجري والمناسبات الإسلامية", CalendarDays],
+    ["zakat", "حاسبة الزكاة", "حساب الزكاة بسهولة ودقة", Calculator],
+    ["hajj", "دليل الحج والعمرة", "خطوات المناسك بالترتيب وقائمة المتابعة", CompassIcon],
+    ["assistant", "المساعد البحثي", "بحث سريع في الآيات والأحاديث والأسماء الحسنى", Sparkles],
+    ["saved", "المحفوظات والملاحظات", "الآيات والأحاديث والأذكار المحفوظة", Bookmark],
+    ["search", "البحث الشامل", "ابحث في القرآن والحديث والأذكار والتفسير", Search],
+    ["settings", "الإعدادات", "المظهر، المصحف، الصلاة، الصوتيات، والحساب", Settings],
   ] as const;
+
+  if (all) {
+    return (
+      <section className="moreList" aria-label="جميع الأقسام">
+        {allSections.map(([k, label, desc, Icon]) => (
+          <button
+            className="panel moreRow"
+            key={k}
+            onClick={() => go(k)}
+          >
+            <span className="moreIcon" aria-hidden="true">
+              <Icon size={22} />
+            </span>
+            <span className="moreText">
+              <strong>{label}</strong>
+              <small>{desc}</small>
+            </span>
+            <ChevronLeft size={18} className="moreArrow" />
+          </button>
+        ))}
+      </section>
+    );
+  }
 
   return (
     <section className="quick">
-      {!all && (
-        <div className="between">
-          <h2>الوصول السريع</h2>
-          <button onClick={() => go("all")}>
-            جميع الأقسام <ArrowLeft size={17} />
-          </button>
-        </div>
-      )}
-      <div className="shortcuts">
-        {(all ? [0, 1, 2, 3, 4, 5, 6, 7, 8] : [0, 1, 2, 3, 4, 5, 6, 8]).map(
-          (i) => (
-            <button
-              className="panel shortcut"
-              key={i}
-              onClick={() => go(paths[i])}
-            >
-              <img src={`/${i}.webp`} alt="" />
-              {i === 5 ? "المكتبة" : descriptions[i]}
-            </button>
-          ),
-        )}
-        {all &&
-          advancedShortcuts.map(([k, label, Icon]) => (
-            <button
-              className="panel shortcut"
-              key={k}
-              onClick={() => go(k)}
-            >
-              <Icon size={28} color="var(--main)" />
-              {label}
-            </button>
-          ))}
+      <div className="between">
+        <h2>الوصول السريع</h2>
+        <button onClick={() => go("all")}>
+          جميع الأقسام <ArrowLeft size={17} />
+        </button>
       </div>
-      {!all && (
-        <div className="featureRibbon">
-          {(
-            [
-              ["audio", "التلاوات", Headphones],
-              ["khatma", "الختمة", Award],
-              ["hifz", "الحفظ", BookOpenText],
-              ["tajweed", "التجويد", GraduationCap],
-              ["calendar", "التقويم الهجري", CalendarDays],
-              ["zakat", "الزكاة", Calculator],
-              ["hajj", "الحج والعمرة", CompassIcon],
-              ["assistant", "المساعد البحثي", Sparkles],
-            ] as const
-          ).map(([k, lbl, Icon]) => (
-            <button
-              key={k}
-              className="ribbonChip"
-              onClick={() => go(k)}
-            >
-              <Icon size={16} />
-              <span>{lbl}</span>
-            </button>
-          ))}
-        </div>
-      )}
+      <div className="shortcuts">
+        {[0, 1, 2, 3, 4, 5, 6, 8].map((i) => (
+          <button
+            className="panel shortcut"
+            key={i}
+            onClick={() => go(paths[i])}
+          >
+            <img src={`/${i}.webp`} alt="" />
+            {i === 5 ? "المكتبة" : descriptions[i]}
+          </button>
+        ))}
+      </div>
+      <div className="featureRibbon">
+        {(
+          [
+            ["audio", "التلاوات", Headphones],
+            ["khatma", "الختمة", Award],
+            ["hifz", "الحفظ", BookOpenText],
+            ["tajweed", "التجويد", GraduationCap],
+            ["calendar", "التقويم الهجري", CalendarDays],
+            ["zakat", "الزكاة", Calculator],
+            ["hajj", "الحج والعمرة", CompassIcon],
+            ["assistant", "المساعد البحثي", Sparkles],
+          ] as const
+        ).map(([k, lbl, Icon]) => (
+          <button
+            key={k}
+            className="ribbonChip"
+            onClick={() => go(k)}
+          >
+            <Icon size={16} />
+            <span>{lbl}</span>
+          </button>
+        ))}
+      </div>
     </section>
   );
 }
@@ -1803,7 +1817,7 @@ export default function App() {
       <Suspense fallback={null}>
         <PersistentAudioBar />
       </Suspense>
-      <MobileBottomNav route={page} onMore={() => setMenuOpen(true)} />
+      <MobileBottomNav route={page} />
 
       {notice && (
         <div className="toast" role="status">
