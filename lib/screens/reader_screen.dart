@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../app_state.dart';
+import '../data/sajdah_ayahs.dart';
 import '../models/quran_models.dart';
 import '../services/qcf4_mushaf_service.dart';
 import '../services/tafseer_service.dart';
@@ -442,6 +443,39 @@ class _ReaderScreenState extends State<ReaderScreen> {
                       ),
                     ],
                   ),
+                  if (isSajdahAyah(verse.surahId, verse.num)) ...[
+                    const SizedBox(height: 8),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: colors.gold.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: colors.gold.withValues(alpha: 0.6),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.auto_awesome_rounded,
+                                size: 14, color: colors.gold),
+                            const SizedBox(width: 5),
+                            Text(
+                              'موضع سجدة تلاوة',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w800,
+                                color: colors.gold,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 10),
 
                   // Scrollable Ayah + Offline Tafseer Al-Muyassar
@@ -549,6 +583,110 @@ class _ReaderScreenState extends State<ReaderScreen> {
                                 ),
                               ],
                             ),
+                          ),
+                          const SizedBox(height: 10),
+                          // Personal note per ayah (stored locally in Hive)
+                          Builder(
+                            builder: (_) {
+                              final existingNote = services.cache.getNote(key);
+                              return InkWell(
+                                borderRadius: BorderRadius.circular(14),
+                                onTap: () async {
+                                  final noteCtrl = TextEditingController(
+                                      text: existingNote ?? '');
+                                  final saved = await showDialog<bool>(
+                                    context: sheetContext,
+                                    builder: (dlgCtx) => AlertDialog(
+                                      title: Text(
+                                        'ملاحظة على آية ${verse.num}',
+                                        style: const TextStyle(fontSize: 16),
+                                      ),
+                                      content: TextField(
+                                        controller: noteCtrl,
+                                        maxLines: 4,
+                                        autofocus: true,
+                                        decoration: const InputDecoration(
+                                          hintText:
+                                              'اكتب خاطرتك أو تدبرك لهذه الآية…',
+                                          border: OutlineInputBorder(),
+                                        ),
+                                      ),
+                                      actions: [
+                                        TextButton(
+                                          onPressed: () =>
+                                              Navigator.pop(dlgCtx, false),
+                                          child: const Text('إلغاء'),
+                                        ),
+                                        FilledButton(
+                                          onPressed: () =>
+                                              Navigator.pop(dlgCtx, true),
+                                          child: const Text('حفظ'),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                  if (saved == true) {
+                                    await services.cache.saveNote(
+                                      key: key,
+                                      label:
+                                          'سورة ${verse.surahName} • آية ${verse.num}',
+                                      text: verse.text,
+                                      page: verse.page,
+                                      note: noteCtrl.text,
+                                    );
+                                    if (sheetContext.mounted) {
+                                      setSheetState(() {});
+                                    }
+                                  }
+                                  noteCtrl.dispose();
+                                },
+                                child: Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: colors.card,
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(
+                                      color: existingNote != null
+                                          ? colors.gold.withValues(alpha: 0.6)
+                                          : colors.line,
+                                    ),
+                                  ),
+                                  child: Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Icon(
+                                        existingNote != null
+                                            ? Icons.sticky_note_2_rounded
+                                            : Icons.edit_note_rounded,
+                                        size: 18,
+                                        color: existingNote != null
+                                            ? colors.gold
+                                            : colors.muted,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: Text(
+                                          existingNote ??
+                                              'إضافة ملاحظة أو تدبر شخصي لهذه الآية…',
+                                          style: TextStyle(
+                                            fontSize: 12.5,
+                                            height: 1.55,
+                                            fontWeight: existingNote != null
+                                                ? FontWeight.w600
+                                                : FontWeight.w500,
+                                            color: existingNote != null
+                                                ? colors.text
+                                                : colors.muted,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            },
                           ),
                         ],
                       ),
@@ -918,6 +1056,173 @@ class _ReaderScreenState extends State<ReaderScreen> {
     );
   }
 
+  Widget _buildOfflineFallbackPage({
+    required int pageNumber,
+    required AppServices services,
+    required _ReaderTone tone,
+    required AppColors colors,
+    required String? playingAyahKey,
+  }) {
+    final ink = _inkForTone(tone);
+    final muted = _mutedForTone(tone);
+    final ornament = _ornamentForTone(tone);
+    final paper = _backgroundForTone(tone);
+    final verses = services.repo.pages[pageNumber] ?? const <Verse>[];
+    final topInset = systemTopInset(context);
+    final bottomInset = systemBottomInset(context);
+    final fontScale = services.settings.mushafFontScale;
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16, topInset + 10, 16, bottomInset + 12),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: ornament.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: ornament.withValues(alpha: 0.55)),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.cloud_off_rounded, size: 13, color: muted),
+                    const SizedBox(width: 4),
+                    Text(
+                      'عرض أوفلاين',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              InkWell(
+                onTap: () => _retryPage(pageNumber),
+                borderRadius: BorderRadius.circular(12),
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  child: Text(
+                    'إعادة محاولة QCF4',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: colors.main,
+                    ),
+                  ),
+                ),
+              ),
+              const Spacer(),
+              Text(
+                'ص $pageNumber',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: muted,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Container(height: 0.7, color: ornament.withValues(alpha: 0.7)),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ...verses.expand((v) {
+                    final widgets = <Widget>[];
+                    if (v.num == 1) {
+                      widgets.add(
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          child: SurahCartoucheBanner(
+                            surahName: v.surahName,
+                            surahNumber: v.surahId,
+                            inkColor: ink,
+                            goldColor: ornament,
+                            paperColor: paper,
+                            height: 44,
+                          ),
+                        ),
+                      );
+                      if (v.surahId != 1 && v.surahId != 9) {
+                        widgets.add(
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: Text(
+                              'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontFamily: 'UthmanicHafs',
+                                fontSize: 19 * fontScale,
+                                color: ink,
+                              ),
+                            ),
+                          ),
+                        );
+                      }
+                    }
+                    final vKey = '${v.surahId}:${v.num}';
+                    final active = playingAyahKey == vKey ||
+                        _searchHighlightKey == vKey;
+                    widgets.add(
+                      GestureDetector(
+                        onTap: () => _showAyahSheet(v),
+                        child: Container(
+                          margin: const EdgeInsets.only(bottom: 6),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 6, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: active
+                                ? colors.gold.withValues(alpha: 0.24)
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            '${v.text} ﴿${_arabicDigits(v.num)}﴾',
+                            textAlign: TextAlign.justify,
+                            textDirection: TextDirection.rtl,
+                            style: TextStyle(
+                              fontFamily: 'UthmanicHafs',
+                              fontSize: 21 * fontScale,
+                              height: 1.9,
+                              color: ink,
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                    return widgets;
+                  }),
+                ],
+              ),
+            ),
+          ),
+          Container(height: 0.7, color: ornament.withValues(alpha: 0.7)),
+          const SizedBox(height: 6),
+          Text(
+            '$pageNumber • ${_arabicDigits(pageNumber)}',
+            style: TextStyle(
+              color: ink.withValues(alpha: 0.8),
+              fontSize: 12.5,
+              fontWeight: FontWeight.w800,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildPage(
     int pageNumber,
     AppServices services,
@@ -933,38 +1238,12 @@ class _ReaderScreenState extends State<ReaderScreen> {
       future: _pageFuture(pageNumber, services),
       builder: (context, snapshot) {
         if (snapshot.hasError) {
-          return Center(
-            child: Padding(
-              padding: const EdgeInsets.all(28),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.cloud_off_rounded, size: 34, color: muted),
-                  const SizedBox(height: 12),
-                  Text(
-                    'تعذر تحميل صفحة المصحف',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: ink,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 17,
-                    ),
-                  ),
-                  const SizedBox(height: 7),
-                  Text(
-                    'تأكد من اتصال الإنترنت ثم أعد المحاولة. بعد تحميل الصفحة وخطها ستعمل دون اتصال.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: muted, height: 1.6, fontSize: 12),
-                  ),
-                  const SizedBox(height: 14),
-                  FilledButton.icon(
-                    onPressed: () => _retryPage(pageNumber),
-                    icon: const Icon(Icons.refresh_rounded),
-                    label: const Text('إعادة المحاولة'),
-                  ),
-                ],
-              ),
-            ),
+          return _buildOfflineFallbackPage(
+            pageNumber: pageNumber,
+            services: services,
+            tone: tone,
+            colors: colors,
+            playingAyahKey: playingAyahKey,
           );
         }
 
@@ -1370,6 +1649,55 @@ class _ReaderScreenState extends State<ReaderScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
+                          InkWell(
+                            borderRadius: BorderRadius.circular(20),
+                            onTap: () {
+                              HapticFeedback.selectionClick();
+                              setState(() => _toneOverride = null);
+                            },
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 200),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 9, vertical: 5),
+                              decoration: BoxDecoration(
+                                color: _toneOverride == null
+                                    ? colors.soft
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: _toneOverride == null
+                                      ? colors.main
+                                      : colors.line,
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.brightness_auto_rounded,
+                                    size: 13,
+                                    color: _toneOverride == null
+                                        ? colors.main
+                                        : colors.muted,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    'تلقائي',
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: _toneOverride == null
+                                          ? FontWeight.w800
+                                          : FontWeight.w600,
+                                      color: _toneOverride == null
+                                          ? colors.main
+                                          : colors.muted,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
                           _toneDot(
                             _ReaderTone.parchment,
                             const Color(0xFFFCF7EB),
@@ -1377,7 +1705,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                             tone,
                             colors,
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: 6),
                           _toneDot(
                             _ReaderTone.pure,
                             const Color(0xFFFFFFFF),
@@ -1385,7 +1713,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                             tone,
                             colors,
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: 6),
                           _toneDot(
                             _ReaderTone.night,
                             const Color(0xFF191919),

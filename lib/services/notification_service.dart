@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:android_alarm_manager_plus/android_alarm_manager_plus.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
@@ -304,6 +305,34 @@ class NotificationService {
       settings: settings,
       prayerService: prayerService,
     );
+
+    // Schedule native SYSTEM_ALERT_WINDOW Adhan overlay alarms on Android
+    if (Platform.isAndroid) {
+      const ch = MethodChannel('app.mr1.taaa/overlay');
+      try {
+        if (!settings.notifEnabled) {
+          await ch.invokeMethod('cancelOverlayAlarms');
+        } else {
+          final items = <Map<String, dynamic>>[];
+          for (var dayOffset = 0; dayOffset < 2; dayOffset++) {
+            final targetDate = now.add(Duration(days: dayOffset));
+            final entries = prayerService.calculateForDate(targetDate);
+            for (final p in entries) {
+              if (!p.isPrayer) continue;
+              if (settings.prayerToggles[p.index] == false) continue;
+              if (p.time.isAfter(now.add(const Duration(seconds: 10)))) {
+                items.add({
+                  'timestampMs': p.time.millisecondsSinceEpoch,
+                  'prayerName': p.name,
+                  'playSound': settings.notifSound,
+                });
+              }
+            }
+          }
+          await ch.invokeMethod('scheduleOverlayAlarms', {'items': items});
+        }
+      } catch (_) {}
+    }
   }
 
   Future<void> showTestNotification(String prayerName) async {

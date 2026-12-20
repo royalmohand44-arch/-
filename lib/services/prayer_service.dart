@@ -53,13 +53,16 @@ class PrayerService {
     final components = DateComponents.from(date);
     final pt = PrayerTimes(coords, components, params);
 
+    DateTime adj(DateTime base, int idx) =>
+        base.add(Duration(minutes: settings.prayerOffset(idx)));
+
     return [
-      PrayerEntry(index: 0, name: kPrayerNames[0], time: pt.fajr),
-      PrayerEntry(index: 1, name: kPrayerNames[1], time: pt.sunrise),
-      PrayerEntry(index: 2, name: kPrayerNames[2], time: pt.dhuhr),
-      PrayerEntry(index: 3, name: kPrayerNames[3], time: pt.asr),
-      PrayerEntry(index: 4, name: kPrayerNames[4], time: pt.maghrib),
-      PrayerEntry(index: 5, name: kPrayerNames[5], time: pt.isha),
+      PrayerEntry(index: 0, name: kPrayerNames[0], time: adj(pt.fajr, 0)),
+      PrayerEntry(index: 1, name: kPrayerNames[1], time: adj(pt.sunrise, 1)),
+      PrayerEntry(index: 2, name: kPrayerNames[2], time: adj(pt.dhuhr, 2)),
+      PrayerEntry(index: 3, name: kPrayerNames[3], time: adj(pt.asr, 3)),
+      PrayerEntry(index: 4, name: kPrayerNames[4], time: adj(pt.maghrib, 4)),
+      PrayerEntry(index: 5, name: kPrayerNames[5], time: adj(pt.isha, 5)),
     ];
   }
 
@@ -75,8 +78,9 @@ class PrayerService {
 
   /// Monthly prayer timetable cached in Hive for instant offline viewing.
   List<Map<String, dynamic>> getMonthlyTimetable(int year, int month) {
+    final offsetSig = [for (var i = 0; i < 6; i++) settings.prayerOffset(i)].join(',');
     final cacheKey =
-        '${year}_${month}_${settings.lat.toStringAsFixed(2)}_${settings.lng.toStringAsFixed(2)}_${settings.calcMethod}_${settings.madhab}';
+        '${year}_${month}_${settings.lat.toStringAsFixed(2)}_${settings.lng.toStringAsFixed(2)}_${settings.calcMethod}_${settings.madhab}_$offsetSig';
     final cached = cache.timetableBox.get(cacheKey);
     if (cached is List && cached.isNotEmpty) {
       return cached.map((e) => Map<String, dynamic>.from(e as Map)).toList();

@@ -37,6 +37,9 @@ class SettingsService extends ChangeNotifier {
   static const _kDailyActivity = 'taaa_daily_activity';
   static const _kAyahReciter = 'taaa_ayah_reciter';
   static const _kAyahRepeat = 'taaa_ayah_repeat';
+  static const _kPrayerOffsets = 'taaa_prayer_offsets';
+  static const _kTasbihByPhrase = 'taaa_tasbih_by_phrase';
+  static const _kTasbihPhraseIdx = 'taaa_tasbih_phrase_idx';
 
   late SharedPreferences _prefs;
 
@@ -71,6 +74,11 @@ class SettingsService extends ChangeNotifier {
   String ayahReciter = 'Alafasy_128kbps';
   int ayahRepeat = 1; // 1, 3, 5, or 0 for infinite loop
   Map<String, Map<String, int>> dailyActivity = {};
+  /// Per-prayer minute adjustments (-15..+15) to match local mosque Adhan.
+  Map<int, int> prayerOffsets = {0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0};
+  /// Independent tasbih count per dhikr phrase index.
+  Map<int, int> tasbihCountsByPhrase = {};
+  int tasbihSelectedPhrase = 0;
 
   Future<void> init() async {
     _prefs = await SharedPreferences.getInstance();
@@ -102,6 +110,30 @@ class SettingsService extends ChangeNotifier {
     tasbihSound = _prefs.getBool(_kTasbihSound) ?? true;
     ayahReciter = _prefs.getString(_kAyahReciter) ?? 'Alafasy_128kbps';
     ayahRepeat = _prefs.getInt(_kAyahRepeat) ?? 1;
+    tasbihSelectedPhrase = _prefs.getInt(_kTasbihPhraseIdx) ?? 0;
+
+    final rawOffsets = _prefs.getString(_kPrayerOffsets);
+    if (rawOffsets != null) {
+      try {
+        final decoded = jsonDecode(rawOffsets) as Map<String, dynamic>;
+        prayerOffsets = {
+          for (var i = 0; i < 6; i++)
+            i: ((decoded['$i'] as num?)?.toInt() ?? 0).clamp(-15, 15),
+        };
+      } catch (_) {}
+    }
+
+    final rawTasbihMap = _prefs.getString(_kTasbihByPhrase);
+    if (rawTasbihMap != null) {
+      try {
+        final decoded = jsonDecode(rawTasbihMap) as Map<String, dynamic>;
+        tasbihCountsByPhrase = decoded.map(
+          (k, v) => MapEntry(int.tryParse(k) ?? 0, (v as num).toInt()),
+        );
+      } catch (_) {}
+    } else if (tasbihCount > 0) {
+      tasbihCountsByPhrase = {0: tasbihCount};
+    }
 
     final rawActivity = _prefs.getString(_kDailyActivity);
     if (rawActivity != null) {
@@ -352,6 +384,144 @@ class SettingsService extends ChangeNotifier {
   Future<void> setTasbihTarget(int target) async {
     tasbihTarget = target;
     await _prefs.setInt(_kTasbihTarget, target);
+    notifyListeners();
+  }
+
+  int tasbihCountForPhrase(int idx) => tasbihCountsByPhrase[idx] ?? 0;
+
+  Future<void> setTasbihSelectedPhrase(int idx) async {
+    tasbihSelectedPhrase = idx;
+    await _prefs.setInt(_kTasbihPhraseIdx, idx);
+    notifyListeners();
+  }
+
+  Future<void> setTasbihForPhrase(int idx, int count) async {
+    final prev = tasbihCountsByPhrase[idx] ?? 0;
+    final delta = count > prev ? (count - prev) : 0;
+    tasbihCountsByPhrase[idx] = count;
+    tasbihCount = count;
+    await _prefs.setString(
+      _kTasbihByPhrase,
+      jsonEncode(tasbihCountsByPhrase.map((k, v) => MapEntry('$k', v))),
+    );
+    await _prefs.setInt(_kTasbih, count);
+    if (delta > 0) {
+      await _bumpActivity('t', delta);
+    } else {
+      notifyListeners();
+    }
+  }
+
+  int prayerOffset(int idx) => (prayerOffsets[idx] ?? 0).clamp(-15, 15);
+
+  Future<void> setPrayerOffset(int idx, int minutes) async {
+    prayerOffsets[idx] = minutes.clamp(-15, 15);
+    await _prefs.setString(
+      _kPrayerOffsets,
+      jsonEncode(prayerOffsets.map((k, v) => MapEntry('$k', v))),
+    );
+    notifyListeners();
+  }
+
+  Future<void> resetPrayerOffsets() async {
+    prayerOffsets = {0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0};
+    await _prefs.remove(_kPrayerOffsets);
+    notifyListeners();
+  }
+
+  Map<String, dynamic> exportData() => {
+        'dark': dark,
+        'palette': palette.index,
+        'calcMethod': calcMethod,
+        'madhab': madhab,
+        'adhanVoice': adhanVoice,
+        'notifEnabled': notifEnabled,
+        'notifSound': notifSound,
+        'preMinutes': preMinutes,
+        'prayerToggles': prayerToggles.map((k, v) => MapEntry('$k', v)),
+        'prayerOffsets': prayerOffsets.map((k, v) => MapEntry('$k', v)),
+        'cityName': cityName,
+        'lat': lat,
+        'lng': lng,
+        'lastPage': lastPage,
+        'tasbihCount': tasbihCount,
+        'tasbihTarget': tasbihTarget,
+        'tasbihCountsByPhrase':
+            tasbihCountsByPhrase.map((k, v) => MapEntry('$k', v)),
+        'tasbihSelectedPhrase': tasbihSelectedPhrase,
+        'prayerLog': prayerLog,
+        'khatmaDays': khatmaDays,
+        'khatmaPages': khatmaPages.toList(),
+        'mushafFontScale': mushafFontScale,
+        'readerToneDefault': readerToneDefault,
+        'dailyActivity': dailyActivity,
+      };
+
+  Future<void> importData(Map<String, dynamic> data) async {
+    if (data['calcMethod'] is String) {
+      calcMethod = data['calcMethod'] as String;
+      await _prefs.setString(_kCalcMethod, calcMethod);
+    }
+    if (data['madhab'] is String) {
+      madhab = data['madhab'] as String;
+      await _prefs.setString(_kMadhab, madhab);
+    }
+    if (data['lastPage'] is num) {
+      lastPage = (data['lastPage'] as num).toInt().clamp(1, 604);
+      await _prefs.setInt(_kLastPage, lastPage);
+    }
+    if (data['tasbihTarget'] is num) {
+      tasbihTarget = (data['tasbihTarget'] as num).toInt();
+      await _prefs.setInt(_kTasbihTarget, tasbihTarget);
+    }
+    if (data['tasbihCountsByPhrase'] is Map) {
+      tasbihCountsByPhrase = (data['tasbihCountsByPhrase'] as Map).map(
+        (k, v) => MapEntry(int.tryParse(k.toString()) ?? 0, (v as num).toInt()),
+      );
+      await _prefs.setString(
+        _kTasbihByPhrase,
+        jsonEncode(tasbihCountsByPhrase.map((k, v) => MapEntry('$k', v))),
+      );
+    }
+    if (data['prayerOffsets'] is Map) {
+      prayerOffsets = {
+        for (var i = 0; i < 6; i++)
+          i: (((data['prayerOffsets'] as Map)['$i'] as num?)?.toInt() ?? 0)
+              .clamp(-15, 15),
+      };
+      await _prefs.setString(
+        _kPrayerOffsets,
+        jsonEncode(prayerOffsets.map((k, v) => MapEntry('$k', v))),
+      );
+    }
+    if (data['prayerLog'] is Map) {
+      prayerLog = (data['prayerLog'] as Map).map(
+        (k, v) => MapEntry(
+          k.toString(),
+          (v as List).map((e) => (e as num).toInt()).toList(),
+        ),
+      );
+      await _prefs.setString(_kPrayerLog, jsonEncode(prayerLog));
+    }
+    if (data['khatmaPages'] is List) {
+      khatmaPages = (data['khatmaPages'] as List)
+          .map((e) => (e as num).toInt())
+          .where((e) => e >= 1 && e <= 604)
+          .toSet();
+      await _prefs.setStringList(
+        _kKhatmaPages,
+        khatmaPages.map((e) => e.toString()).toList(),
+      );
+    }
+    if (data['dailyActivity'] is Map) {
+      dailyActivity = (data['dailyActivity'] as Map).map(
+        (k, v) => MapEntry(
+          k.toString(),
+          (v as Map).map((mk, mv) => MapEntry(mk.toString(), (mv as num).toInt())),
+        ),
+      );
+      await _prefs.setString(_kDailyActivity, jsonEncode(dailyActivity));
+    }
     notifyListeners();
   }
 

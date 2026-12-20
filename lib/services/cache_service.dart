@@ -48,4 +48,53 @@ class CacheService {
   }
 
   bool isBookmarked(String key) => getBookmarks().containsKey(key);
+
+  /// Personal notes per ayah key ("surah:ayah").
+  Map<String, Map<String, dynamic>> getNotes() {
+    final raw = bookmarksBox.get('notes');
+    if (raw is Map) {
+      return raw.map((k, v) => MapEntry(k.toString(), Map<String, dynamic>.from(v as Map)));
+    }
+    return {};
+  }
+
+  String? getNote(String key) {
+    final note = getNotes()[key]?['note']?.toString().trim();
+    return (note == null || note.isEmpty) ? null : note;
+  }
+
+  Future<void> saveNote({
+    required String key,
+    required String label,
+    required String text,
+    required int page,
+    required String note,
+  }) async {
+    final map = getNotes();
+    final cleaned = note.trim();
+    if (cleaned.isEmpty) {
+      map.remove(key);
+    } else {
+      map[key] = {
+        'label': label,
+        'text': text,
+        'page': page,
+        'note': cleaned,
+        'updatedAt': DateTime.now().toIso8601String(),
+      };
+    }
+    await bookmarksBox.put('notes', map);
+  }
+
+  Future<void> replaceAll({
+    Map<String, dynamic>? bookmarks,
+    Map<String, dynamic>? notes,
+  }) async {
+    if (bookmarks != null) {
+      await bookmarksBox.put('items', bookmarks);
+    }
+    if (notes != null) {
+      await bookmarksBox.put('notes', notes);
+    }
+  }
 }
