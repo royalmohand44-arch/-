@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import '../app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/floating_pill_nav.dart';
+import '../widgets/luxury_toggles.dart';
 
 class AdhkarScreen extends StatefulWidget {
   const AdhkarScreen({super.key});
@@ -165,23 +166,12 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
                                 const SizedBox(height: 12),
                                 Row(
                                   children: [
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 14, vertical: 6),
-                                      decoration: BoxDecoration(
-                                        color: done ? c.main : c.soft,
-                                        borderRadius: BorderRadius.circular(20),
-                                      ),
-                                      child: Text(
-                                        done
-                                            ? 'تم ✓'
-                                            : 'المتبقي: $left / ${z.count}',
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.w800,
-                                          fontSize: 13,
-                                          color: done ? Colors.white : c.main,
-                                        ),
-                                      ),
+                                    LuxuryStatusBadge(
+                                      label: done
+                                          ? 'تم الذكر • بارك الله فيك'
+                                          : 'المتبقي: $left / ${z.count}',
+                                      active: done,
+                                      icon: Icons.verified_rounded,
                                     ),
                                     const Spacer(),
                                     if (done)

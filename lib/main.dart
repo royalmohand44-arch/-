@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'app_state.dart';
-import 'screens/main_shell.dart';
+import 'screens/splash_screen.dart';
 import 'services/audio_service.dart';
 import 'services/cache_service.dart';
 import 'services/data_repository.dart';
@@ -111,7 +111,7 @@ class TaaaApp extends StatelessWidget {
               ),
             );
           },
-          home: const MainShell(),
+          home: const SplashScreen(),
         );
       },
     );

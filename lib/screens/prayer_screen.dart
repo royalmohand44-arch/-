@@ -6,6 +6,7 @@ import '../services/prayer_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/adhan_overlay.dart';
 import '../widgets/floating_pill_nav.dart';
+import '../widgets/luxury_toggles.dart';
 
 class PrayerScreen extends StatefulWidget {
   const PrayerScreen({super.key});
@@ -449,15 +450,12 @@ class _PrayerScreenState extends State<PrayerScreen> {
                         ...kActualPrayerIndices.map((idx) {
                           final done = settings.isPrayerLogged(idx);
                           final p = times.firstWhere((e) => e.index == idx);
-                          return CheckboxListTile(
-                            value: done,
-                            activeColor: c.main,
-                            title: Text(
-                              p.name,
-                              style: const TextStyle(fontWeight: FontWeight.w700),
-                            ),
-                            subtitle: Text(PrayerService.formatTime(p.time)),
-                            onChanged: (_) => settings.togglePrayerLogged(idx),
+                          return LuxuryCheckTile(
+                            title: p.name,
+                            subtitle: PrayerService.formatTime(p.time),
+                            checked: done,
+                            doneLabel: 'تُقُبِّل الله',
+                            onTap: () => settings.togglePrayerLogged(idx),
                           );
                         }),
                       ],
