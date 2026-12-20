@@ -23,6 +23,7 @@ class _TasbihScreenState extends State<TasbihScreen> {
     'لا حول ولا قوة إلا بالله',
   ];
   int _selected = 0;
+  bool _selectedLoaded = false;
   bool _justCompletedRound = false;
 
   // Lightweight 2-player pool so fast bead swiping never drops the wooden knock.
@@ -34,6 +35,16 @@ class _TasbihScreenState extends State<TasbihScreen> {
   void initState() {
     super.initState();
     _initClickPlayers();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_selectedLoaded) {
+      _selectedLoaded = true;
+      final saved = AppServices.of(context).settings.tasbihSelectedPhrase;
+      _selected = saved.clamp(0, _phrases.length - 1);
+    }
   }
 
   Future<void> _initClickPlayers() async {
@@ -67,7 +78,7 @@ class _TasbihScreenState extends State<TasbihScreen> {
 
   void _increment() {
     final settings = AppServices.of(context).settings;
-    final current = settings.tasbihCount;
+    final current = settings.tasbihCountForPhrase(_selected);
     final target = settings.tasbihTarget;
     final next = current + 1;
     final completedRound = target > 0 && next % target == 0;
@@ -91,7 +102,7 @@ class _TasbihScreenState extends State<TasbihScreen> {
       HapticFeedback.lightImpact();
     }
 
-    settings.setTasbih(next);
+    settings.setTasbihForPhrase(_selected, next);
   }
 
   @override
@@ -126,7 +137,7 @@ class _TasbihScreenState extends State<TasbihScreen> {
         child: ListenableBuilder(
           listenable: settings,
           builder: (context, _) {
-            final count = settings.tasbihCount;
+            final count = settings.tasbihCountForPhrase(_selected);
             final target = settings.tasbihTarget;
             final inRound = target > 0 ? (count % target) : count;
             final rounds = target > 0 ? (count ~/ target) : 0;
@@ -163,7 +174,11 @@ class _TasbihScreenState extends State<TasbihScreen> {
                             ),
                             onSelected: (_) {
                               HapticFeedback.selectionClick();
-                              setState(() => _selected = i);
+                              setState(() {
+                                _selected = i;
+                                _justCompletedRound = false;
+                              });
+                              settings.setTasbihSelectedPhrase(i);
                             },
                           ),
                         );
@@ -322,7 +337,7 @@ class _TasbihScreenState extends State<TasbihScreen> {
                       OutlinedButton.icon(
                         onPressed: () {
                           HapticFeedback.mediumImpact();
-                          settings.setTasbih(0);
+                          settings.setTasbihForPhrase(_selected, 0);
                           setState(() => _justCompletedRound = false);
                         },
                         icon: const Icon(Icons.refresh_rounded, size: 16),

@@ -26,6 +26,7 @@ class _PrayerScreenState extends State<PrayerScreen>
   int _tab = 0; // 0 = adhan & voices, 1 = log, 2 = monthly & calc
   bool _gpsLoading = false;
   bool _overlayGranted = false;
+  bool _batteryIgnoring = false;
   List<String>? _aladhanTimes;
   bool _apiLoading = false;
 
@@ -53,8 +54,151 @@ class _PrayerScreenState extends State<PrayerScreen>
     if (!Platform.isAndroid) return;
     try {
       final ok = await _overlayChannel.invokeMethod<bool>('canDrawOverlays');
-      if (mounted) setState(() => _overlayGranted = ok == true);
+      final bat = await _overlayChannel
+          .invokeMethod<bool>('isIgnoringBatteryOptimizations');
+      if (mounted) {
+        setState(() {
+          _overlayGranted = ok == true;
+          _batteryIgnoring = bat == true;
+        });
+      }
     } catch (_) {}
+  }
+
+  Future<void> _openBatterySettings() async {
+    if (!Platform.isAndroid) return;
+    try {
+      await _overlayChannel.invokeMethod('openBatteryOptimizationSettings');
+    } catch (_) {}
+  }
+
+  Future<void> _testNativeOverlay() async {
+    if (!Platform.isAndroid) return;
+    try {
+      final ok = await _overlayChannel.invokeMethod<bool>(
+        'testOverlayNow',
+        {'prayerName': 'العصر', 'playSound': true},
+      );
+      if (!mounted) return;
+      if (ok != true) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('تأكد من تفعيل إذن «العرض فوق التطبيقات» أولاً'),
+          ),
+        );
+      }
+    } catch (_) {}
+  }
+
+  void _showOffsetsSheet(BuildContext context, AppServices services) {
+    final names = ['الفجر', 'الشروق', 'الظهر', 'العصر', 'المغرب', 'العشاء'];
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: context.appColors.card,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      builder: (sheetCtx) {
+        final c = context.appColors;
+        return ListenableBuilder(
+          listenable: services.settings,
+          builder: (_, __) => Padding(
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'تعديل مواقيت الصلاة (±15 دقيقة)',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: c.text,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'اضبط كل صلاة بدقائق إضافية أو ناقصة لتطابق مسجدك المحلي.',
+                  style: TextStyle(fontSize: 12, color: c.muted),
+                ),
+                const SizedBox(height: 12),
+                ...List.generate(6, (idx) {
+                  final off = services.settings.prayerOffset(idx);
+                  final sign = off > 0 ? '+$off' : '$off';
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: 68,
+                          child: Text(
+                            names[idx],
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              color: c.text,
+                            ),
+                          ),
+                        ),
+                        IconButton.outlined(
+                          visualDensity: VisualDensity.compact,
+                          onPressed: () async {
+                            await services.settings
+                                .setPrayerOffset(idx, off - 1);
+                            await services.notifs.scheduleDailyPrayers(
+                              settings: services.settings,
+                              prayerService: services.prayer,
+                            );
+                          },
+                          icon: const Icon(Icons.remove_rounded, size: 18),
+                        ),
+                        Expanded(
+                          child: Text(
+                            '$sign د',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 14.5,
+                              color: off == 0 ? c.muted : c.main,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures()
+                              ],
+                            ),
+                          ),
+                        ),
+                        IconButton.outlined(
+                          visualDensity: VisualDensity.compact,
+                          onPressed: () async {
+                            await services.settings
+                                .setPrayerOffset(idx, off + 1);
+                            await services.notifs.scheduleDailyPrayers(
+                              settings: services.settings,
+                              prayerService: services.prayer,
+                            );
+                          },
+                          icon: const Icon(Icons.add_rounded, size: 18),
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+                const SizedBox(height: 10),
+                TextButton.icon(
+                  onPressed: () async {
+                    await services.settings.resetPrayerOffsets();
+                    await services.notifs.scheduleDailyPrayers(
+                      settings: services.settings,
+                      prayerService: services.prayer,
+                    );
+                  },
+                  icon: const Icon(Icons.refresh_rounded, size: 18),
+                  label: const Text('إعادة التصفير للكل'),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 
   Future<void> _requestOverlayPermission() async {
@@ -396,19 +540,93 @@ class _PrayerScreenState extends State<PrayerScreen>
                   Card(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 6),
-                      child: LuxuryToggleTile(
-                        title: 'العرض فوق التطبيقات للأذان',
-                        subtitle: _overlayGranted
-                            ? 'مفعّل — تظهر شاشة الأذان تلقائياً فور دخول الوقت'
-                            : 'اضغط لمنح الإذن لتشغيل شاشة الأذان فوق التطبيقات',
-                        icon: Icons.layers_rounded,
-                        value: _overlayGranted,
-                        onChanged: (_) => _requestOverlayPermission(),
+                          horizontal: 14, vertical: 8),
+                      child: Column(
+                        children: [
+                          LuxuryToggleTile(
+                            title: 'العرض فوق التطبيقات للأذان',
+                            subtitle: _overlayGranted
+                                ? 'مفعّل — تظهر نافذة الأذان تلقائياً فوق التطبيقات'
+                                : 'اضغط لمنح الإذن لتشغيل نافذة الأذان فوق التطبيقات',
+                            icon: Icons.layers_rounded,
+                            value: _overlayGranted,
+                            onChanged: (_) => _requestOverlayPermission(),
+                          ),
+                          if (_overlayGranted) ...[
+                            const SizedBox(height: 6),
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: TextButton.icon(
+                                onPressed: _testNativeOverlay,
+                                icon: const Icon(Icons.open_in_new_rounded,
+                                    size: 16),
+                                label: const Text('تجربة نافذة الأذان الآن'),
+                              ),
+                            ),
+                          ],
+                          const Divider(height: 12),
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: Icon(
+                              Icons.battery_charging_full_rounded,
+                              color: _batteryIgnoring ? c.main : c.gold,
+                            ),
+                            title: Text(
+                              'استثناء من توفير البطارية',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 13.5,
+                                color: c.text,
+                              ),
+                            ),
+                            subtitle: Text(
+                              _batteryIgnoring
+                                  ? 'مُستثنى — الأذان سيعمل بدقة في الخلفية'
+                                  : 'يُنصح باستثناء «طاعة» لمنع النظام من إيقاف الأذان',
+                              style: TextStyle(fontSize: 11.5, color: c.muted),
+                            ),
+                            trailing: Icon(
+                              _batteryIgnoring
+                                  ? Icons.check_circle_rounded
+                                  : Icons.arrow_back_ios_new_rounded,
+                              size: _batteryIgnoring ? 20 : 14,
+                              color: _batteryIgnoring ? c.main : c.muted,
+                            ),
+                            onTap: _openBatterySettings,
+                          ),
+                        ],
                       ),
                     ),
                   ),
                 ],
+                const SizedBox(height: 10),
+                Card(
+                  child: ListTile(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    leading: CircleAvatar(
+                      backgroundColor: c.soft,
+                      foregroundColor: c.main,
+                      child: const Icon(Icons.tune_rounded, size: 20),
+                    ),
+                    title: Text(
+                      'تعديل مواقيت الصلاة (±15 دقيقة)',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 14,
+                        color: c.text,
+                      ),
+                    ),
+                    subtitle: Text(
+                      'لمطابقة أذان مسجدك المحلي بالدقيقة',
+                      style: TextStyle(fontSize: 11.5, color: c.muted),
+                    ),
+                    trailing: Icon(Icons.arrow_back_ios_new_rounded,
+                        size: 14, color: c.muted),
+                    onTap: () => _showOffsetsSheet(context, services),
+                  ),
+                ),
                 const SizedBox(height: 14),
 
                 // 14 Adhan Voices library

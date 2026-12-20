@@ -4,6 +4,7 @@ import 'package:share_plus/share_plus.dart';
 import '../app_info.dart';
 import '../app_state.dart';
 import '../data/cities.dart';
+import '../services/backup_service.dart';
 import '../services/settings_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/luxury_toggles.dart';
@@ -399,8 +400,40 @@ class SettingsScreen extends StatelessWidget {
               _sectionCard(
                 c: c,
                 icon: Icons.tune_rounded,
-                title: 'إدارة التفضيلات',
+                title: 'إدارة التفضيلات والنسخ الاحتياطي',
                 children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: FilledButton.tonalIcon(
+                          onPressed: () {
+                            final json = BackupService.createBackupJson(
+                              settings: settings,
+                              cache: services.cache,
+                            );
+                            Share.share(
+                              json,
+                              subject: 'نسخة احتياطية — تطبيق طاعة',
+                            );
+                          },
+                          icon: const Icon(Icons.upload_file_rounded, size: 18),
+                          label: const Text('تصدير نسخة'),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            side: BorderSide(color: c.line),
+                          ),
+                          onPressed: () => _showRestoreDialog(context, services),
+                          icon: const Icon(Icons.download_rounded, size: 18),
+                          label: const Text('استعادة نسخة'),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
                   OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size.fromHeight(46),
@@ -542,6 +575,58 @@ class SettingsScreen extends StatelessWidget {
         },
       ),
     );
+  }
+
+  Future<void> _showRestoreDialog(
+    BuildContext context,
+    AppServices services,
+  ) async {
+    final ctrl = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('استعادة نسخة احتياطية'),
+        content: TextField(
+          controller: ctrl,
+          maxLines: 6,
+          decoration: const InputDecoration(
+            hintText: 'الصق نص النسخة الاحتياطية (JSON) هنا…',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('استعادة'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true && ctrl.text.trim().isNotEmpty && context.mounted) {
+      try {
+        await BackupService.restoreFromJson(
+          rawJson: ctrl.text,
+          settings: services.settings,
+          cache: services.cache,
+        );
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('تمت استعادة بياناتك بنجاح')),
+          );
+        }
+      } catch (e) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('تعذر الاستعادة: $e')),
+          );
+        }
+      }
+    }
+    ctrl.dispose();
   }
 
   Widget _sectionCard({

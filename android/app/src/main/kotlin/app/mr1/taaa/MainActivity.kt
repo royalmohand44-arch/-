@@ -1,10 +1,12 @@
 package app.mr1.taaa
 
+import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import android.provider.Settings
 import android.view.WindowManager
 import androidx.core.view.WindowCompat
@@ -84,6 +86,55 @@ class MainActivity : FlutterActivity() {
                             }
                         } else {
                             result.success(true)
+                        }
+                    }
+                    "scheduleOverlayAlarms" -> {
+                        @Suppress("UNCHECKED_CAST")
+                        val items = (call.argument<List<Map<String, Any>>>("items")) ?: emptyList()
+                        AdhanOverlayReceiver.scheduleAlarms(applicationContext, items)
+                        result.success(true)
+                    }
+                    "cancelOverlayAlarms" -> {
+                        AdhanOverlayReceiver.cancelAll(applicationContext)
+                        result.success(true)
+                    }
+                    "testOverlayNow" -> {
+                        val prayerName = call.argument<String>("prayerName") ?: "العصر"
+                        val playSound = call.argument<Boolean>("playSound") ?: true
+                        val svc = Intent(applicationContext, AdhanOverlayService::class.java).apply {
+                            action = AdhanOverlayService.ACTION_SHOW
+                            putExtra(AdhanOverlayService.EXTRA_PRAYER_NAME, prayerName)
+                            putExtra(AdhanOverlayService.EXTRA_PLAY_SOUND, playSound)
+                        }
+                        try {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                applicationContext.startForegroundService(svc)
+                            } else {
+                                applicationContext.startService(svc)
+                            }
+                            result.success(true)
+                        } catch (_: Exception) {
+                            result.success(false)
+                        }
+                    }
+                    "isIgnoringBatteryOptimizations" -> {
+                        val pm = applicationContext.getSystemService(Context.POWER_SERVICE) as PowerManager
+                        val ignoring = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                            pm.isIgnoringBatteryOptimizations(packageName)
+                        } else {
+                            true
+                        }
+                        result.success(ignoring)
+                    }
+                    "openBatteryOptimizationSettings" -> {
+                        try {
+                            val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).apply {
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                            startActivity(intent)
+                            result.success(true)
+                        } catch (_: Exception) {
+                            result.success(false)
                         }
                     }
                     else -> result.notImplemented()

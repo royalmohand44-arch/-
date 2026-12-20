@@ -1,5 +1,7 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
 
 class HadithEntry {
   final int number;
@@ -31,18 +33,16 @@ class HadithService {
 
   static bool isLoaded(String collection) => _memoryCache.containsKey(collection);
 
-  /// Loads Hadith collection online only (never bundled inside APK).
-  static Future<List<HadithEntry>> loadCollection(String collection) async {
-    final cached = _memoryCache[collection];
-    if (cached != null && cached.isNotEmpty) return cached;
-
+  static Future<File> _cacheFile(String collection) async {
+    final dir = await getApplicationSupportDirectory();
+    final folder = Directory('${dir.path}/hadith_cache');
+    await folder.create(recursive: true);
     final fileName = collection == 'muslim' ? 'muslim.json' : 'bukhari.json';
-    final uri = Uri.parse('$_baseUrl/$fileName');
-    final res = await http.get(uri).timeout(const Duration(seconds: 25));
-    if (res.statusCode != 200) {
-      throw Exception('HTTP ${res.statusCode}');
-    }
-    final rawList = jsonDecode(utf8.decode(res.bodyBytes)) as List<dynamic>;
+    return File('${folder.path}/$fileName');
+  }
+
+  static List<HadithEntry> _parse(String rawJson) {
+    final rawList = jsonDecode(rawJson) as List<dynamic>;
     final parsed = <HadithEntry>[];
     for (final item in rawList) {
       if (item is List && item.length >= 3) {
@@ -54,7 +54,42 @@ class HadithService {
         }
       }
     }
-    _memoryCache[collection] = parsed;
     return parsed;
+  }
+
+  /// Online-first Hadith loader (never bundled inside APK), with automatic
+  /// local caching after first download so previously read Hadiths stay accessible offline.
+  static Future<List<HadithEntry>> loadCollection(String collection) async {
+    final cached = _memoryCache[collection];
+    if (cached != null && cached.isNotEmpty) return cached;
+
+    final file = await _cacheFile(collection);
+    final fileName = collection == 'muslim' ? 'muslim.json' : 'bukhari.json';
+    final uri = Uri.parse('$_baseUrl/$fileName');
+
+    try {
+      final res = await http.get(uri).timeout(const Duration(seconds: 25));
+      if (res.statusCode == 200) {
+        final raw = utf8.decode(res.bodyBytes);
+        final parsed = _parse(raw);
+        _memoryCache[collection] = parsed;
+        try {
+          await file.writeAsString(raw, flush: true);
+        } catch (_) {}
+        return parsed;
+      }
+    } catch (_) {
+      // Fallback to local cache when offline
+    }
+
+    if (await file.exists()) {
+      final localRaw = await file.readAsString();
+      if (localRaw.isNotEmpty) {
+        final parsed = _parse(localRaw);
+        _memoryCache[collection] = parsed;
+        return parsed;
+      }
+    }
+    throw Exception('تعذر تحميل الأحاديث — تحقق من اتصال الإنترنت');
   }
 }

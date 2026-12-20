@@ -14,6 +14,7 @@ import 'names_screen.dart';
 import 'qibla_screen.dart';
 import 'reader_screen.dart';
 import 'settings_screen.dart';
+import 'stats_screen.dart';
 import 'tasbih_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -355,6 +356,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SizedBox(height: 12),
                 _progressCard(context, logged),
               ],
+              const SizedBox(height: 12),
+              _streakBanner(context, settings, logged),
               const SizedBox(height: 14),
 
               // Quick access grid
@@ -461,6 +464,73 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           );
       },
+    );
+  }
+
+  Widget _streakBanner(
+    BuildContext context,
+    dynamic settings,
+    int logged,
+  ) {
+    final c = context.appColors;
+    final streak = settings.currentStreakDays() as int;
+    final pagesToday = settings.todayActivity('p') as int;
+    final tasbihToday = settings.todayActivity('t') as int;
+    return Card(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const StatsScreen()),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: c.gold.withValues(alpha: 0.16),
+                ),
+                child: Icon(
+                  Icons.local_fire_department_rounded,
+                  color: c.gold,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      streak > 0
+                          ? 'سلسلتك المستمرة: $streak ${streak == 1 ? 'يوم' : 'أيام'}'
+                          : 'سجل الطاعة الأسبوعي',
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w800,
+                        color: c.text,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'اليوم: $logged/5 صلوات • $pagesToday ص • $tasbihToday تسبيحة',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: c.muted,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.arrow_back_ios_new_rounded, size: 14, color: c.muted),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
