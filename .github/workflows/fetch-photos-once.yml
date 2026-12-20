@@ -1,0 +1,131 @@
+name: Fetch Verified Photos (Temporary)
+
+on:
+  push:
+    branches:
+      - arena/29933f91-repo
+    paths:
+      - .github/workflows/fetch-photos-once.yml
+
+permissions:
+  contents: write
+
+jobs:
+  fetch-and-convert:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: arena/29933f91-repo
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Pillow
+        run: pip install --quiet pillow
+
+      - name: Download 7 verified photos and convert to optimized WebP
+        run: |
+          python3 - <<'PY'
+          import io, os, pathlib, sys, urllib.request
+          from PIL import Image, ImageOps
+
+          os.makedirs("assets/images", exist_ok=True)
+
+          # (filename, url, max_side, quality)
+          PHOTOS = [
+              (
+                  "cairo_mosque.webp",
+                  "https://images.pexels.com/photos/38812092/pexels-photo-38812092.jpeg?auto=compress&cs=tinysrgb&w=1200",
+                  1080,
+                  76,
+              ),
+              (
+                  "quran_card.webp",
+                  "https://images.unsplash.com/photo-1752900385516-71e2b34a1a0a?fm=jpg&q=85&w=1200&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D",
+                  1080,
+                  78,
+              ),
+              (
+                  "adhkar_tasbih.webp",
+                  "https://images.pexels.com/photos/29195633/pexels-photo-29195633.jpeg?auto=compress&cs=tinysrgb&w=1200",
+                  1080,
+                  78,
+              ),
+              (
+                  "kaaba_qibla.webp",
+                  "https://images.unsplash.com/photo-1713239060784-e6ed820a0715?fm=jpg&q=85&w=1200&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D",
+                  1080,
+                  78,
+              ),
+              (
+                  "prayer_interior.webp",
+                  "https://images.pexels.com/photos/4630983/pexels-photo-4630983.jpeg?auto=compress&cs=tinysrgb&w=1200",
+                  1080,
+                  78,
+              ),
+              (
+                  "lantern_events.webp",
+                  "https://images.pexels.com/photos/36661644/pexels-photo-36661644.jpeg?auto=compress&cs=tinysrgb&w=1200",
+                  1080,
+                  78,
+              ),
+              (
+                  "daily_reminder.webp",
+                  "https://images.unsplash.com/photo-1763793927415-7f4f010f1fb6?fm=jpg&q=85&w=1200&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D",
+                  1080,
+                  76,
+              ),
+          ]
+
+          headers = {
+              "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
+              "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+          }
+
+          lines = ["| File | Orig bytes | Orig W×H | WebP bytes | WebP W×H | Format |", "|---|---:|---|---:|---|---|"]
+          total_webp = 0
+
+          for fname, url, max_side, quality in PHOTOS:
+              req = urllib.request.Request(url, headers=headers)
+              with urllib.request.urlopen(req, timeout=30) as resp:
+                  status = getattr(resp, "status", 200)
+                  ct = resp.headers.get("Content-Type", "")
+                  data = resp.read()
+              if status != 200 or len(data) < 5000:
+                  print(f"ERROR downloading {fname}: status={status} bytes={len(data)} ct={ct}")
+                  sys.exit(1)
+
+              img = Image.open(io.BytesIO(data))
+              orig_fmt = img.format
+              img = ImageOps.exif_transpose(img).convert("RGB")
+              orig_w, orig_h = img.size
+
+              if max(orig_w, orig_h) > max_side:
+                  img.thumbnail((max_side, max_side), Image.Resampling.LANCZOS)
+
+              out_path = pathlib.Path("assets/images") / fname
+              img.save(out_path, format="WEBP", quality=quality, method=6)
+              webp_size = out_path.stat().st_size
+              total_webp += webp_size
+              row = f"| `{fname}` | {len(data):,} | {orig_w}×{orig_h} | {webp_size:,} | {img.width}×{img.height} | {orig_fmt} → WEBP |"
+              print(row)
+              lines.append(row)
+
+          print(f"TOTAL_WEBP_BYTES={total_webp:,} ({total_webp/1024:.1f} KB)")
+          summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary_path:
+              with open(summary_path, "a") as sf:
+                  sf.write("\n".join(lines) + f"\n\n**Total WebP size:** {total_webp/1024:.1f} KB\n")
+          PY
+
+      - name: Verify committed WebP files & push back to branch
+        run: |
+          ls -lh assets/images/*.webp
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/images/*.webp
+          git diff --cached --quiet && echo "No changes" && exit 0
+          git commit -m "assets: add 7 verified WebP photography assets [skip ci]"
+          git push origin arena/29933f91-repo
