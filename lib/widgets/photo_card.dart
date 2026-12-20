@@ -49,6 +49,7 @@ class TaaaPhotoFallback extends StatelessWidget {
           size: iconSize,
           color: const Color(0xFFEFC87B).withValues(alpha: 0.9),
         ),
+        ),
       ),
     );
   }
@@ -161,7 +162,8 @@ class TaaaPhotoBackdrop extends StatelessWidget {
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(borderRadius);
     return TaaaMotionReveal(
-      child: Container(
+      child: TaaaPressScale(
+        child: Container(
       decoration: BoxDecoration(
         borderRadius: radius,
         boxShadow: boxShadow,
