@@ -257,30 +257,36 @@ function readNotifConfig(raw: any): NotifConfig {
   };
 }
 
+import { AdhanVoicesPanel } from "./components/AdhanVoicesPanel";
+import { playAdhanVoice } from "./services/AdhanAudioService";
+
 function playAdhanChime() {
-  try {
-    const AC = window.AudioContext || (window as any).webkitAudioContext;
-    if (!AC) return;
-    const ctx = new AC();
-    const notes = [523.25, 659.25, 783.99, 659.25];
-    notes.forEach((freq, i) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.value = freq;
-      const start = ctx.currentTime + i * 0.35;
-      gain.gain.setValueAtTime(0.001, start);
-      gain.gain.exponentialRampToValueAtTime(0.18, start + 0.05);
-      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.9);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(start);
-      osc.stop(start + 0.95);
-    });
-    window.setTimeout(() => ctx.close().catch(() => {}), 3000);
-  } catch {
-    // ignore audio restriction errors
-  }
+  void playAdhanVoice().then((ok) => {
+    if (ok) return;
+    try {
+      const AC = window.AudioContext || (window as any).webkitAudioContext;
+      if (!AC) return;
+      const ctx = new AC();
+      const notes = [523.25, 659.25, 783.99, 659.25];
+      notes.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = freq;
+        const start = ctx.currentTime + i * 0.35;
+        gain.gain.setValueAtTime(0.001, start);
+        gain.gain.exponentialRampToValueAtTime(0.18, start + 0.05);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + 0.9);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + 0.95);
+      });
+      window.setTimeout(() => ctx.close().catch(() => {}), 3000);
+    } catch {
+      // ignore audio restriction errors
+    }
+  });
 }
 
 export function Alerts() {
@@ -639,6 +645,7 @@ export function Prayer({ home = false }: { home?: boolean }) {
                   </button>
                 ))}
               </div>
+              <AdhanVoicesPanel />
             </div>
           )}
 

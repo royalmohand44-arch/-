@@ -1,5 +1,5 @@
-const SHELL_CACHE = "taaa-shell-7";
-const CONTENT_CACHE = "taaa-content-7";
+const SHELL_CACHE = "taaa-shell-8";
+const CONTENT_CACHE = "taaa-content-8";
 const SHELL_ASSETS = [
   "/",
   "/logo.svg",
@@ -7,6 +7,7 @@ const SHELL_ASSETS = [
   "/dawn.jpg",
   "/adhan-day.jpg",
   "/adhan-night.jpg",
+  "/adhan/nasser-al-qatami.mp3",
   "/manifest.webmanifest",
   "/app192.png",
   "/app512.png",
@@ -54,6 +55,11 @@ self.addEventListener("fetch", (e) => {
   const u = new URL(r.url);
   if (u.origin !== location.origin) return;
   if (u.pathname === "/version.json") return;
+  if (
+    u.pathname.startsWith("/adhan/") &&
+    u.pathname !== "/adhan/nasser-al-qatami.mp3"
+  )
+    return;
 
   if (r.mode === "navigate") {
     e.respondWith(
