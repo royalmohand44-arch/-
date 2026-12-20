@@ -144,7 +144,7 @@ class _PrayerScreenState extends State<PrayerScreen>
                           onPressed: () async {
                             await services.settings
                                 .setPrayerOffset(idx, off - 1);
-                            await services.notifs.scheduleDailyPrayers(
+                            await services.notifications.scheduleDailyPrayers(
                               settings: services.settings,
                               prayerService: services.prayer,
                             );
@@ -170,7 +170,7 @@ class _PrayerScreenState extends State<PrayerScreen>
                           onPressed: () async {
                             await services.settings
                                 .setPrayerOffset(idx, off + 1);
-                            await services.notifs.scheduleDailyPrayers(
+                            await services.notifications.scheduleDailyPrayers(
                               settings: services.settings,
                               prayerService: services.prayer,
                             );
@@ -185,7 +185,7 @@ class _PrayerScreenState extends State<PrayerScreen>
                 TextButton.icon(
                   onPressed: () async {
                     await services.settings.resetPrayerOffsets();
-                    await services.notifs.scheduleDailyPrayers(
+                    await services.notifications.scheduleDailyPrayers(
                       settings: services.settings,
                       prayerService: services.prayer,
                     );
