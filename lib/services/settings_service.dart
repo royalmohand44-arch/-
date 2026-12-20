@@ -1,0 +1,243 @@
+import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../data/adhan_voices.dart';
+import '../data/cities.dart';
+import '../theme/app_theme.dart';
+
+class SettingsService extends ChangeNotifier {
+  static const _kDark = 'taaa_dark';
+  static const _kPalette = 'taaa_palette';
+  static const _kCalcMethod = 'taaa_calc_method';
+  static const _kMadhab = 'taaa_madhab';
+  static const _kAdhanVoice = 'taaa_adhan_voice';
+  static const _kNotifEnabled = 'taaa_notif_enabled';
+  static const _kNotifSound = 'taaa_notif_sound';
+  static const _kPreMinutes = 'taaa_pre_minutes';
+  static const _kPrayerToggles = 'taaa_prayer_toggles';
+  static const _kCityName = 'taaa_city_name';
+  static const _kLat = 'taaa_lat';
+  static const _kLng = 'taaa_lng';
+  static const _kUseGps = 'taaa_use_gps';
+  static const _kLastPage = 'taaa_last_page';
+  static const _kTasbih = 'taaa_tasbih';
+  static const _kTasbihTarget = 'taaa_tasbih_target';
+  static const _kPrayerLog = 'taaa_prayer_log';
+  static const _kKhatmaDays = 'taaa_khatma_days';
+  static const _kKhatmaPages = 'taaa_khatma_pages';
+  static const _kFontScale = 'taaa_mushaf_scale';
+
+  late SharedPreferences _prefs;
+
+  bool dark = false;
+  AppPalette palette = AppPalette.emerald;
+  String calcMethod = 'egyptian';
+  String madhab = 'shafi';
+  String adhanVoice = kDefaultAdhanId;
+  bool notifEnabled = true;
+  bool notifSound = true;
+  int preMinutes = 0;
+  Map<int, bool> prayerToggles = {0: true, 2: true, 3: true, 4: true, 5: true};
+  String cityName = kCities.first.name;
+  double lat = kCities.first.lat;
+  double lng = kCities.first.lng;
+  bool useGps = false;
+  int lastPage = 1;
+  int tasbihCount = 0;
+  int tasbihTarget = 33;
+  Map<String, List<int>> prayerLog = {};
+  int khatmaDays = 30;
+  Set<int> khatmaPages = {};
+  double mushafFontScale = 1.0;
+
+  Future<void> init() async {
+    _prefs = await SharedPreferences.getInstance();
+    dark = _prefs.getBool(_kDark) ?? false;
+    final palIdx = _prefs.getInt(_kPalette) ?? 0;
+    palette = AppPalette.values[palIdx.clamp(0, AppPalette.values.length - 1)];
+    calcMethod = _prefs.getString(_kCalcMethod) ?? 'egyptian';
+    madhab = _prefs.getString(_kMadhab) ?? 'shafi';
+    adhanVoice = _prefs.getString(_kAdhanVoice) ?? kDefaultAdhanId;
+    notifEnabled = _prefs.getBool(_kNotifEnabled) ?? true;
+    notifSound = _prefs.getBool(_kNotifSound) ?? true;
+    preMinutes = _prefs.getInt(_kPreMinutes) ?? 0;
+    cityName = _prefs.getString(_kCityName) ?? kCities.first.name;
+    lat = _prefs.getDouble(_kLat) ?? kCities.first.lat;
+    lng = _prefs.getDouble(_kLng) ?? kCities.first.lng;
+    useGps = _prefs.getBool(_kUseGps) ?? false;
+    lastPage = (_prefs.getInt(_kLastPage) ?? 1).clamp(1, 604);
+    tasbihCount = _prefs.getInt(_kTasbih) ?? 0;
+    tasbihTarget = _prefs.getInt(_kTasbihTarget) ?? 33;
+    khatmaDays = _prefs.getInt(_kKhatmaDays) ?? 30;
+    mushafFontScale = (_prefs.getDouble(_kFontScale) ?? 1.0).clamp(0.75, 1.5);
+
+    final rawToggles = _prefs.getString(_kPrayerToggles);
+    if (rawToggles != null) {
+      final decoded = jsonDecode(rawToggles) as Map<String, dynamic>;
+      prayerToggles = {
+        for (final idx in kActualPrayerIndices)
+          idx: decoded['$idx'] != false,
+      };
+    }
+
+    final rawLog = _prefs.getString(_kPrayerLog);
+    if (rawLog != null) {
+      final decoded = jsonDecode(rawLog) as Map<String, dynamic>;
+      prayerLog = decoded.map(
+        (k, v) => MapEntry(k, (v as List).map((e) => (e as num).toInt()).toList()),
+      );
+    }
+
+    final rawKhatma = _prefs.getStringList(_kKhatmaPages);
+    if (rawKhatma != null) {
+      khatmaPages = rawKhatma.map((e) => int.tryParse(e) ?? 0).where((e) => e > 0).toSet();
+    }
+  }
+
+  String _todayKey() {
+    final now = DateTime.now();
+    return '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+  }
+
+  bool isPrayerLogged(int idx) => (prayerLog[_todayKey()] ?? []).contains(idx);
+
+  int todayLoggedCount() => (prayerLog[_todayKey()] ?? []).length;
+
+  Future<void> togglePrayerLogged(int idx) async {
+    final key = _todayKey();
+    final cur = List<int>.from(prayerLog[key] ?? []);
+    if (cur.contains(idx)) {
+      cur.remove(idx);
+    } else {
+      cur.add(idx);
+    }
+    prayerLog[key] = cur;
+    await _prefs.setString(_kPrayerLog, jsonEncode(prayerLog));
+    notifyListeners();
+  }
+
+  Future<void> setDark(bool v) async {
+    dark = v;
+    await _prefs.setBool(_kDark, v);
+    notifyListeners();
+  }
+
+  Future<void> setPalette(AppPalette p) async {
+    palette = p;
+    await _prefs.setInt(_kPalette, p.index);
+    notifyListeners();
+  }
+
+  Future<void> setCalcMethod(String method) async {
+    calcMethod = method;
+    await _prefs.setString(_kCalcMethod, method);
+    notifyListeners();
+  }
+
+  Future<void> setMadhab(String value) async {
+    madhab = value;
+    await _prefs.setString(_kMadhab, value);
+    notifyListeners();
+  }
+
+  Future<void> setAdhanVoice(String id) async {
+    adhanVoice = id;
+    await _prefs.setString(_kAdhanVoice, id);
+    notifyListeners();
+  }
+
+  Future<void> setNotifEnabled(bool v) async {
+    notifEnabled = v;
+    await _prefs.setBool(_kNotifEnabled, v);
+    notifyListeners();
+  }
+
+  Future<void> setNotifSound(bool v) async {
+    notifSound = v;
+    await _prefs.setBool(_kNotifSound, v);
+    notifyListeners();
+  }
+
+  Future<void> setPreMinutes(int mins) async {
+    preMinutes = mins;
+    await _prefs.setInt(_kPreMinutes, mins);
+    notifyListeners();
+  }
+
+  Future<void> togglePrayerNotif(int idx) async {
+    prayerToggles[idx] = !(prayerToggles[idx] ?? true);
+    await _prefs.setString(
+      _kPrayerToggles,
+      jsonEncode(prayerToggles.map((k, v) => MapEntry('$k', v))),
+    );
+    notifyListeners();
+  }
+
+  Future<void> setLocation({
+    required String name,
+    required double latitude,
+    required double longitude,
+    required bool gps,
+  }) async {
+    cityName = name;
+    lat = latitude;
+    lng = longitude;
+    useGps = gps;
+    await _prefs.setString(_kCityName, name);
+    await _prefs.setDouble(_kLat, latitude);
+    await _prefs.setDouble(_kLng, longitude);
+    await _prefs.setBool(_kUseGps, gps);
+    notifyListeners();
+  }
+
+  Future<void> setLastPage(int page) async {
+    final safe = page.clamp(1, 604);
+    if (safe == lastPage) return;
+    lastPage = safe;
+    await _prefs.setInt(_kLastPage, safe);
+    notifyListeners();
+  }
+
+  Future<void> setMushafFontScale(double scale) async {
+    mushafFontScale = scale.clamp(0.75, 1.5);
+    await _prefs.setDouble(_kFontScale, mushafFontScale);
+    notifyListeners();
+  }
+
+  Future<void> setTasbih(int count) async {
+    tasbihCount = count;
+    await _prefs.setInt(_kTasbih, count);
+    notifyListeners();
+  }
+
+  Future<void> setTasbihTarget(int target) async {
+    tasbihTarget = target;
+    await _prefs.setInt(_kTasbihTarget, target);
+    notifyListeners();
+  }
+
+  Future<void> setKhatmaDays(int days) async {
+    khatmaDays = days;
+    await _prefs.setInt(_kKhatmaDays, days);
+    notifyListeners();
+  }
+
+  Future<void> toggleKhatmaPage(int page) async {
+    if (khatmaPages.contains(page)) {
+      khatmaPages.remove(page);
+    } else {
+      khatmaPages.add(page);
+    }
+    await _prefs.setStringList(
+      _kKhatmaPages,
+      khatmaPages.map((e) => e.toString()).toList(),
+    );
+    notifyListeners();
+  }
+
+  Future<void> resetKhatma() async {
+    khatmaPages.clear();
+    await _prefs.remove(_kKhatmaPages);
+    notifyListeners();
+  }
+}

@@ -1,0 +1,119 @@
+name: Build Flutter Android APK & Release
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/flutter-release.yml"
+      - "pubspec.yaml"
+      - "lib/**"
+      - "assets/**"
+      - "android/**"
+
+permissions:
+  contents: write
+
+jobs:
+  build-flutter-apk:
+    name: Build Flutter Release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Flutter (stable)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Show Flutter & Dart versions
+        run: flutter --version
+
+      - name: Ensure Gradle wrapper exists (without overwriting custom config)
+        run: |
+          if [ ! -f android/gradlew ] || [ ! -f android/gradle/wrapper/gradle-wrapper.jar ]; then
+            flutter create --platforms=android,ios --org app.mr1 --project-name taaa /tmp/taaa_gen
+            cp -n /tmp/taaa_gen/android/gradlew android/gradlew
+            cp -n /tmp/taaa_gen/android/gradlew.bat android/gradlew.bat
+            mkdir -p android/gradle/wrapper
+            cp -n /tmp/taaa_gen/android/gradle/wrapper/* android/gradle/wrapper/
+            chmod +x android/gradlew
+            rm -rf /tmp/taaa_gen
+          fi
+
+      - name: Install Dart/Flutter dependencies
+        run: flutter pub get
+
+      - name: Analyze Flutter code
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Prepare signing keystore (if configured in GitHub Secrets)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > "${{ runner.temp }}/release.jks"
+            echo "KEYSTORE_FILE=${{ runner.temp }}/release.jks" >> "$GITHUB_ENV"
+            echo "Using private Release Keystore from GitHub Secrets."
+          else
+            echo "::warning::KEYSTORE_BASE64 secret not set. Signing release APK with fallback key."
+          fi
+
+      - name: Build Flutter Release APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: flutter build apk --release --no-tree-shake-icons
+
+      - name: Prepare release APK files
+        id: meta
+        run: |
+          mkdir -p out
+          cp build/app/outputs/flutter-apk/app-release.apk out/app-release.apk
+          cp build/app/outputs/flutter-apk/app-release.apk out/MR1-TAAA.apk
+          VERSION="$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d'+' -f1)"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          ls -lh out/
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MR1-TAAA-Flutter-APK
+          path: out/app-release.apk
+          retention-days: 90
+
+      - name: Publish APK to GitHub Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          TAG="v${VERSION}"
+          NOTES=$(cat <<EOF
+          - إعادة بناء التطبيق بالكامل باستخدام **Flutter (Dart)** لنظامي Android وiOS.
+          - مواقيت الصلاة دون إنترنت عبر حزمة **adhan** و**geolocator** مع **AlAdhan API** كاحتياطي.
+          - أذان وإشعارات خلفية موثوقة عبر **flutter_local_notifications** و**timezone** و**android_alarm_manager_plus** مع صوت أذان **ناصر القطامي** مدمج.
+          - **14 صوت أذان** (ناصر القطامي مدمج + 13 مؤذناً قابلين للتحميل داخل التطبيق).
+          - بوصلة قبلة سلسة عبر **sensors_plus**، مصحف كامل 604 صفحة، أذكار وحصن المسلم، سبحة، أسماء الله، ختمة، وتلاوات عبر **just_audio**.
+          EOF
+          )
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" out/app-release.apk out/MR1-TAAA.apk --clobber
+            gh release edit "$TAG" --title "طاعة | TAA'A v${VERSION} (Flutter)" --notes "$NOTES" --latest
+          else
+            gh release create "$TAG" out/app-release.apk out/MR1-TAAA.apk \
+              --title "طاعة | TAA'A v${VERSION} (Flutter)" \
+              --notes "$NOTES" \
+              --latest
+          fi

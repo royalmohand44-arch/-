@@ -1,0 +1,226 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../app_state.dart';
+import '../theme/app_theme.dart';
+
+class AdhkarScreen extends StatefulWidget {
+  const AdhkarScreen({super.key});
+
+  @override
+  State<AdhkarScreen> createState() => _AdhkarScreenState();
+}
+
+class _AdhkarScreenState extends State<AdhkarScreen> {
+  int _tab = 0; // 0=morning, 1=evening, 2=sleep/after, 3=hisn
+  final Map<String, int> _progress = {};
+  final ScrollController _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final services = AppServices.of(context);
+    final c = context.appColors;
+
+    final list = _tab == 3
+        ? null
+        : services.repo.adhkar.where((z) {
+            if (_tab == 0) return z.type == 0 || z.type == 1;
+            if (_tab == 1) return z.type == 0 || z.type == 2;
+            return z.type == 0 || z.type >= 2;
+          }).toList();
+
+    return SafeArea(
+      bottom: false,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'الأذكار وحصن المسلم',
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    color: c.text,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      _chip(0, 'أذكار الصباح'),
+                      const SizedBox(width: 8),
+                      _chip(1, 'أذكار المساء'),
+                      const SizedBox(width: 8),
+                      _chip(2, 'النوم وبعد الصلاة'),
+                      const SizedBox(width: 8),
+                      _chip(3, 'حصن المسلم'),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: _tab == 3
+                ? ListView.separated(
+                    controller: _scroll,
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 110),
+                    itemCount: services.repo.hisn.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 10),
+                    itemBuilder: (context, i) {
+                      final h = services.repo.hisn[i];
+                      return Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                h.name,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  color: c.main,
+                                  fontSize: 14,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                h.content,
+                                style: TextStyle(
+                                  color: c.text,
+                                  fontSize: 16,
+                                  height: 1.85,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  )
+                : ListView.separated(
+                    controller: _scroll,
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 110),
+                    itemCount: list!.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 10),
+                    itemBuilder: (context, i) {
+                      final z = list[i];
+                      final key = '$_tab:$i';
+                      final left = _progress[key] ?? z.count;
+                      final done = left <= 0;
+
+                      return Card(
+                        color: done ? c.soft : c.card,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(20),
+                          onTap: () {
+                            if (done) return;
+                            HapticFeedback.lightImpact();
+                            final nextLeft = left - 1;
+                            setState(() => _progress[key] = nextLeft);
+                            // Auto-advance scroll when zikr completed
+                            if (nextLeft <= 0 && i + 1 < list.length) {
+                              final target =
+                                  (_scroll.offset + 170).clamp(
+                                    0.0,
+                                    _scroll.position.maxScrollExtent,
+                                  );
+                              _scroll.animateTo(
+                                target,
+                                duration: const Duration(milliseconds: 380),
+                                curve: Curves.easeOutCubic,
+                              );
+                            }
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Text(
+                                  z.content,
+                                  style: TextStyle(
+                                    color: c.text,
+                                    fontSize: 16.5,
+                                    height: 1.85,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                Row(
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 14, vertical: 6),
+                                      decoration: BoxDecoration(
+                                        color: done ? c.main : c.soft,
+                                        borderRadius: BorderRadius.circular(20),
+                                      ),
+                                      child: Text(
+                                        done
+                                            ? 'تم ✓'
+                                            : 'المتبقي: $left / ${z.count}',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 13,
+                                          color: done ? Colors.white : c.main,
+                                        ),
+                                      ),
+                                    ),
+                                    const Spacer(),
+                                    if (done)
+                                      TextButton(
+                                        onPressed: () => setState(
+                                            () => _progress.remove(key)),
+                                        child: const Text('إعادة'),
+                                      ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _chip(int idx, String label) {
+    final c = context.appColors;
+    final active = _tab == idx;
+    return ChoiceChip(
+      selected: active,
+      showCheckmark: false,
+      selectedColor: c.main,
+      backgroundColor: c.card,
+      side: BorderSide(color: active ? c.main : c.line),
+      shape: const StadiumBorder(),
+      label: Text(
+        label,
+        style: TextStyle(
+          fontWeight: FontWeight.w700,
+          color: active ? Colors.white : c.text,
+          fontSize: 12.5,
+        ),
+      ),
+      onSelected: (_) {
+        setState(() => _tab = idx);
+        if (_scroll.hasClients) _scroll.jumpTo(0);
+      },
+    );
+  }
+}
