@@ -1,26 +1,23 @@
-import { get, set } from "idb-keyval";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { useSyncExternalStore } from "react";
+import { useCallback, useSyncExternalStore } from "react";
+import { Storage } from "./Storage";
 
-const env = (import.meta as any).env ?? {};
-
-const DEFAULT_SUPABASE_URL = "https://iszalbrvdiykfyyugrgm.supabase.co";
-const DEFAULT_SUPABASE_ANON_KEY =
+const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL || "https://iszalbrvdiykfyyugrgm.supabase.co";
+const SUPABASE_ANON_KEY =
+  process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ||
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlzemFsYnJ2ZGl5a2Z5eXVncmdtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2NTM3NzEsImV4cCI6MjExMjIyOTc3MX0.sN04YltlcoJ5QJUHJNQyOZPp5OZjzGlX95th3QTx3D0";
 
-const supabaseUrl = env.VITE_SUPABASE_URL || DEFAULT_SUPABASE_URL;
-const supabaseKey = env.VITE_SUPABASE_ANON_KEY || DEFAULT_SUPABASE_ANON_KEY;
-
-export const supabase: SupabaseClient | null =
-  supabaseUrl && supabaseKey
-    ? createClient(supabaseUrl, supabaseKey, {
-        auth: {
-          persistSession: true,
-          autoRefreshToken: true,
-          detectSessionInUrl: true,
-        },
-      })
-    : null;
+export const supabase: SupabaseClient = createClient(
+  SUPABASE_URL,
+  SUPABASE_ANON_KEY,
+  {
+    auth: {
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: false,
+    },
+  },
+);
 
 export const SYNC_TABLES = [
   "profiles",
@@ -75,6 +72,7 @@ export interface AudioPlaylist {
 
 let state: Record<string, any> = {};
 let owner = "guest";
+let hydrated = false;
 const listeners = new Set<() => void>();
 
 function notify() {
@@ -82,7 +80,27 @@ function notify() {
 }
 
 export function toast(text: string) {
-  window.dispatchEvent(new CustomEvent("notice", { detail: text }));
+  listeners.forEach((fn) => {
+    (fn as any).__taaaToast?.(text);
+  });
+  // Fallback: also expose via the shared emitter used by the toast host
+  toastEmitter.emit(text);
+}
+
+type ToastListener = (text: string) => void;
+const toastListeners = new Set<ToastListener>();
+export const toastEmitter = {
+  on(fn: ToastListener) {
+    toastListeners.add(fn);
+    return () => toastListeners.delete(fn);
+  },
+  emit(text: string) {
+    toastListeners.forEach((fn) => fn(text));
+  },
+};
+
+export function useToastHost() {
+  return useCallback((text: string) => toastEmitter.emit(text), []);
 }
 
 export function useStore() {
@@ -93,24 +111,8 @@ export function useStore() {
         listeners.delete(fn);
       };
     },
-    () => state,
+    () => ({ ...state, _hydrated: hydrated }),
   );
-}
-
-async function safeIdbGet(key: string): Promise<Record<string, any> | null> {
-  try {
-    return ((await get(key)) as Record<string, any>) || null;
-  } catch {
-    return null;
-  }
-}
-
-async function safeIdbSet(key: string, value: Record<string, any>) {
-  try {
-    await set(key, value);
-  } catch {
-    toast("تعذر الحفظ الدائم على هذا الجهاز");
-  }
 }
 
 export const DatabaseService = {
@@ -118,19 +120,24 @@ export const DatabaseService = {
   tables: SYNC_TABLES,
   getOwner: () => owner,
   getState: () => state,
+  isHydrated: () => hydrated,
 
   async init() {
-    owner =
-      (await supabase?.auth.getSession().catch(() => null))?.data.session?.user
-        .id || "guest";
-    state = (await safeIdbGet(owner)) || {};
+    try {
+      const session = await supabase.auth.getSession().catch(() => null);
+      owner = session?.data.session?.user.id || "guest";
+    } catch {
+      owner = "guest";
+    }
+    state = (await Storage.getJson<Record<string, any>>("taaa-store:" + owner)) || {};
+    hydrated = true;
     notify();
   },
 
   async switchOwner(nextOwner: string, seedFromGuest = false) {
     const prevGuest = owner === "guest" ? { ...state } : null;
     owner = nextOwner || "guest";
-    const loaded = (await safeIdbGet(owner)) || {};
+    const loaded = (await Storage.getJson<Record<string, any>>("taaa-store:" + owner)) || {};
     if (
       seedFromGuest &&
       prevGuest &&
@@ -138,7 +145,7 @@ export const DatabaseService = {
       Object.keys(loaded).length === 0
     ) {
       state = prevGuest;
-      await safeIdbSet(owner, state);
+      await Storage.setJson("taaa-store:" + owner, state);
     } else {
       state = loaded;
     }
@@ -148,17 +155,17 @@ export const DatabaseService = {
   put(key: string, value: any) {
     state = { ...state, [key]: value };
     notify();
-    void safeIdbSet(owner, state);
+    void Storage.setJson("taaa-store:" + owner, state);
   },
 
   merge(partial: Record<string, any>) {
     state = { ...state, ...partial };
     notify();
-    void safeIdbSet(owner, state);
+    void Storage.setJson("taaa-store:" + owner, state);
   },
 
   async sync(download: boolean) {
-    if (!supabase || owner === "guest") return;
+    if (owner === "guest") return;
     const snapshot = { ...state };
     for (const t of SYNC_TABLES) {
       if (download) {
@@ -181,7 +188,7 @@ export const DatabaseService = {
     if (download) {
       state = snapshot;
       notify();
-      await safeIdbSet(owner, state);
+      await Storage.setJson("taaa-store:" + owner, state);
     }
   },
 
@@ -207,8 +214,8 @@ export const DatabaseService = {
       const entries = Object.values(items || {});
       if (!entries.length) return;
       lines.push(`## ${title} (${entries.length})`, "");
-      entries.forEach((it) => {
-        if (it.note) {
+      entries.forEach((it: any) => {
+        if (it?.note) {
           lines.push(`### ${it.label}`, `> ${it.excerpt}`, "", it.note, "");
         } else {
           lines.push(`- **${it.label}**: ${it.text}`);
@@ -240,7 +247,7 @@ export const DatabaseService = {
     if (!count) throw new Error("لا توجد بيانات متوافقة في الملف");
     state = next;
     notify();
-    void safeIdbSet(owner, state);
+    void Storage.setJson("taaa-store:" + owner, state);
     return count;
   },
 };

@@ -1,12 +1,11 @@
-import { get, set, del } from "idb-keyval";
+import { Storage } from "./Storage";
 
 const memoryCache = new Map<string, Promise<unknown>>();
-const IDB_PREFIX = "taaa-cache:";
 
 export const CacheService = {
   async getCached<T>(key: string): Promise<T | undefined> {
     try {
-      return await get<T>(IDB_PREFIX + key);
+      return (await Storage.getJson("taaa-cache:" + key)) ?? undefined;
     } catch {
       return undefined;
     }
@@ -14,7 +13,7 @@ export const CacheService = {
 
   async setCached<T>(key: string, value: T): Promise<void> {
     try {
-      await set(IDB_PREFIX + key, value);
+      await Storage.setJson("taaa-cache:" + key, value);
     } catch {
       // ignore quota errors gracefully
     }
@@ -22,7 +21,7 @@ export const CacheService = {
 
   async removeCached(key: string): Promise<void> {
     try {
-      await del(IDB_PREFIX + key);
+      await Storage.remove("taaa-cache:" + key);
     } catch {
       // ignore
     }
@@ -44,10 +43,7 @@ export const CacheService = {
       }
 
       const controller = new AbortController();
-      const timer = setTimeout(
-        () => controller.abort(),
-        opts?.timeoutMs ?? 18000,
-      );
+      const timer = setTimeout(() => controller.abort(), opts?.timeoutMs ?? 18000);
       let res: Response;
       try {
         res = await fetch(url, { signal: controller.signal });
@@ -73,14 +69,35 @@ export const CacheService = {
   },
 
   async downloadOfflineTextBundle(): Promise<void> {
-    const cache = await caches.open("taaa-content-4");
-    await cache.addAll([
-      "/quran.json",
-      "/bukhari.json",
-      "/muslim.json",
-      "/adhkar.json",
-      "/hisn.json",
-    ]);
+    // Bundle the core content files locally so the app works offline.
+    const files = ["quran", "bukhari", "muslim", "adhkar", "hisn"];
+    await Promise.all(
+      files.map(async (f) => {
+        const res = await fetch(
+          `https://mr1-taaa.vercel.app/${f}.json`,
+          { signal: AbortSignal.timeout(30000) },
+        ).catch(async () => {
+          const local = await fetch(`file:///android_asset/${f}.json`).catch(
+            () => null,
+          );
+          return local;
+        });
+        if (!res || !res.ok) throw new Error("تعذر تنزيل " + f);
+        const json = await res.json();
+        await CacheService.setCached("offline-" + f, json);
+      }),
+    );
+  },
+
+  async loadBundledOrCache<T>(name: string): Promise<T | null> {
+    const offline = await CacheService.getCached<T>("offline-" + name);
+    if (offline) return offline;
+    try {
+      const mod = await import(`../../assets/data/${name}.json`);
+      return (mod.default || mod) as T;
+    } catch {
+      return null;
+    }
   },
 
   clearMemory(key?: string) {

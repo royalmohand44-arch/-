@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
-import { CacheService } from "./CacheService";
+import { Audio, Sound, setAudioModeAsync } from "expo-av";
 import { DatabaseService } from "./DatabaseService";
+import { CacheService } from "./CacheService";
 
 export interface ReciterMoshaf {
   id: number;
@@ -36,7 +37,7 @@ export const AYAH_RECITERS: AyahReciter[] = [
 export type RepeatMode = "off" | "one" | "all";
 export type SleepTimerMode = "off" | "track" | 15 | 30 | 60;
 
-export const OFFLINE_AUDIO_CACHE = "taaa-audio-offline-1";
+export const OFFLINE_AUDIO_DIR = "taaa-audio-offline";
 
 export interface AudioTrack {
   url: string;
@@ -67,16 +68,6 @@ export interface AudioSnapshot {
   loopsCompleted: number;
 }
 
-let audioEl: HTMLAudioElement | null = null;
-try {
-  audioEl = typeof Audio !== "undefined" ? new Audio() : null;
-  if (audioEl) {
-    audioEl.preload = "metadata";
-  }
-} catch {
-  audioEl = null;
-}
-
 let snap: AudioSnapshot = {
   track: null,
   queue: [],
@@ -96,57 +87,8 @@ let snap: AudioSnapshot = {
   loopsCompleted: 0,
 };
 
-let sleepTimeoutId: number | null = null;
-let currentBlobUrl: string | null = null;
-
-function revokeBlobUrl() {
-  if (currentBlobUrl) {
-    try {
-      URL.revokeObjectURL(currentBlobUrl);
-    } catch {
-      // ignore
-    }
-    currentBlobUrl = null;
-  }
-}
-
-function clearSleepTimer() {
-  if (sleepTimeoutId !== null) {
-    window.clearTimeout(sleepTimeoutId);
-    sleepTimeoutId = null;
-  }
-}
-
-function updateMediaSession(track: AudioTrack | null) {
-  try {
-    if (typeof navigator === "undefined" || !("mediaSession" in navigator)) return;
-    const ms = navigator.mediaSession;
-    if (!track) {
-      ms.metadata = null;
-      return;
-    }
-    if (typeof MediaMetadata !== "undefined") {
-      ms.metadata = new MediaMetadata({
-        title: track.title,
-        artist: track.subtitle,
-        album: "MR1 طاعة | TAA'A",
-        artwork: [
-          { src: "/app192.png", sizes: "192x192", type: "image/png" },
-          { src: "/app512.png", sizes: "512x512", type: "image/png" },
-        ],
-      });
-    }
-    ms.setActionHandler("play", () => AudioService.togglePlay());
-    ms.setActionHandler("pause", () => AudioService.pause());
-    ms.setActionHandler("previoustrack", () => AudioService.prev());
-    ms.setActionHandler("nexttrack", () => AudioService.next());
-    ms.setActionHandler("seekto", (d) => {
-      if (typeof d.seekTime === "number") AudioService.seek(d.seekTime);
-    });
-  } catch {
-    // ignore unsupported browsers
-  }
-}
+let sound: Sound | null = null;
+let sleepTimeoutId: ReturnType<typeof setTimeout> | null = null;
 
 const listeners = new Set<() => void>();
 function emit() {
@@ -156,6 +98,33 @@ function emit() {
 function patch(next: Partial<AudioSnapshot>) {
   snap = { ...snap, ...next };
   emit();
+}
+
+function clearSleepTimer() {
+  if (sleepTimeoutId !== null) {
+    clearTimeout(sleepTimeoutId);
+    sleepTimeoutId = null;
+  }
+}
+
+export async function ensureAudioMode() {
+  try {
+    await setAudioModeAsync({
+      playsInSilentMode: true,
+      staysActiveInBackground: true,
+      shouldPlayInSilentMode: true,
+      interruptionMode: "doNotMix",
+    });
+  } catch {
+    // ignore
+  }
+}
+
+function unloadCurrent() {
+  if (sound) {
+    sound.unloadAsync().catch(() => {});
+    sound = null;
+  }
 }
 
 function saveLastListening(track: AudioTrack) {
@@ -173,49 +142,60 @@ function saveLastListening(track: AudioTrack) {
   });
 }
 
-if (audioEl) {
-  audioEl.addEventListener("loadstart", () => patch({ loading: true, error: null }));
-  audioEl.addEventListener("canplay", () => patch({ loading: false }));
-  audioEl.addEventListener("play", () => patch({ playing: true, error: null }));
-  audioEl.addEventListener("pause", () => patch({ playing: false }));
-  audioEl.addEventListener("timeupdate", () =>
-    patch({ currentTime: audioEl.currentTime, duration: audioEl.duration || 0 }),
-  );
-  audioEl.addEventListener("loadedmetadata", () =>
-    patch({ duration: audioEl.duration || 0 }),
-  );
-  audioEl.addEventListener("error", () => {
-    patch({
-      loading: false,
-      playing: false,
-      error: "تعذر تشغيل التلاوة. تحقق من الاتصال أو جرّب قارئاً آخر.",
-    });
-  });
-  audioEl.addEventListener("ended", () => {
-    if (snap.sleepMode === "track") {
-      clearSleepTimer();
-      patch({ playing: false, sleepMode: "off", sleepEndsAt: null });
-      return;
-    }
-    if (snap.repeat === "one") {
-      audioEl!.currentTime = 0;
-      audioEl!.play().catch(() => {});
-      return;
-    }
-    if (snap.queueIndex >= 0 && snap.queueIndex + 1 < snap.queue.length) {
-      AudioService.playAt(snap.queueIndex + 1);
-    } else if (snap.repeat === "all" && snap.queue.length > 0) {
-      const done = snap.loopsCompleted + 1;
-      if (snap.loopLimit > 0 && done >= snap.loopLimit) {
-        patch({ playing: false, loopsCompleted: done, repeat: "off", loopLimit: 0 });
-      } else {
-        patch({ loopsCompleted: done });
-        AudioService.playAt(0);
+async function startPlayback(uri: string, rate: number, volume: number) {
+  await unloadCurrent();
+  const { sound: snd } = await Audio.Sound.createAsync(
+    { uri },
+    { shouldPlay: true, rate, volume, progressUpdateIntervalMillis: 500 },
+    (status) => {
+      if (!status.isLoaded) {
+        if ("error" in status && status.error) {
+          patch({
+            loading: false,
+            playing: false,
+            error: "تعذر تشغيل التلاوة. تحقق من الاتصال أو جرّب قارئاً آخر.",
+          });
+        }
+        return;
       }
+      patch({
+        currentTime: (status.positionMillis || 0) / 1000,
+        duration: (status.durationMillis || 0) / 1000,
+        playing: !!status.isPlaying,
+        loading: false,
+      });
+      if (status.didJustFinish) {
+        handleEnded();
+      }
+    },
+  );
+  sound = snd;
+}
+
+function handleEnded() {
+  if (snap.sleepMode === "track") {
+    clearSleepTimer();
+    patch({ playing: false, sleepMode: "off", sleepEndsAt: null });
+    return;
+  }
+  if (snap.repeat === "one") {
+    AudioService.seek(0);
+    AudioService.togglePlay();
+    return;
+  }
+  if (snap.queueIndex >= 0 && snap.queueIndex + 1 < snap.queue.length) {
+    AudioService.playAt(snap.queueIndex + 1);
+  } else if (snap.repeat === "all" && snap.queue.length > 0) {
+    const done = snap.loopsCompleted + 1;
+    if (snap.loopLimit > 0 && done >= snap.loopLimit) {
+      patch({ playing: false, loopsCompleted: done, repeat: "off", loopLimit: 0 });
     } else {
-      patch({ playing: false });
+      patch({ loopsCompleted: done });
+      AudioService.playAt(0);
     }
-  });
+  } else {
+    patch({ playing: false });
+  }
 }
 
 export function useAudioState(): AudioSnapshot {
@@ -256,14 +236,13 @@ export const AudioService = {
     return json.reciters;
   },
 
-  playTrack(
+  async playTrack(
     track: AudioTrack,
     queue?: AudioTrack[],
     index = 0,
     opts?: { repeat?: RepeatMode; loopLimit?: number; resetLoops?: boolean },
   ) {
-    if (!audioEl) return;
-    revokeBlobUrl();
+    await ensureAudioMode();
     const nextQueue = queue && queue.length ? queue : [track];
     const nextIdx = queue ? Math.max(0, Math.min(index, queue.length - 1)) : 0;
     patch({
@@ -278,45 +257,25 @@ export const AudioService = {
       ...(opts?.loopLimit !== undefined ? { loopLimit: opts.loopLimit } : {}),
       ...(opts?.resetLoops ? { loopsCompleted: 0 } : {}),
     });
-    updateMediaSession(track);
 
-    const startPlayback = (src: string) => {
-      if (!audioEl || snap.track?.url !== track.url) return;
-      const savedRate = Number(
-        DatabaseService.getState().user_preferences?.audioRate || snap.rate || 1,
-      );
-      audioEl.src = src;
-      audioEl.volume = snap.muted ? 0 : snap.volume;
-      audioEl.playbackRate = savedRate;
-      if (savedRate !== snap.rate) patch({ rate: savedRate });
-      audioEl.play().catch(() => {
-        patch({
-          loading: false,
-          playing: false,
-          error: "تعذر بدء التشغيل. اضغط تشغيل للمحاولة أو تحقق من الاتصال.",
-        });
+    const savedRate = Number(
+      DatabaseService.getState().user_preferences?.audioRate || snap.rate || 1,
+    );
+    if (savedRate !== snap.rate) patch({ rate: savedRate });
+    const volume = snap.muted ? 0 : snap.volume;
+
+    try {
+      // Offline copy if previously downloaded
+      const local = await AudioService.localUriFor(track.url);
+      await startPlayback(local || track.url, savedRate, volume);
+      saveLastListening(track);
+    } catch {
+      patch({
+        loading: false,
+        playing: false,
+        error: "تعذر بدء التشغيل. اضغط تشغيل للمحاولة أو تحقق من الاتصال.",
       });
-    };
-
-    if (typeof caches !== "undefined") {
-      caches
-        .open(OFFLINE_AUDIO_CACHE)
-        .then((c) => c.match(track.url))
-        .then((hit) => (hit ? hit.blob() : null))
-        .then((blob) => {
-          if (blob) {
-            currentBlobUrl = URL.createObjectURL(blob);
-            startPlayback(currentBlobUrl);
-          } else {
-            startPlayback(track.url);
-          }
-        })
-        .catch(() => startPlayback(track.url));
-    } else {
-      startPlayback(track.url);
     }
-
-    saveLastListening(track);
   },
 
   playAt(index: number) {
@@ -326,29 +285,23 @@ export const AudioService = {
   },
 
   togglePlay() {
-    if (!audioEl || !snap.track) return;
-    if (audioEl.paused) {
-      audioEl.play().catch(() =>
+    if (!sound || !snap.track) return;
+    if (snap.playing) {
+      sound.pauseAsync().catch(() => {});
+    } else {
+      sound.playAsync().catch(() =>
         patch({ error: "تعذر استكمال التشغيل. تحقق من الاتصال." }),
       );
-    } else {
-      audioEl.pause();
     }
   },
 
   pause() {
-    audioEl?.pause();
+    sound?.pauseAsync().catch(() => {});
   },
 
-  stopAndClose() {
+  async stopAndClose() {
     clearSleepTimer();
-    revokeBlobUrl();
-    if (audioEl) {
-      audioEl.pause();
-      audioEl.removeAttribute("src");
-      audioEl.load();
-    }
-    updateMediaSession(null);
+    await unloadCurrent();
     patch({
       track: null,
       queue: [],
@@ -374,8 +327,8 @@ export const AudioService = {
   },
 
   prev() {
-    if (audioEl && audioEl.currentTime > 4) {
-      audioEl.currentTime = 0;
+    if (snap.currentTime > 4) {
+      AudioService.seek(0);
       return;
     }
     if (snap.queueIndex > 0) {
@@ -383,25 +336,28 @@ export const AudioService = {
     }
   },
 
-  seek(time: number) {
-    if (!audioEl || !isFinite(time)) return;
-    audioEl.currentTime = Math.max(0, Math.min(time, audioEl.duration || time));
+  async seek(time: number) {
+    if (!sound || !isFinite(time)) return;
+    const millis = Math.max(0, time * 1000);
+    await sound.setPositionAsync(millis).catch(() => {});
+    patch({ currentTime: time });
   },
 
   setVolume(vol: number) {
     const v = Math.max(0, Math.min(1, vol));
-    if (audioEl) audioEl.volume = v;
+    sound?.setVolumeAsync(v).catch(() => {});
     patch({ volume: v, muted: v === 0 });
   },
 
   toggleMute() {
     const muted = !snap.muted;
-    if (audioEl) audioEl.volume = muted ? 0 : snap.volume || 1;
+    const v = muted ? 0 : snap.volume || 1;
+    sound?.setVolumeAsync(v).catch(() => {});
     patch({ muted });
   },
 
-  setRate(rate: number) {
-    if (audioEl) audioEl.playbackRate = rate;
+  async setRate(rate: number) {
+    sound?.setRateAsync(rate, true).catch(() => {});
     patch({ rate });
   },
 
@@ -423,38 +379,69 @@ export const AudioService = {
     }
     const ms = mode * 60_000;
     const endsAt = Date.now() + ms;
-    sleepTimeoutId = window.setTimeout(() => {
-      audioEl?.pause();
+    sleepTimeoutId = setTimeout(() => {
+      sound?.pauseAsync().catch(() => {});
       sleepTimeoutId = null;
       patch({ playing: false, sleepMode: "off", sleepEndsAt: null });
     }, ms);
     patch({ sleepMode: mode, sleepEndsAt: endsAt });
   },
 
+  async localUriFor(url: string): Promise<string | null> {
+    try {
+      const { Storage } = await import("./Storage");
+      const paths = (await Storage.getJson<string[]>("taaa-audio-offline")) || [];
+      if (!paths.includes(url)) return null;
+      const { FileSystem } = await import("expo-file-system");
+      const filename = url.split("/").pop() || "audio.mp3";
+      const target = (FileSystem as any).documentDirectory + "taaa-audio/" + filename;
+      const info = await (FileSystem as any).getInfoAsync(target);
+      return info.exists ? (FileSystem as any).uri + "" : null;
+    } catch {
+      return null;
+    }
+  },
+
   async listCachedUrls(): Promise<Set<string>> {
     try {
-      if (typeof caches === "undefined") return new Set();
-      const cache = await caches.open(OFFLINE_AUDIO_CACHE);
-      const reqs = await cache.keys();
-      return new Set(reqs.map((r) => r.url));
+      const { Storage } = await import("./Storage");
+      const paths = (await Storage.getJson<string[]>("taaa-audio-offline")) || [];
+      return new Set(paths);
     } catch {
       return new Set();
     }
   },
 
   async downloadTrack(url: string): Promise<void> {
-    if (typeof caches === "undefined") {
-      throw new Error("المتصفح لا يدعم حفظ الصوت دون إنترنت");
+    const { FileSystem } = await import("expo-file-system");
+    const filename = url.split("/").pop() || `track-${Date.now()}.mp3`;
+    const dir = (FileSystem as any).documentDirectory + "taaa-audio/";
+    try {
+      await (FileSystem as any).makeDirectoryAsync(dir, { intermediates: true });
+    } catch {
+      // exists
     }
-    const res = await fetch(url);
-    if (!res.ok) throw new Error("تعذر تنزيل التلاوة");
-    const cache = await caches.open(OFFLINE_AUDIO_CACHE);
-    await cache.put(url, res);
+    const target = dir + filename;
+    const { uri } = await (FileSystem as any).downloadAsync(url, target);
+    if (!uri) throw new Error("تعذر تنزيل التلاوة");
+    const { Storage } = await import("./Storage");
+    const paths = (await Storage.getJson<string[]>("taaa-audio-offline")) || [];
+    if (!paths.includes(url)) {
+      paths.push(url);
+      await Storage.setJson("taaa-audio-offline", paths);
+    }
   },
 
   async removeCachedTrack(url: string): Promise<void> {
-    if (typeof caches === "undefined") return;
-    const cache = await caches.open(OFFLINE_AUDIO_CACHE);
-    await cache.delete(url);
+    const { FileSystem } = await import("expo-file-system");
+    const { Storage } = await import("./Storage");
+    const filename = url.split("/").pop() || "";
+    const target = (FileSystem as any).documentDirectory + "taaa-audio/" + filename;
+    await (FileSystem as any).deleteAsync(target, { idempotent: true }).catch(() => {});
+    const paths = (await Storage.getJson<string[]>("taaa-audio-offline")) || [];
+    await Storage.setJson(
+      "taaa-audio-offline",
+      paths.filter((p) => p !== url),
+    );
   },
 };
