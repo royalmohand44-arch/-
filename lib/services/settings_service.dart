@@ -28,6 +28,11 @@ class SettingsService extends ChangeNotifier {
   static const _kFontScale = 'taaa_mushaf_scale';
   static const _kWhiteDaysReminder = 'taaa_white_days_rem';
   static const _kMonThuReminder = 'taaa_mon_thu_rem';
+  static const _kKeepScreenOn = 'taaa_keep_screen_on';
+  static const _kHapticEnabled = 'taaa_haptic_enabled';
+  static const _kReaderToneDefault = 'taaa_reader_tone_default';
+  static const _kAutoAdvanceAdhkar = 'taaa_auto_advance_adhkar';
+  static const _kShowDailyAyahCard = 'taaa_show_daily_ayah';
 
   late SharedPreferences _prefs;
 
@@ -53,6 +58,11 @@ class SettingsService extends ChangeNotifier {
   double mushafFontScale = 1.0;
   bool whiteDaysReminder = false;
   bool monThuReminder = false;
+  bool keepScreenOn = true;
+  bool hapticEnabled = true;
+  String readerToneDefault = 'auto'; // auto, parchment, pure, night
+  bool autoAdvanceAdhkar = true;
+  bool showDailyAyahCard = true;
 
   Future<void> init() async {
     _prefs = await SharedPreferences.getInstance();
@@ -76,6 +86,11 @@ class SettingsService extends ChangeNotifier {
     mushafFontScale = (_prefs.getDouble(_kFontScale) ?? 1.0).clamp(0.75, 1.5);
     whiteDaysReminder = _prefs.getBool(_kWhiteDaysReminder) ?? false;
     monThuReminder = _prefs.getBool(_kMonThuReminder) ?? false;
+    keepScreenOn = _prefs.getBool(_kKeepScreenOn) ?? true;
+    hapticEnabled = _prefs.getBool(_kHapticEnabled) ?? true;
+    readerToneDefault = _prefs.getString(_kReaderToneDefault) ?? 'auto';
+    autoAdvanceAdhkar = _prefs.getBool(_kAutoAdvanceAdhkar) ?? true;
+    showDailyAyahCard = _prefs.getBool(_kShowDailyAyahCard) ?? true;
 
     final rawToggles = _prefs.getString(_kPrayerToggles);
     if (rawToggles != null) {
@@ -256,6 +271,60 @@ class SettingsService extends ChangeNotifier {
   Future<void> setMonThuReminder(bool v) async {
     monThuReminder = v;
     await _prefs.setBool(_kMonThuReminder, v);
+    notifyListeners();
+  }
+
+  Future<void> setKeepScreenOn(bool v) async {
+    keepScreenOn = v;
+    await _prefs.setBool(_kKeepScreenOn, v);
+    notifyListeners();
+  }
+
+  Future<void> setHapticEnabled(bool v) async {
+    hapticEnabled = v;
+    await _prefs.setBool(_kHapticEnabled, v);
+    notifyListeners();
+  }
+
+  Future<void> setReaderToneDefault(String value) async {
+    readerToneDefault = value;
+    await _prefs.setString(_kReaderToneDefault, value);
+    notifyListeners();
+  }
+
+  Future<void> setAutoAdvanceAdhkar(bool v) async {
+    autoAdvanceAdhkar = v;
+    await _prefs.setBool(_kAutoAdvanceAdhkar, v);
+    notifyListeners();
+  }
+
+  Future<void> setShowDailyAyahCard(bool v) async {
+    showDailyAyahCard = v;
+    await _prefs.setBool(_kShowDailyAyahCard, v);
+    notifyListeners();
+  }
+
+  /// Resets UI/reading preferences safely without wiping saved bookmarks,
+  /// prayer history, or khatma progress.
+  Future<void> resetDisplayPreferences() async {
+    dark = false;
+    palette = AppPalette.emerald;
+    mushafFontScale = 1.0;
+    keepScreenOn = true;
+    hapticEnabled = true;
+    readerToneDefault = 'auto';
+    autoAdvanceAdhkar = true;
+    showDailyAyahCard = true;
+    tasbihTarget = 33;
+    await _prefs.setBool(_kDark, dark);
+    await _prefs.setInt(_kPalette, palette.index);
+    await _prefs.setDouble(_kFontScale, mushafFontScale);
+    await _prefs.setBool(_kKeepScreenOn, keepScreenOn);
+    await _prefs.setBool(_kHapticEnabled, hapticEnabled);
+    await _prefs.setString(_kReaderToneDefault, readerToneDefault);
+    await _prefs.setBool(_kAutoAdvanceAdhkar, autoAdvanceAdhkar);
+    await _prefs.setBool(_kShowDailyAyahCard, showDailyAyahCard);
+    await _prefs.setInt(_kTasbihTarget, tasbihTarget);
     notifyListeners();
   }
 }

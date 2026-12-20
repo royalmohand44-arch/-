@@ -183,11 +183,16 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
                           borderRadius: BorderRadius.circular(20),
                           onTap: () {
                             if (done) return;
-                            HapticFeedback.lightImpact();
+                            if (services.settings.hapticEnabled) {
+                              HapticFeedback.lightImpact();
+                            }
                             final nextLeft = left - 1;
                             setState(() => _progress[key] = nextLeft);
-                            // Auto-advance scroll when zikr completed
-                            if (nextLeft <= 0 && i + 1 < list.length) {
+                            // Auto-advance scroll when zikr completed (guarded & configurable)
+                            if (services.settings.autoAdvanceAdhkar &&
+                                nextLeft <= 0 &&
+                                i + 1 < list.length &&
+                                _scroll.hasClients) {
                               final target =
                                   (_scroll.offset + 170).clamp(
                                     0.0,

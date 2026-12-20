@@ -50,20 +50,21 @@ class _TasbihScreenState extends State<TasbihScreen>
   }
 
   void _increment(int current, int target) {
+    final settings = AppServices.of(context).settings;
     final next = current + 1;
     final completedRound = target > 0 && next % target == 0;
     if (completedRound) {
-      HapticFeedback.heavyImpact();
+      if (settings.hapticEnabled) HapticFeedback.heavyImpact();
       setState(() => _justCompletedRound = true);
       _celebrateCtrl.forward(from: 0);
       Future.delayed(const Duration(milliseconds: 1400), () {
         if (mounted) setState(() => _justCompletedRound = false);
       });
-    } else {
+    } else if (settings.hapticEnabled) {
       HapticFeedback.lightImpact();
     }
     _rippleCtrl.forward(from: 0);
-    AppServices.of(context).settings.setTasbih(next);
+    settings.setTasbih(next);
   }
 
   @override

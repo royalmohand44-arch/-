@@ -6,6 +6,35 @@ import 'reader_screen.dart';
 class KhatmaScreen extends StatelessWidget {
   const KhatmaScreen({super.key});
 
+  static const List<int> _juzStartPages = [
+    1, 22, 42, 62, 82, 102, 121, 142, 162, 182,
+    201, 222, 242, 262, 282, 302, 322, 342, 362, 382,
+    402, 422, 442, 462, 482, 502, 522, 542, 562, 582,
+  ];
+
+  Future<void> _confirmReset(BuildContext context, dynamic settings) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('إعادة ضبط الختمة؟'),
+        content: const Text('سيتم مسح علامات الأجزاء المنجزة والبدء من جديد.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('إعادة ضبط'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) {
+      await settings.resetKhatma();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final settings = AppServices.of(context).settings;
@@ -16,8 +45,10 @@ class KhatmaScreen extends StatelessWidget {
       body: ListenableBuilder(
         listenable: settings,
         builder: (context, _) {
-          final done = settings.khatmaPages.length;
-          final pct = (done / 604.0).clamp(0.0, 1.0);
+          final doneJuz = _juzStartPages
+              .where((p) => settings.khatmaPages.contains(p))
+              .length;
+          final pct = (doneJuz / 30.0).clamp(0.0, 1.0);
           final dailyPages = (604 / settings.khatmaDays).ceil();
 
           return ListView(
@@ -35,7 +66,7 @@ class KhatmaScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'التقدم: $done / 604 صفحة (${(pct * 100).toStringAsFixed(1)}%)',
+                        'التقدم: $doneJuz / 30 جزءاً (${(pct * 100).round()}%)',
                         style: TextStyle(
                           fontWeight: FontWeight.w800,
                           fontSize: 16,
@@ -92,7 +123,9 @@ class KhatmaScreen extends StatelessWidget {
                           ),
                           const SizedBox(width: 8),
                           OutlinedButton(
-                            onPressed: settings.resetKhatma,
+                            onPressed: doneJuz == 0
+                                ? null
+                                : () => _confirmReset(context, settings),
                             child: const Text('إعادة ضبط'),
                           ),
                         ],
@@ -120,7 +153,7 @@ class KhatmaScreen extends StatelessWidget {
                         spacing: 8,
                         runSpacing: 8,
                         children: List.generate(30, (i) {
-                          final juzPageStart = i * 20 + 1;
+                          final juzPageStart = _juzStartPages[i];
                           final isDone =
                               settings.khatmaPages.contains(juzPageStart);
                           return FilterChip(

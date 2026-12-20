@@ -39,7 +39,25 @@ class _ReaderScreenState extends State<ReaderScreen> {
     super.initState();
     _currentPage = widget.initialPage.clamp(1, 604);
     _controller = PageController(initialPage: _currentPage - 1);
-    WakelockPlus.enable();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final settings = AppServices.of(context).settings;
+    if (_toneOverride == null) {
+      _toneOverride = switch (settings.readerToneDefault) {
+        'parchment' => _ReaderTone.parchment,
+        'pure' => _ReaderTone.pure,
+        'night' => _ReaderTone.night,
+        _ => null,
+      };
+    }
+    if (settings.keepScreenOn) {
+      WakelockPlus.enable();
+    } else {
+      WakelockPlus.disable();
+    }
   }
 
   @override
@@ -527,12 +545,6 @@ class _ReaderScreenState extends State<ReaderScreen> {
                     icon: const Icon(Icons.refresh_rounded),
                     label: const Text('إعادة المحاولة'),
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    snapshot.error.toString(),
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: muted, fontSize: 9),
-                  ),
                 ],
               ),
             ),
@@ -692,7 +704,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
             top: _showControls ? 0 : -(topPad + 74),
             left: 0,
             right: 0,
-            child: ClipRRect(
+            child: IgnorePointer(
+              ignoring: !_showControls,
+              child: ClipRRect(
               child: BackdropFilter(
                 filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
                 child: Container(
@@ -738,6 +752,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                 ),
               ),
             ),
+            ),
           ),
 
           AnimatedPositioned(
@@ -746,7 +761,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
             bottom: _showControls ? 0 : -(bottomPad + 132),
             left: 0,
             right: 0,
-            child: ClipRRect(
+            child: IgnorePointer(
+              ignoring: !_showControls,
+              child: ClipRRect(
               child: BackdropFilter(
                 filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
                 child: Container(
@@ -802,7 +819,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                             visualDensity: VisualDensity.compact,
                             onPressed: () {
                               final next = (services.settings.mushafFontScale - 0.06)
-                                  .clamp(0.72, 1.45)
+                                  .clamp(0.75, 1.5)
                                   .toDouble();
                               services.settings.setMushafFontScale(next);
                               setState(() {});
@@ -817,7 +834,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                             visualDensity: VisualDensity.compact,
                             onPressed: () {
                               final next = (services.settings.mushafFontScale + 0.06)
-                                  .clamp(0.72, 1.45)
+                                  .clamp(0.75, 1.5)
                                   .toDouble();
                               services.settings.setMushafFontScale(next);
                               setState(() {});
@@ -833,6 +850,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                   ),
                 ),
               ),
+            ),
             ),
           ),
         ],
