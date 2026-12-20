@@ -3,8 +3,10 @@ import 'package:android_alarm_manager_plus/android_alarm_manager_plus.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
+import 'hijri_service.dart';
 import 'prayer_service.dart';
 import 'settings_service.dart';
+import 'widget_service.dart';
 
 const String kAzanChannelId = 'taaa_azan_channel_v2';
 const String kAzanChannelName = 'تنبيهات الأذان';
@@ -245,6 +247,63 @@ class NotificationService {
         }
       }
     }
+
+    // Optional fasting reminders: الأيام البيض & الاثنين والخميس
+    if (settings.whiteDaysReminder || settings.monThuReminder) {
+      for (var d = 1; d <= 32; d++) {
+        final target = DateTime(now.year, now.month, now.day).add(Duration(days: d));
+        final tomorrow = target.add(const Duration(days: 1));
+        final tomorrowHijri = HijriService.fromGregorian(tomorrow);
+        String? title;
+        String? body;
+        if (settings.whiteDaysReminder && tomorrowHijri.isWhiteDay) {
+          title = 'تذكير بصيام الأيام البيض';
+          body = 'غداً ${tomorrowHijri.format()} — صيامه من السنن المباركة';
+        } else if (settings.monThuReminder &&
+            (tomorrow.weekday == DateTime.monday ||
+                tomorrow.weekday == DateTime.thursday)) {
+          final dayName =
+              tomorrow.weekday == DateTime.monday ? 'الاثنين' : 'الخميس';
+          title = 'تذكير بصيام يوم $dayName';
+          body = 'غداً يوم $dayName — تُعرض فيه الأعمال فكن من الصائمين';
+        }
+        if (title != null && body != null) {
+          final fireAt = DateTime(target.year, target.month, target.day, 20, 30);
+          if (fireAt.isAfter(now.add(const Duration(seconds: 30)))) {
+            try {
+              await _plugin.zonedSchedule(
+                4000 + d,
+                title,
+                body,
+                tz.TZDateTime.from(fireAt, tz.local),
+                const NotificationDetails(
+                  android: AndroidNotificationDetails(
+                    kAzanSilentChannelId,
+                    'تنبيهات الصلاة (صامت)',
+                    importance: Importance.high,
+                    priority: Priority.high,
+                  ),
+                  iOS: DarwinNotificationDetails(
+                    presentAlert: true,
+                    presentBanner: true,
+                    presentList: true,
+                    presentSound: true,
+                  ),
+                ),
+                androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+                uiLocalNotificationDateInterpretation:
+                    UILocalNotificationDateInterpretation.absoluteTime,
+              );
+            } catch (_) {}
+          }
+        }
+      }
+    }
+
+    await WidgetService.updatePrayerWidget(
+      settings: settings,
+      prayerService: prayerService,
+    );
   }
 
   Future<void> showTestNotification(String prayerName) async {

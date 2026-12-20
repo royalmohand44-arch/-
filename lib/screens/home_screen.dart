@@ -2,10 +2,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../app_state.dart';
 import '../data/cities.dart';
+import '../services/hijri_service.dart';
 import '../services/prayer_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/floating_pill_nav.dart';
 import 'audio_screen.dart';
+import 'hijri_screen.dart';
 import 'khatma_screen.dart';
 import 'names_screen.dart';
 import 'qibla_screen.dart';
@@ -114,9 +116,18 @@ class _HomeScreenState extends State<HomeScreen> {
                             color: c.text,
                           ),
                         ),
-                        Text(
-                          _arabicDate(_now),
-                          style: TextStyle(fontSize: 12, color: c.muted),
+                        GestureDetector(
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const HijriScreen(),
+                            ),
+                          ),
+                          child: Text(
+                            '${HijriService.fromGregorian(_now).format()} • ${_arabicDate(_now)}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 11.5, color: c.muted),
+                          ),
                         ),
                       ],
                     ),

@@ -3,6 +3,8 @@ import '../app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/floating_pill_nav.dart';
 import 'audio_screen.dart';
+import 'hadith_screen.dart';
+import 'hijri_screen.dart';
 import 'khatma_screen.dart';
 import 'names_screen.dart';
 import 'qibla_screen.dart';
@@ -27,8 +29,20 @@ class MoreScreen extends StatelessWidget {
       (
         Icons.headphones_rounded,
         'التلاوات والإذاعات',
-        'الاستماع للسور وإذاعات القرآن المباشرة',
+        'بث مباشر وتنزيل السور للاستماع بدون إنترنت ومؤقت نوم',
         const AudioScreen(),
+      ),
+      (
+        Icons.menu_book_outlined,
+        'مكتبة الحديث الشريف',
+        'صحيح البخاري وصحيح مسلم (تعمل بالإنترنت)',
+        const HadithScreen(),
+      ),
+      (
+        Icons.calendar_month_rounded,
+        'التقويم الهجري والأيام المباركة',
+        'الأيام البيض، الاثنين والخميس، وتنبيهات الصيام',
+        const HijriScreen(),
       ),
       (
         Icons.fingerprint_rounded,
