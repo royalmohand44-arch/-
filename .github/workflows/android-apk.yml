@@ -10,6 +10,7 @@ on:
       - "android/**"
       - "src/**"
       - "public/fonts/**"
+      - "public/adhan/**"
       - "public/version.json"
       - "capacitor.config.ts"
       - "package.json"

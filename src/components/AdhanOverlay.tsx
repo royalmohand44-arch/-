@@ -1,5 +1,12 @@
 import { useEffect, useState } from "react";
-import { VolumeX, X } from "lucide-react";
+import { Volume2, VolumeX, X } from "lucide-react";
+import {
+  getAdhanVoice,
+  getPlayingAdhanId,
+  getSelectedAdhanId,
+  playAdhanVoice,
+  stopAdhanVoice,
+} from "../services/AdhanAudioService";
 
 export interface AdhanEventDetail {
   prayerName: string;
@@ -26,6 +33,13 @@ export function AdhanOverlay({
       hour12: true,
     }),
   );
+  const [playing, setPlaying] = useState(() => Boolean(getPlayingAdhanId()));
+  const selectedVoice = getAdhanVoice(getSelectedAdhanId());
+
+  const handleClose = () => {
+    stopAdhanVoice();
+    onClose();
+  };
 
   useEffect(() => {
     const t = setInterval(() => {
@@ -37,17 +51,28 @@ export function AdhanOverlay({
         }),
       );
     }, 1000);
+    const onState = (e: Event) => {
+      const id = (e as CustomEvent<{ playingId: string | null }>).detail
+        ?.playingId;
+      setPlaying(Boolean(id));
+    };
     const dismiss = (e: Event) => {
       e.preventDefault();
+      stopAdhanVoice();
       onClose();
     };
     const esc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") {
+        stopAdhanVoice();
+        onClose();
+      }
     };
+    window.addEventListener("adhan-audio-state", onState);
     window.addEventListener("dismiss-overlay", dismiss);
     window.addEventListener("keydown", esc);
     return () => {
       clearInterval(t);
+      window.removeEventListener("adhan-audio-state", onState);
       window.removeEventListener("dismiss-overlay", dismiss);
       window.removeEventListener("keydown", esc);
     };
@@ -71,7 +96,7 @@ export function AdhanOverlay({
           <button
             className="adhanCloseIcon"
             aria-label="إغلاق شاشة الأذان"
-            onClick={onClose}
+            onClick={handleClose}
           >
             <X size={22} />
           </button>
@@ -84,15 +109,35 @@ export function AdhanOverlay({
           {detail.dateLabel && (
             <small className="adhanDate">{detail.dateLabel}</small>
           )}
+          <small className="adhanDate" style={{ opacity: 0.9 }}>
+            بصوت: {selectedVoice.name}
+          </small>
           <p className="adhanDua">
             اللَّهُمَّ رَبَّ هَٰذِهِ الدَّعْوَةِ التَّامَّةِ، وَالصَّلَاةِ
             الْقَائِمَةِ، آتِ مُحَمَّدًا الْوَسِيلَةَ وَالْفَضِيلَةَ
           </p>
         </div>
 
-        <div className="adhanActions">
-          <button className="adhanBtn" onClick={onClose}>
-            <VolumeX size={18} /> إيقاف وإغلاق
+        <div className="adhanActions" style={{ gap: 10, flexWrap: "wrap" }}>
+          <button
+            className="adhanBtn"
+            onClick={() => {
+              if (playing) stopAdhanVoice();
+              else void playAdhanVoice();
+            }}
+          >
+            {playing ? (
+              <>
+                <VolumeX size={18} /> إيقاف الصوت
+              </>
+            ) : (
+              <>
+                <Volume2 size={18} /> تشغيل الأذان
+              </>
+            )}
+          </button>
+          <button className="adhanBtn" onClick={handleClose}>
+            <X size={18} /> إغلاق
           </button>
         </div>
       </div>
