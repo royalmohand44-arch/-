@@ -186,84 +186,149 @@ class HijriScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'تقويم الشهر الحالي',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 15.5,
-                          color: c.text,
-                        ),
+                      Row(
+                        children: [
+                          Icon(Icons.calendar_view_month_rounded,
+                              size: 19, color: c.main),
+                          const SizedBox(width: 8),
+                          Text(
+                            'تقويم الشهر الحالي (${now.month} / ${now.year})',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 15.5,
+                              color: c.text,
+                            ),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 10),
-                      GridView.builder(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        gridDelegate:
-                            const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 7,
-                          mainAxisSpacing: 6,
-                          crossAxisSpacing: 6,
-                          childAspectRatio: 0.92,
-                        ),
-                        itemCount: days.length,
-                        itemBuilder: (_, i) {
-                          final item = days[i];
-                          final isToday = item.date.day == now.day;
-                          final isWhite = item.hijri.isWhiteDay;
-                          final isMonThu =
-                              item.date.weekday == DateTime.monday ||
-                                  item.date.weekday == DateTime.thursday;
-                          return Container(
-                            decoration: BoxDecoration(
-                              color: isToday
-                                  ? c.main
-                                  : isWhite
-                                      ? c.gold.withValues(alpha: 0.16)
-                                      : isMonThu
-                                          ? c.soft
-                                          : Colors.transparent,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
+                      // Color legend
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 6,
+                        children: [
+                          _legendDot(c.main, 'اليوم', c),
+                          _legendDot(c.gold, 'الأيام البيض', c),
+                          _legendDot(c.main.withValues(alpha: 0.35),
+                              'الاثنين والخميس', c),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      // Weekday headers (Saturday-first Arabic calendar)
+                      Row(
+                        children: [
+                          'سبت',
+                          'أحد',
+                          'اثن',
+                          'ثلا',
+                          'أرب',
+                          'خمي',
+                          'جمع',
+                        ]
+                            .map((d) => Expanded(
+                                  child: Padding(
+                                    padding:
+                                        const EdgeInsets.symmetric(vertical: 4),
+                                    child: Text(
+                                      d,
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w800,
+                                        color: c.muted,
+                                      ),
+                                    ),
+                                  ),
+                                ))
+                            .toList(),
+                      ),
+                      const SizedBox(height: 4),
+                      Builder(builder: (_) {
+                        // Align day 1 to Saturday=0 .. Friday=6
+                        final firstWd = days.isEmpty
+                            ? 0
+                            : (days.first.date.weekday == DateTime.saturday
+                                ? 0
+                                : days.first.date.weekday == DateTime.sunday
+                                    ? 1
+                                    : days.first.date.weekday + 1);
+                        final totalCells = firstWd + days.length;
+                        return GridView.builder(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          gridDelegate:
+                              const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 7,
+                            mainAxisSpacing: 6,
+                            crossAxisSpacing: 6,
+                            childAspectRatio: 0.88,
+                          ),
+                          itemCount: totalCells,
+                          itemBuilder: (_, cellIdx) {
+                            if (cellIdx < firstWd) {
+                              return const SizedBox.shrink();
+                            }
+                            final item = days[cellIdx - firstWd];
+                            final isToday = item.date.day == now.day;
+                            final isWhite = item.hijri.isWhiteDay;
+                            final isMonThu =
+                                item.date.weekday == DateTime.monday ||
+                                    item.date.weekday == DateTime.thursday;
+                            return Container(
+                              decoration: BoxDecoration(
                                 color: isToday
                                     ? c.main
                                     : isWhite
-                                        ? c.gold.withValues(alpha: 0.5)
-                                        : c.line,
+                                        ? c.gold.withValues(alpha: 0.18)
+                                        : isMonThu
+                                            ? c.soft
+                                            : c.bg.withValues(alpha: 0.55),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: isToday
+                                      ? c.gold
+                                      : isWhite
+                                          ? c.gold.withValues(alpha: 0.65)
+                                          : isMonThu
+                                              ? c.main.withValues(alpha: 0.25)
+                                              : c.line,
+                                  width: isToday ? 1.5 : 0.8,
+                                ),
                               ),
-                            ),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Text(
-                                  '${item.date.day}',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w800,
-                                    color: isToday
-                                        ? (c.isDark ? c.bg : Colors.white)
-                                        : c.text,
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    '${item.date.day}',
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w800,
+                                      fontFeatures: const [
+                                        FontFeature.tabularFigures()
+                                      ],
+                                      color: isToday
+                                          ? (c.isDark ? c.bg : Colors.white)
+                                          : c.text,
+                                    ),
                                   ),
-                                ),
-                                Text(
-                                  '${item.hijri.day}هـ',
-                                  style: TextStyle(
-                                    fontSize: 9.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: isToday
-                                        ? (c.isDark
-                                            ? c.bg.withValues(alpha: 0.85)
-                                            : Colors.white
-                                                .withValues(alpha: 0.85))
-                                        : isWhite
-                                            ? c.gold
-                                            : c.muted,
+                                  Text(
+                                    '${item.hijri.day}هـ',
+                                    style: TextStyle(
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: isToday
+                                          ? const Color(0xFFEFC87B)
+                                          : isWhite
+                                              ? c.gold
+                                              : c.muted,
+                                    ),
                                   ),
-                                ),
-                              ],
-                            ),
-                          );
-                        },
-                      ),
+                                ],
+                              ),
+                            );
+                          },
+                        );
+                      }),
                     ],
                   ),
                 ),
@@ -343,6 +408,31 @@ class HijriScreen extends StatelessWidget {
           );
         },
       ),
+    );
+  }
+
+  Widget _legendDot(Color color, String label, AppColors c) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(3),
+          ),
+        ),
+        const SizedBox(width: 5),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w700,
+            color: c.muted,
+          ),
+        ),
+      ],
     );
   }
 }

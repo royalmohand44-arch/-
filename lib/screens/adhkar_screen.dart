@@ -224,8 +224,8 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
                                   children: [
                                     LuxuryStatusBadge(
                                       label: done
-                                          ? 'تم الذكر • بارك الله فيك'
-                                          : 'المتبقي: $left / ${z.count}',
+                                          ? 'تم الذكر • ${z.count} / ${z.count}'
+                                          : 'قرأت: ${z.count - left} / ${z.count}',
                                       active: done,
                                       icon: Icons.verified_rounded,
                                     ),

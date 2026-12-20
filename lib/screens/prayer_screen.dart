@@ -837,57 +837,143 @@ class _PrayerScreenState extends State<PrayerScreen>
     final now = DateTime.now();
     final rows = services.prayer.getMonthlyTimetable(now.year, now.month);
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'إمساكية الشهر (${now.month} / ${now.year}) — محفوظة دون إنترنت',
-              style: TextStyle(
-                fontSize: 14.5,
-                fontWeight: FontWeight.w800,
-                color: c.text,
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topRight,
+                end: Alignment.bottomLeft,
+                colors: c.isDark
+                    ? [const Color(0xFF0E4A3B), const Color(0xFF0A241E)]
+                    : [const Color(0xFF04735B), const Color(0xFF064C3F)],
               ),
             ),
-            const SizedBox(height: 10),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: DataTable(
-                columnSpacing: 16,
-                headingRowHeight: 38,
-                dataRowMinHeight: 34,
-                dataRowMaxHeight: 38,
-                columns: const [
-                  DataColumn(label: Text('اليوم')),
-                  DataColumn(label: Text('الفجر')),
-                  DataColumn(label: Text('الشروق')),
-                  DataColumn(label: Text('الظهر')),
-                  DataColumn(label: Text('العصر')),
-                  DataColumn(label: Text('المغرب')),
-                  DataColumn(label: Text('العشاء')),
-                ],
-                rows: rows.map((r) {
-                  final isToday = r['day'] == now.day;
-                  final tList = (r['times'] as List).cast<String>();
-                  return DataRow(
-                    color: isToday
-                        ? WidgetStatePropertyAll(c.soft)
-                        : null,
-                    cells: [
-                      DataCell(Text('${r['day']}',
+            child: Row(
+              children: [
+                const Icon(Icons.table_chart_rounded,
+                    color: Color(0xFFEFC87B), size: 20),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'إمساكية الشهر (${now.month} / ${now.year})',
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Text(
+                    'دون إنترنت',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFFEFC87B),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: DataTable(
+              columnSpacing: 15,
+              horizontalMargin: 12,
+              headingRowHeight: 40,
+              headingRowColor: WidgetStatePropertyAll(c.soft),
+              dataRowMinHeight: 36,
+              dataRowMaxHeight: 40,
+              dividerThickness: 0.6,
+              columns: [
+                'اليوم',
+                'الفجر',
+                'الشروق',
+                'الظهر',
+                'العصر',
+                'المغرب',
+                'العشاء',
+              ]
+                  .map(
+                    (h) => DataColumn(
+                      label: Text(
+                        h,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 12.5,
+                          color: c.main,
+                        ),
+                      ),
+                    ),
+                  )
+                  .toList(),
+              rows: rows.asMap().entries.map((entry) {
+                final i = entry.key;
+                final r = entry.value;
+                final isToday = r['day'] == now.day;
+                final tList = (r['times'] as List).cast<String>();
+                final rowColor = isToday
+                    ? c.gold.withValues(alpha: 0.22)
+                    : (i.isEven
+                        ? Colors.transparent
+                        : c.soft.withValues(alpha: 0.35));
+                return DataRow(
+                  color: WidgetStatePropertyAll(rowColor),
+                  cells: [
+                    DataCell(
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 2),
+                        decoration: isToday
+                            ? BoxDecoration(
+                                color: c.main,
+                                borderRadius: BorderRadius.circular(10),
+                              )
+                            : null,
+                        child: Text(
+                          '${r['day']}',
                           style: TextStyle(
-                              fontWeight: isToday
-                                  ? FontWeight.w800
-                                  : FontWeight.w600))),
-                      ...tList.map((t) => DataCell(Text(t))),
-                    ],
-                  );
-                }).toList(),
-              ),
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w800,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                            color: isToday
+                                ? (c.isDark ? c.bg : Colors.white)
+                                : c.text,
+                          ),
+                        ),
+                      ),
+                    ),
+                    ...tList.map(
+                      (t) => DataCell(
+                        Text(
+                          t,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight:
+                                isToday ? FontWeight.w800 : FontWeight.w600,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                            color: c.text,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              }).toList(),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
