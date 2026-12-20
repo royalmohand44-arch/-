@@ -188,6 +188,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
                             }
                             final nextLeft = left - 1;
                             setState(() => _progress[key] = nextLeft);
+                            services.settings.recordAdhkar();
                             // Auto-advance scroll when zikr completed (guarded & configurable)
                             if (services.settings.autoAdvanceAdhkar &&
                                 nextLeft <= 0 &&

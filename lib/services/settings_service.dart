@@ -33,6 +33,10 @@ class SettingsService extends ChangeNotifier {
   static const _kReaderToneDefault = 'taaa_reader_tone_default';
   static const _kAutoAdvanceAdhkar = 'taaa_auto_advance_adhkar';
   static const _kShowDailyAyahCard = 'taaa_show_daily_ayah';
+  static const _kTasbihSound = 'taaa_tasbih_sound';
+  static const _kDailyActivity = 'taaa_daily_activity';
+  static const _kAyahReciter = 'taaa_ayah_reciter';
+  static const _kAyahRepeat = 'taaa_ayah_repeat';
 
   late SharedPreferences _prefs;
 
@@ -63,6 +67,10 @@ class SettingsService extends ChangeNotifier {
   String readerToneDefault = 'auto'; // auto, parchment, pure, night
   bool autoAdvanceAdhkar = true;
   bool showDailyAyahCard = true;
+  bool tasbihSound = true;
+  String ayahReciter = 'Alafasy_128kbps';
+  int ayahRepeat = 1; // 1, 3, 5, or 0 for infinite loop
+  Map<String, Map<String, int>> dailyActivity = {};
 
   Future<void> init() async {
     _prefs = await SharedPreferences.getInstance();
@@ -91,6 +99,24 @@ class SettingsService extends ChangeNotifier {
     readerToneDefault = _prefs.getString(_kReaderToneDefault) ?? 'auto';
     autoAdvanceAdhkar = _prefs.getBool(_kAutoAdvanceAdhkar) ?? true;
     showDailyAyahCard = _prefs.getBool(_kShowDailyAyahCard) ?? true;
+    tasbihSound = _prefs.getBool(_kTasbihSound) ?? true;
+    ayahReciter = _prefs.getString(_kAyahReciter) ?? 'Alafasy_128kbps';
+    ayahRepeat = _prefs.getInt(_kAyahRepeat) ?? 1;
+
+    final rawActivity = _prefs.getString(_kDailyActivity);
+    if (rawActivity != null) {
+      try {
+        final decoded = jsonDecode(rawActivity) as Map<String, dynamic>;
+        dailyActivity = decoded.map(
+          (k, v) => MapEntry(
+            k,
+            (v as Map<String, dynamic>).map(
+              (mk, mv) => MapEntry(mk, (mv as num).toInt()),
+            ),
+          ),
+        );
+      } catch (_) {}
+    }
 
     final rawToggles = _prefs.getString(_kPrayerToggles);
     if (rawToggles != null) {
@@ -226,9 +252,101 @@ class SettingsService extends ChangeNotifier {
   }
 
   Future<void> setTasbih(int count) async {
+    final delta = count > tasbihCount ? (count - tasbihCount) : 0;
     tasbihCount = count;
     await _prefs.setInt(_kTasbih, count);
+    if (delta > 0) {
+      await _bumpActivity('t', delta);
+    } else {
+      notifyListeners();
+    }
+  }
+
+  Future<void> setTasbihSound(bool v) async {
+    tasbihSound = v;
+    await _prefs.setBool(_kTasbihSound, v);
     notifyListeners();
+  }
+
+  Future<void> setAyahReciter(String slug) async {
+    ayahReciter = slug;
+    await _prefs.setString(_kAyahReciter, slug);
+    notifyListeners();
+  }
+
+  Future<void> setAyahRepeat(int count) async {
+    ayahRepeat = count;
+    await _prefs.setInt(_kAyahRepeat, count);
+    notifyListeners();
+  }
+
+  Future<void> _bumpActivity(String field, int amount) async {
+    final key = _todayKey();
+    final bucket = Map<String, int>.from(dailyActivity[key] ?? {});
+    bucket[field] = (bucket[field] ?? 0) + amount;
+    dailyActivity[key] = bucket;
+    // Prune older than 60 days to keep preferences lean
+    if (dailyActivity.length > 60) {
+      final sorted = dailyActivity.keys.toList()..sort();
+      for (final oldKey in sorted.take(dailyActivity.length - 60)) {
+        dailyActivity.remove(oldKey);
+      }
+    }
+    await _prefs.setString(_kDailyActivity, jsonEncode(dailyActivity));
+    notifyListeners();
+  }
+
+  Future<void> recordPageRead() => _bumpActivity('p', 1);
+  Future<void> recordAdhkar() => _bumpActivity('a', 1);
+
+  String _keyForDate(DateTime dt) =>
+      '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
+
+  int todayActivity(String field) => dailyActivity[_todayKey()]?[field] ?? 0;
+
+  /// Consecutive days with any recorded worship (prayer, Quran, Tasbih, Adhkar).
+  int currentStreakDays() {
+    var streak = 0;
+    final now = DateTime.now();
+    for (var i = 0; i < 60; i++) {
+      final day = DateTime(now.year, now.month, now.day).subtract(Duration(days: i));
+      final key = _keyForDate(day);
+      final act = dailyActivity[key];
+      final prayers = prayerLog[key]?.length ?? 0;
+      final hasAny = prayers > 0 ||
+          (act?['p'] ?? 0) > 0 ||
+          (act?['t'] ?? 0) > 0 ||
+          (act?['a'] ?? 0) > 0;
+      if (hasAny) {
+        streak++;
+      } else if (i == 0) {
+        // Still allow counting up from yesterday before the user finishes today
+        continue;
+      } else {
+        break;
+      }
+    }
+    return streak;
+  }
+
+  /// Last 7 days ending today, each containing date, prayers, pages, tasbih, adhkar.
+  List<Map<String, dynamic>> last7DaysStats() {
+    final now = DateTime.now();
+    final list = <Map<String, dynamic>>[];
+    for (var i = 6; i >= 0; i--) {
+      final d = DateTime(now.year, now.month, now.day).subtract(Duration(days: i));
+      final key = _keyForDate(d);
+      final act = dailyActivity[key];
+      list.add({
+        'date': d,
+        'key': key,
+        'prayers': prayerLog[key]?.length ?? 0,
+        'pages': act?['p'] ?? 0,
+        'tasbih': act?['t'] ?? 0,
+        'adhkar': act?['a'] ?? 0,
+      });
+    }
+    return list;
   }
 
   Future<void> setTasbihTarget(int target) async {

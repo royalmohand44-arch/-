@@ -11,6 +11,7 @@ import 'names_screen.dart';
 import 'qibla_screen.dart';
 import 'saved_screen.dart';
 import 'settings_screen.dart';
+import 'stats_screen.dart';
 import 'tasbih_screen.dart';
 
 class MoreScreen extends StatelessWidget {
@@ -66,6 +67,14 @@ class MoreScreen extends StatelessWidget {
         'أسماء الله الحسنى',
         'الأسماء التسعة والتسعون مع معانيها',
         const NamesScreen(),
+        null,
+        Alignment.center,
+      ),
+      (
+        Icons.insights_rounded,
+        'سجل الطاعة الأسبوعي',
+        'سلسلة الأيام المتصلة وإحصاءاتك اليومية محلياً',
+        const StatsScreen(),
         null,
         Alignment.center,
       ),

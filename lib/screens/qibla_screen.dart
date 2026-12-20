@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../app_state.dart';
 import '../services/qibla_service.dart';
 import '../theme/app_theme.dart';
@@ -16,20 +17,49 @@ class QiblaScreen extends StatefulWidget {
 class _QiblaScreenState extends State<QiblaScreen> {
   StreamSubscription<double>? _sub;
   double _heading = 0.0;
+  // Unwrapped continuous heading angle (degrees) to avoid 359° -> 0° needle flips
+  double _unwrappedHeading = 0.0;
   bool _sensorActive = false;
   bool _sensorFailed = false;
   bool _started = false;
+  bool _lockedAligned = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
-    _sub = AppServices.of(context).qibla.headingStream().listen(
+    final services = AppServices.of(context);
+    final bearing = QiblaService.calculateBearing(
+      services.settings.lat,
+      services.settings.lng,
+    );
+    _sub = services.qibla.headingStream().listen(
       (deg) {
         if (!mounted) return;
+        // Shortest signed angular delta (-180..+180)
+        final delta = ((deg - _heading + 540) % 360) - 180;
+        final nextUnwrapped = _sensorActive ? _unwrappedHeading + delta : deg;
+
+        final diff = ((bearing - deg + 540) % 360) - 180;
+        final absDiff = diff.abs();
+
+        // Haptic lock at ±2.5° with hysteresis release at ±5.5°
+        if (!_lockedAligned && absDiff <= 2.5) {
+          _lockedAligned = true;
+          if (services.settings.hapticEnabled) {
+            HapticFeedback.heavyImpact();
+            Future.delayed(const Duration(milliseconds: 90), () {
+              if (mounted && _lockedAligned) HapticFeedback.lightImpact();
+            });
+          }
+        } else if (_lockedAligned && absDiff > 5.5) {
+          _lockedAligned = false;
+        }
+
         setState(() {
           _heading = deg;
+          _unwrappedHeading = nextUnwrapped;
           _sensorActive = true;
         });
       },
@@ -54,10 +84,24 @@ class _QiblaScreenState extends State<QiblaScreen> {
     final lng = services.settings.lng;
     final bearing = QiblaService.calculateBearing(lat, lng);
     final distanceKm = QiblaService.calculateDistanceKm(lat, lng);
-    final diff = (bearing - _heading + 540) % 360 - 180;
-    final aligned = _sensorActive && diff.abs() < 6;
-    final qiblaAngle = ((bearing - _heading) * math.pi) / 180.0;
-    final dialAngle = (-_heading * math.pi) / 180.0;
+    final diff = ((bearing - _heading + 540) % 360) - 180;
+    final aligned = _sensorActive && _lockedAligned;
+    final nearAligned = _sensorActive && diff.abs() < 12;
+
+    final targetDialDeg = -_unwrappedHeading;
+    final targetQiblaDeg = bearing - _unwrappedHeading;
+
+    String statusLabel;
+    if (_sensorFailed) {
+      statusLabel = 'المستشعر غير متاح — استخدم زاوية القبلة أدناه';
+    } else if (aligned) {
+      statusLabel = 'تطابق تام مع اتجاه الكعبة المشرفة';
+    } else if (_sensorActive) {
+      final dir = diff > 0 ? 'يميناً' : 'يساراً';
+      statusLabel = 'انحرف ${diff.abs().round()}° $dir نحو السهم الذهبي';
+    } else {
+      statusLabel = 'جارٍ معايرة البوصلة…';
+    }
 
     return Scaffold(
       appBar: AppBar(title: const Text('اتجاه القبلة')),
@@ -70,28 +114,48 @@ class _QiblaScreenState extends State<QiblaScreen> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 LuxuryStatusBadge(
-                  label: _sensorFailed
-                      ? 'المستشعر غير متاح — استخدم زاوية القبلة أدناه'
-                      : aligned
-                          ? 'أنت الآن باتجاه القبلة'
-                          : _sensorActive
-                              ? 'حرّك الهاتف أفقياً حتى يتجه السهم للأعلى'
-                              : 'جارٍ معايرة البوصلة…',
+                  label: statusLabel,
                   active: aligned,
                   icon: _sensorFailed
                       ? Icons.info_outline_rounded
-                      : Icons.verified_rounded,
+                      : (aligned
+                          ? Icons.lock_rounded
+                          : Icons.explore_rounded),
                 ),
-                const SizedBox(height: 26),
+                const SizedBox(height: 28),
 
-                // Isolated RepaintBoundary compass so sensor ticks never jank parent UI
+                // Isolated RepaintBoundary compass with smooth spring-damped motion
                 RepaintBoundary(
                   child: SizedBox(
-                    width: 280,
-                    height: 280,
+                    width: 294,
+                    height: 294,
                     child: Stack(
                       alignment: Alignment.center,
                       children: [
+                        // Outer pulsing halo when locked onto Kaaba
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 300),
+                          curve: Curves.easeOutCubic,
+                          width: aligned ? 290 : 272,
+                          height: aligned ? 290 : 272,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: aligned
+                                ? c.gold.withValues(alpha: 0.10)
+                                : Colors.transparent,
+                            boxShadow: aligned
+                                ? [
+                                    BoxShadow(
+                                      color: c.gold.withValues(alpha: 0.35),
+                                      blurRadius: 34,
+                                      spreadRadius: 2,
+                                    ),
+                                  ]
+                                : [],
+                          ),
+                        ),
+
+                        // Main dial disc
                         AnimatedContainer(
                           duration: const Duration(milliseconds: 240),
                           width: 270,
@@ -100,79 +164,146 @@ class _QiblaScreenState extends State<QiblaScreen> {
                             shape: BoxShape.circle,
                             color: c.card,
                             border: Border.all(
-                              color: aligned ? c.main : c.line,
-                              width: aligned ? 4 : 2,
+                              color: aligned
+                                  ? c.gold
+                                  : (nearAligned ? c.main : c.line),
+                              width: aligned ? 3.8 : (nearAligned ? 2.6 : 1.8),
                             ),
                             boxShadow: [
                               BoxShadow(
                                 color: aligned
-                                    ? c.main.withValues(alpha: 0.25)
-                                    : Colors.black
-                                        .withValues(alpha: c.isDark ? 0.4 : 0.06),
+                                    ? c.gold.withValues(alpha: 0.25)
+                                    : Colors.black.withValues(
+                                        alpha: c.isDark ? 0.42 : 0.06),
                                 blurRadius: 24,
                               ),
                             ],
                           ),
                         ),
-                        Transform.rotate(
-                          angle: dialAngle,
-                          child: SizedBox(
-                            width: 236,
-                            height: 236,
-                            child: Stack(
-                              children: [
-                                Align(
-                                  alignment: Alignment.topCenter,
-                                  child: Text('ش',
-                                      style: TextStyle(
-                                          fontWeight: FontWeight.w800,
-                                          color: c.main)),
+
+                        // Degree tick marks ring + cardinal letters (smoothly damped)
+                        TweenAnimationBuilder<double>(
+                          tween: Tween<double>(end: targetDialDeg),
+                          duration: const Duration(milliseconds: 200),
+                          curve: Curves.easeOutCubic,
+                          builder: (context, animDeg, _) {
+                            return Transform.rotate(
+                              angle: animDeg * math.pi / 180.0,
+                              child: SizedBox(
+                                width: 256,
+                                height: 256,
+                                child: CustomPaint(
+                                  painter: _CompassTicksPainter(
+                                    primary: c.main,
+                                    muted: c.muted.withValues(alpha: 0.45),
+                                    gold: c.gold,
+                                    aligned: aligned,
+                                  ),
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(20),
+                                    child: Stack(
+                                      children: [
+                                        Align(
+                                          alignment: Alignment.topCenter,
+                                          child: Text('ش',
+                                              style: TextStyle(
+                                                  fontWeight: FontWeight.w800,
+                                                  fontSize: 15,
+                                                  color: c.main)),
+                                        ),
+                                        Align(
+                                          alignment: Alignment.bottomCenter,
+                                          child: Text('ج',
+                                              style: TextStyle(
+                                                  color: c.muted,
+                                                  fontWeight: FontWeight.w700)),
+                                        ),
+                                        Align(
+                                          alignment: Alignment.centerRight,
+                                          child: Text('شر',
+                                              style: TextStyle(
+                                                  color: c.muted,
+                                                  fontWeight: FontWeight.w700)),
+                                        ),
+                                        Align(
+                                          alignment: Alignment.centerLeft,
+                                          child: Text('غ',
+                                              style: TextStyle(
+                                                  color: c.muted,
+                                                  fontWeight: FontWeight.w700)),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
                                 ),
-                                Align(
-                                  alignment: Alignment.bottomCenter,
-                                  child: Text('ج',
-                                      style: TextStyle(color: c.muted)),
-                                ),
-                                Align(
-                                  alignment: Alignment.centerRight,
-                                  child: Text('شر',
-                                      style: TextStyle(color: c.muted)),
-                                ),
-                                Align(
-                                  alignment: Alignment.centerLeft,
-                                  child: Text('غ',
-                                      style: TextStyle(color: c.muted)),
-                                ),
-                              ],
+                              ),
+                            );
+                          },
+                        ),
+
+                        // Top fixed alignment notch
+                        Positioned(
+                          top: 8,
+                          child: Container(
+                            width: 10,
+                            height: 10,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: aligned ? c.gold : c.main,
                             ),
                           ),
                         ),
-                        Transform.rotate(
-                          angle: qiblaAngle,
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.navigation_rounded,
-                                  size: 72, color: c.gold),
-                              const SizedBox(height: 6),
-                              Container(
-                                width: 24,
-                                height: 24,
-                                decoration: BoxDecoration(
-                                  color: c.main,
-                                  borderRadius: BorderRadius.circular(5),
-                                ),
+
+                        // Smoothly damped Qibla pointer needle
+                        TweenAnimationBuilder<double>(
+                          tween: Tween<double>(end: targetQiblaDeg),
+                          duration: const Duration(milliseconds: 220),
+                          curve: Curves.easeOutCubic,
+                          builder: (context, animQiblaDeg, _) {
+                            return Transform.rotate(
+                              angle: animQiblaDeg * math.pi / 180.0,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.navigation_rounded,
+                                    size: aligned ? 78 : 72,
+                                    color: aligned ? c.gold : c.main,
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Container(
+                                    width: 26,
+                                    height: 26,
+                                    decoration: BoxDecoration(
+                                      color: aligned ? c.gold : const Color(0xFF1A1F1D),
+                                      borderRadius: BorderRadius.circular(5),
+                                      border: Border.all(
+                                        color: aligned
+                                            ? Colors.white
+                                            : c.gold,
+                                        width: 1.6,
+                                      ),
+                                    ),
+                                    child: Icon(
+                                      Icons.mosque_rounded,
+                                      size: 14,
+                                      color: aligned
+                                          ? const Color(0xFF1A1F1D)
+                                          : c.gold,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 54),
+                                ],
                               ),
-                              const SizedBox(height: 54),
-                            ],
-                          ),
+                            );
+                          },
                         ),
                       ],
                     ),
                   ),
                 ),
 
-                const SizedBox(height: 24),
+                const SizedBox(height: 26),
                 Card(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
@@ -191,7 +322,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'ضع الهاتف أفقياً وبعيداً عن المعادن أو المغناطيس للحصول على أدق قراءة (يمكنك أيضاً تحريكه على شكل رقم 8 للمعايرة).',
+                  'ضع الهاتف أفقياً وبعيداً عن المعادن. سيهتز الهاتف بلطف فور تطابق اتجاهك مع الكعبة المشرفة (±2.5°).',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 12, color: c.muted, height: 1.6),
                 ),
@@ -214,9 +345,56 @@ class _QiblaScreenState extends State<QiblaScreen> {
             fontWeight: FontWeight.w800,
             color: c.text,
             fontSize: 14,
+            fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
       ],
     );
   }
+}
+
+class _CompassTicksPainter extends CustomPainter {
+  final Color primary;
+  final Color muted;
+  final Color gold;
+  final bool aligned;
+
+  _CompassTicksPainter({
+    required this.primary,
+    required this.muted,
+    required this.gold,
+    required this.aligned,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final outer = size.width / 2 - 4;
+    for (var i = 0; i < 72; i++) {
+      final isMajor = i % 9 == 0;
+      final isMid = i % 3 == 0;
+      final len = isMajor ? 10.0 : (isMid ? 6.5 : 3.5);
+      final ang = i * math.pi / 36 - math.pi / 2;
+      final p1 = Offset(
+        center.dx + math.cos(ang) * outer,
+        center.dy + math.sin(ang) * outer,
+      );
+      final p2 = Offset(
+        center.dx + math.cos(ang) * (outer - len),
+        center.dy + math.sin(ang) * (outer - len),
+      );
+      canvas.drawLine(
+        p1,
+        p2,
+        Paint()
+          ..strokeWidth = isMajor ? 2.2 : 1.1
+          ..strokeCap = StrokeCap.round
+          ..color = isMajor ? (aligned ? gold : primary) : muted,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _CompassTicksPainter old) =>
+      old.aligned != aligned || old.primary != primary;
 }
