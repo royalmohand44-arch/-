@@ -4,9 +4,22 @@ import { useSyncExternalStore } from "react";
 
 const env = (import.meta as any).env ?? {};
 
+const DEFAULT_SUPABASE_URL = "https://iszalbrvdiykfyyugrgm.supabase.co";
+const DEFAULT_SUPABASE_ANON_KEY =
+  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlzemFsYnJ2ZGl5a2Z5eXVncmdtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2NTM3NzEsImV4cCI6MjExMjIyOTc3MX0.sN04YltlcoJ5QJUHJNQyOZPp5OZjzGlX95th3QTx3D0";
+
+const supabaseUrl = env.VITE_SUPABASE_URL || DEFAULT_SUPABASE_URL;
+const supabaseKey = env.VITE_SUPABASE_ANON_KEY || DEFAULT_SUPABASE_ANON_KEY;
+
 export const supabase: SupabaseClient | null =
-  env.VITE_SUPABASE_URL && env.VITE_SUPABASE_ANON_KEY
-    ? createClient(env.VITE_SUPABASE_URL, env.VITE_SUPABASE_ANON_KEY)
+  supabaseUrl && supabaseKey
+    ? createClient(supabaseUrl, supabaseKey, {
+        auth: {
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: true,
+        },
+      })
     : null;
 
 export const SYNC_TABLES = [
