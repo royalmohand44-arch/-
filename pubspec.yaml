@@ -12,6 +12,7 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   intl: any
+  rive: ^0.13.20
 
   # Offline prayer times & GPS
   adhan: ^2.0.0+1
