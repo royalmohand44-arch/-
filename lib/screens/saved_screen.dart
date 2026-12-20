@@ -68,7 +68,14 @@ class _SavedScreenState extends State<SavedScreen> {
                           text: '',
                           page: page,
                         );
-                        setState(() {});
+                        if (mounted) {
+                          setState(() {});
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('تمت إزالة الآية من المحفوظات'),
+                            ),
+                          );
+                        }
                       },
                     ),
                     onTap: () => Navigator.of(context).push(

@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
-import '../services/update_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/floating_pill_nav.dart';
 import '../widgets/mini_audio_bar.dart';
-import '../widgets/update_dialog.dart';
 import 'adhkar_screen.dart';
 import 'home_screen.dart';
 import 'more_screen.dart';
@@ -47,20 +45,6 @@ class _MainShellState extends State<MainShell> {
       label: 'المزيد',
     ),
   ];
-
-  @override
-  void initState() {
-    super.initState();
-    Future.delayed(const Duration(seconds: 2), () async {
-      final update = await UpdateService.checkLatest();
-      if (mounted && update != null) {
-        showDialog(
-          context: context,
-          builder: (_) => UpdateDialog(info: update),
-        );
-      }
-    });
-  }
 
   void _setTab(int i) {
     if (i == _index) return;

@@ -400,10 +400,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 14),
+              if (settings.showDailyAyahCard) ...[
+                const SizedBox(height: 14),
 
-              // Daily ayah card (desert sunrise backdrop with theme-aware scrim)
-              TaaaPhotoBackdrop(
+                // Daily ayah card (desert sunrise backdrop with theme-aware scrim)
+                TaaaPhotoBackdrop(
                 assetPath: TaaaPhotos.dailyReminder,
                 fallbackIcon: Icons.auto_awesome_rounded,
                 alignment: Alignment.center,
@@ -456,6 +457,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                 ),
               ),
+              ],
             ],
           );
       },

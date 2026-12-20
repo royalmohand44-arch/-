@@ -87,8 +87,8 @@ class MoreScreen extends StatelessWidget {
       ),
       (
         Icons.settings_rounded,
-        'الإعدادات والتحديثات',
-        'المظهر، الحساب، المدينة، والإشعارات',
+        'الإعدادات وحول التطبيق',
+        'المظهر، القراءة، الصلاة، وتفضيلاتك',
         const SettingsScreen(),
         null,
         Alignment.center,

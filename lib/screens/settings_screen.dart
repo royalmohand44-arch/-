@@ -1,36 +1,44 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
+import '../app_info.dart';
 import '../app_state.dart';
 import '../data/cities.dart';
-import '../services/update_service.dart';
+import '../services/settings_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/luxury_toggles.dart';
-import '../widgets/update_dialog.dart';
 
-class SettingsScreen extends StatefulWidget {
+class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
-  @override
-  State<SettingsScreen> createState() => _SettingsScreenState();
-}
-
-class _SettingsScreenState extends State<SettingsScreen> {
-  bool _checking = false;
-
-  Future<void> _checkUpdate() async {
-    setState(() => _checking = true);
-    final info = await UpdateService.checkLatest();
-    if (!mounted) return;
-    setState(() => _checking = false);
-    if (info != null) {
-      showDialog(
-        context: context,
-        builder: (_) => UpdateDialog(info: info),
-      );
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('أنت تستخدم أحدث إصدار من التطبيق')),
-      );
+  Future<void> _confirmResetPrefs(
+      BuildContext context, SettingsService settings) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('إعادة ضبط التفضيلات؟'),
+        content: const Text(
+          'سيتم إعادة ضبط المظهر وحجم الخط وخيارات القراءة والسبحة فقط.\nلن تُحذف الآيات المحفوظة أو سجل الصلاة أو تقدم الختمة.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('إعادة الضبط'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await settings.resetDisplayPreferences();
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تمت إعادة ضبط التفضيلات بنجاح')),
+        );
+      }
     }
   }
 
@@ -48,197 +56,485 @@ class _SettingsScreenState extends State<SettingsScreen> {
           return ListView(
             padding: EdgeInsets.fromLTRB(
               16,
+              14,
               16,
-              16,
-              28 + MediaQuery.viewPaddingOf(context).bottom,
+              32 + MediaQuery.viewPaddingOf(context).bottom,
             ),
             children: [
-              // Theme & Dark Mode
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+              // 1. Appearance & Experience
+              _sectionCard(
+                c: c,
+                icon: Icons.palette_rounded,
+                title: 'المظهر والتجربة',
+                children: [
+                  LuxuryToggleTile(
+                    title: 'الوضع الليلي',
+                    subtitle: 'ألوان هادئة مريحة للعين ليلاً',
+                    icon: settings.dark
+                        ? Icons.dark_mode_rounded
+                        : Icons.light_mode_rounded,
+                    value: settings.dark,
+                    onChanged: settings.setDark,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'لون الهوية البصرية',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: c.muted,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
                     children: [
-                      Text('المظهر والألوان',
-                          style: TextStyle(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 16,
-                              color: c.text)),
-                      LuxuryToggleTile(
-                        title: 'الوضع الليلي',
-                        subtitle: 'ألوان هادئة مريحة للعين ليلاً',
-                        icon: settings.dark
-                            ? Icons.dark_mode_rounded
-                            : Icons.light_mode_rounded,
-                        value: settings.dark,
-                        onChanged: settings.setDark,
-                      ),
-                      const SizedBox(height: 6),
-                      Wrap(
-                        spacing: 8,
-                        children: [
-                          _paletteChip(settings, AppPalette.emerald, 'الزمردي',
-                              const Color(0xFF04735B)),
-                          _paletteChip(settings, AppPalette.royal, 'الملكي',
-                              const Color(0xFF1D4E89)),
-                          _paletteChip(settings, AppPalette.amber, 'الكهرماني',
-                              const Color(0xFF9A5B13)),
-                          _paletteChip(settings, AppPalette.plum, 'الأرجواني',
-                              const Color(0xFF6A3D7A)),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        'حجم خط المصحف: ${(settings.mushafFontScale * 100).round()}%',
-                        style: TextStyle(fontSize: 13, color: c.muted),
-                      ),
-                      Slider(
-                        value: settings.mushafFontScale,
-                        min: 0.75,
-                        max: 1.5,
-                        divisions: 15,
-                        onChanged: settings.setMushafFontScale,
-                      ),
+                      _paletteChip(settings, AppPalette.emerald, 'الزمردي',
+                          const Color(0xFF04735B)),
+                      _paletteChip(settings, AppPalette.royal, 'الملكي',
+                          const Color(0xFF1D4E89)),
+                      _paletteChip(settings, AppPalette.amber, 'الكهرماني',
+                          const Color(0xFF9A5B13)),
+                      _paletteChip(settings, AppPalette.plum, 'الأرجواني',
+                          const Color(0xFF6A3D7A)),
                     ],
                   ),
-                ),
+                  const SizedBox(height: 8),
+                  LuxuryToggleTile(
+                    title: 'الاهتزاز التفاعلي',
+                    subtitle: 'اهتزاز خفيف عند التسبيح والأذكار',
+                    icon: Icons.vibration_rounded,
+                    value: settings.hapticEnabled,
+                    onChanged: (v) {
+                      settings.setHapticEnabled(v);
+                      if (v) HapticFeedback.lightImpact();
+                    },
+                  ),
+                  LuxuryToggleTile(
+                    title: 'بطاقة آية اليوم',
+                    subtitle: 'إظهار آية ملهمة في الصفحة الرئيسية',
+                    icon: Icons.auto_awesome_rounded,
+                    value: settings.showDailyAyahCard,
+                    onChanged: settings.setShowDailyAyahCard,
+                  ),
+                ],
               ),
               const SizedBox(height: 12),
 
-              // Prayer & Notifications settings
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+              // 2. Quran & Reading Preferences
+              _sectionCard(
+                c: c,
+                icon: Icons.menu_book_rounded,
+                title: 'المصحف والقراءة',
+                children: [
+                  Row(
                     children: [
-                      Text('الصلاة والتنبيهات',
+                      Expanded(
+                        child: Text(
+                          'حجم خط المصحف',
                           style: TextStyle(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 16,
-                              color: c.text)),
-                      LuxuryToggleTile(
-                        title: 'تفعيل الأذان والإشعارات',
-                        subtitle: 'تنبيهات دقيقة في الخلفية لكل صلاة',
-                        icon: Icons.notifications_active_rounded,
-                        value: settings.notifEnabled,
-                        onChanged: (v) async {
-                          if (v) {
-                            await services.notifications.requestPermissions();
-                          }
-                          await settings.setNotifEnabled(v);
-                          await services.notifications.scheduleDailyPrayers(
-                            settings: settings,
-                            prayerService: services.prayer,
-                          );
-                        },
-                      ),
-                      const SizedBox(height: 4),
-                      LuxuryToggleTile(
-                        title: 'تشغيل صوت الأذان',
-                        subtitle: 'إشعارات بصوت المؤذن المختار',
-                        icon: Icons.volume_up_rounded,
-                        value: settings.notifSound,
-                        onChanged: (v) async {
-                          await settings.setNotifSound(v);
-                          await services.notifications.scheduleDailyPrayers(
-                            settings: settings,
-                            prayerService: services.prayer,
-                          );
-                        },
-                      ),
-                      const SizedBox(height: 10),
-                      DropdownButtonFormField<String>(
-                        initialValue: settings.calcMethod,
-                        decoration:
-                            const InputDecoration(labelText: 'طريقة الحساب'),
-                        items: kCalcMethods
-                            .map((m) => DropdownMenuItem(
-                                  value: m.key,
-                                  child: Text(m.label),
-                                ))
-                            .toList(),
-                        onChanged: (k) async {
-                          if (k == null) return;
-                          await settings.setCalcMethod(k);
-                          await services.notifications.scheduleDailyPrayers(
-                            settings: settings,
-                            prayerService: services.prayer,
-                          );
-                        },
-                      ),
-                      const SizedBox(height: 10),
-                      DropdownButtonFormField<int>(
-                        initialValue: settings.preMinutes,
-                        decoration: const InputDecoration(
-                            labelText: 'تذكير قبل الأذان'),
-                        items: const [
-                          DropdownMenuItem(value: 0, child: Text('بدون تذكير')),
-                          DropdownMenuItem(
-                              value: 5, child: Text('قبل 5 دقائق')),
-                          DropdownMenuItem(
-                              value: 10, child: Text('قبل 10 دقائق')),
-                          DropdownMenuItem(
-                              value: 15, child: Text('قبل 15 دقيقة')),
-                        ],
-                        onChanged: (v) async {
-                          if (v == null) return;
-                          await settings.setPreMinutes(v);
-                          await services.notifications.scheduleDailyPrayers(
-                            settings: settings,
-                            prayerService: services.prayer,
-                          );
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-
-              // In-app updates
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('تحديثات التطبيق',
-                          style: TextStyle(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 16,
-                              color: c.text)),
-                      const SizedBox(height: 6),
-                      Text(
-                        'الإصدار الحالي: ${UpdateService.currentVersion}',
-                        style: TextStyle(color: c.muted, fontSize: 13),
-                      ),
-                      const SizedBox(height: 12),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          ElevatedButton.icon(
-                            onPressed: _checking ? null : _checkUpdate,
-                            icon: const Icon(Icons.system_update_rounded,
-                                size: 18),
-                            label: Text(_checking
-                                ? 'جارٍ التحقق…'
-                                : 'التحقق من وجود تحديث'),
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                            color: c.text,
                           ),
-                          OutlinedButton.icon(
-                            onPressed: () => launchUrl(
-                              Uri.parse(UpdateService.directApkUrl),
-                              mode: LaunchMode.externalApplication,
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: c.soft,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          '${(settings.mushafFontScale * 100).round()}%',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w800,
+                            color: c.main,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  Slider(
+                    value: settings.mushafFontScale.clamp(0.75, 1.5),
+                    min: 0.75,
+                    max: 1.5,
+                    divisions: 15,
+                    onChanged: settings.setMushafFontScale,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'لون ورق المصحف الافتراضي',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: c.muted,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      _toneChip(settings, 'auto', 'تلقائي', c),
+                      _toneChip(settings, 'parchment', 'كريمي', c),
+                      _toneChip(settings, 'pure', 'أبيض', c),
+                      _toneChip(settings, 'night', 'ليلي', c),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  LuxuryToggleTile(
+                    title: 'إبقاء الشاشة مضاءة',
+                    subtitle: 'منع إطفاء الشاشة أثناء قراءة القرآن',
+                    icon: Icons.wb_sunny_outlined,
+                    value: settings.keepScreenOn,
+                    onChanged: settings.setKeepScreenOn,
+                  ),
+                  const SizedBox(height: 8),
+                  DropdownButtonFormField<int>(
+                    initialValue: const [10, 15, 30, 60]
+                            .contains(settings.khatmaDays)
+                        ? settings.khatmaDays
+                        : 30,
+                    decoration:
+                        const InputDecoration(labelText: 'مدة خطة الختمة'),
+                    items: const [
+                      DropdownMenuItem(value: 10, child: Text('10 أيام')),
+                      DropdownMenuItem(value: 15, child: Text('15 يوماً')),
+                      DropdownMenuItem(value: 30, child: Text('30 يوماً (شهر)')),
+                      DropdownMenuItem(value: 60, child: Text('60 يوماً (شهران)')),
+                    ],
+                    onChanged: (v) {
+                      if (v != null) settings.setKhatmaDays(v);
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+
+              // 3. Adhkar & Tasbih Preferences
+              _sectionCard(
+                c: c,
+                icon: Icons.spa_rounded,
+                title: 'الأذكار والسبحة',
+                children: [
+                  LuxuryToggleTile(
+                    title: 'التمرير التلقائي للأذكار',
+                    subtitle: 'الانتقال للذكر التالي فور إتمام العدد',
+                    icon: Icons.swipe_vertical_rounded,
+                    value: settings.autoAdvanceAdhkar,
+                    onChanged: settings.setAutoAdvanceAdhkar,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'هدف الدورة الافتراضي في السبحة',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: c.muted,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    children: [33, 99, 100].map((target) {
+                      final active = settings.tasbihTarget == target;
+                      return ChoiceChip(
+                        selected: active,
+                        showCheckmark: false,
+                        selectedColor: c.main,
+                        label: Text(
+                          '$target تسبيحة',
+                          style: TextStyle(
+                            color: active ? Colors.white : c.text,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        onSelected: (_) => settings.setTasbihTarget(target),
+                      );
+                    }).toList(),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+
+              // 4. Prayer, Azan & Fasting Reminders
+              _sectionCard(
+                c: c,
+                icon: Icons.notifications_active_rounded,
+                title: 'الصلاة والتنبيهات',
+                children: [
+                  LuxuryToggleTile(
+                    title: 'تفعيل الأذان والإشعارات',
+                    subtitle: 'تنبيهات دقيقة في الخلفية لكل صلاة',
+                    icon: Icons.notifications_active_rounded,
+                    value: settings.notifEnabled,
+                    onChanged: (v) async {
+                      if (v) {
+                        await services.notifications.requestPermissions();
+                      }
+                      await settings.setNotifEnabled(v);
+                      await services.notifications.scheduleDailyPrayers(
+                        settings: settings,
+                        prayerService: services.prayer,
+                      );
+                    },
+                  ),
+                  LuxuryToggleTile(
+                    title: 'تشغيل صوت الأذان',
+                    subtitle: 'إشعارات بصوت المؤذن المختار',
+                    icon: Icons.volume_up_rounded,
+                    value: settings.notifSound,
+                    onChanged: (v) async {
+                      await settings.setNotifSound(v);
+                      await services.notifications.scheduleDailyPrayers(
+                        settings: settings,
+                        prayerService: services.prayer,
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 10),
+                  DropdownButtonFormField<String>(
+                    initialValue: kCalcMethods.any((m) => m.key == settings.calcMethod)
+                        ? settings.calcMethod
+                        : 'egyptian',
+                    decoration:
+                        const InputDecoration(labelText: 'طريقة الحساب'),
+                    items: kCalcMethods
+                        .map((m) => DropdownMenuItem(
+                              value: m.key,
+                              child: Text(m.label),
+                            ))
+                        .toList(),
+                    onChanged: (k) async {
+                      if (k == null) return;
+                      await settings.setCalcMethod(k);
+                      await services.notifications.scheduleDailyPrayers(
+                        settings: settings,
+                        prayerService: services.prayer,
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 10),
+                  DropdownButtonFormField<String>(
+                    initialValue: settings.madhab == 'hanafi' ? 'hanafi' : 'shafi',
+                    decoration: const InputDecoration(
+                        labelText: 'المذهب الفقهي (وقت العصر)'),
+                    items: const [
+                      DropdownMenuItem(
+                        value: 'shafi',
+                        child: Text('الشافعي / المالكي / الحنبلي'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'hanafi',
+                        child: Text('الحنفي'),
+                      ),
+                    ],
+                    onChanged: (v) async {
+                      if (v == null) return;
+                      await settings.setMadhab(v);
+                      await services.notifications.scheduleDailyPrayers(
+                        settings: settings,
+                        prayerService: services.prayer,
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 10),
+                  DropdownButtonFormField<int>(
+                    initialValue: const [0, 5, 10, 15].contains(settings.preMinutes)
+                        ? settings.preMinutes
+                        : 0,
+                    decoration:
+                        const InputDecoration(labelText: 'تذكير قبل الأذان'),
+                    items: const [
+                      DropdownMenuItem(value: 0, child: Text('بدون تذكير')),
+                      DropdownMenuItem(value: 5, child: Text('قبل 5 دقائق')),
+                      DropdownMenuItem(value: 10, child: Text('قبل 10 دقائق')),
+                      DropdownMenuItem(value: 15, child: Text('قبل 15 دقيقة')),
+                    ],
+                    onChanged: (v) async {
+                      if (v == null) return;
+                      await settings.setPreMinutes(v);
+                      await services.notifications.scheduleDailyPrayers(
+                        settings: settings,
+                        prayerService: services.prayer,
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 6),
+                  LuxuryToggleTile(
+                    title: 'تذكير صيام الأيام البيض',
+                    subtitle: 'أيام 13 و14 و15 من كل شهر هجري',
+                    icon: Icons.nightlight_round,
+                    value: settings.whiteDaysReminder,
+                    onChanged: (v) async {
+                      await settings.setWhiteDaysReminder(v);
+                      await services.notifications.scheduleDailyPrayers(
+                        settings: settings,
+                        prayerService: services.prayer,
+                      );
+                    },
+                  ),
+                  LuxuryToggleTile(
+                    title: 'تذكير صيام الاثنين والخميس',
+                    subtitle: 'تذكير أسبوعي قبل يوم الصيام',
+                    icon: Icons.event_repeat_rounded,
+                    value: settings.monThuReminder,
+                    onChanged: (v) async {
+                      await settings.setMonThuReminder(v);
+                      await services.notifications.scheduleDailyPrayers(
+                        settings: settings,
+                        prayerService: services.prayer,
+                      );
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+
+              // 5. Safe Preferences Reset
+              _sectionCard(
+                c: c,
+                icon: Icons.tune_rounded,
+                title: 'إدارة التفضيلات',
+                children: [
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(46),
+                      side: BorderSide(color: c.line),
+                    ),
+                    onPressed: () => _confirmResetPrefs(context, settings),
+                    icon: const Icon(Icons.restore_rounded, size: 19),
+                    label: const Text('إعادة ضبط المظهر وخيارات القراءة'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+
+              // 6. About & Developer Card (MR1 | مهند)
+              Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(22),
+                  gradient: LinearGradient(
+                    begin: Alignment.topRight,
+                    end: Alignment.bottomLeft,
+                    colors: c.isDark
+                        ? [const Color(0xFF0E3C31), const Color(0xFF0A1D19)]
+                        : [const Color(0xFF04735B), const Color(0xFF064C3F)],
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: c.main.withValues(alpha: 0.18),
+                      blurRadius: 16,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(14),
+                          child: Image.asset(
+                            'assets/images/app_icon.png',
+                            width: 52,
+                            height: 52,
+                            errorBuilder: (_, __, ___) => Container(
+                              width: 52,
+                              height: 52,
+                              color: Colors.white.withValues(alpha: 0.14),
+                              child: const Icon(Icons.mosque_rounded,
+                                  color: Color(0xFFEFC87B)),
                             ),
-                            icon: const Icon(Icons.download_rounded, size: 18),
-                            label: const Text('تحميل APK مباشر'),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        const Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${AppInfo.appName} | ${AppInfo.appNameEn}',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              SizedBox(height: 2),
+                              Text(
+                                '${AppInfo.tagline} • الإصدار ${AppInfo.version}',
+                                style: TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: const Row(
+                        children: [
+                          Icon(Icons.code_rounded,
+                              color: Color(0xFFEFC87B), size: 18),
+                          SizedBox(width: 8),
+                          Text(
+                            'تطوير وتصميم:',
+                            style: TextStyle(
+                              color: Colors.white70,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          SizedBox(width: 6),
+                          Text(
+                            AppInfo.developer,
+                            style: TextStyle(
+                              color: Color(0xFFEFC87B),
+                              fontSize: 14,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
                         ],
                       ),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: const Color(0xFF04735B),
+                        ),
+                        onPressed: () {
+                          Share.share(
+                            'تطبيق طاعة | TAA\'A — رفيق المسلم اليومي للقرآن الكريم ومواقيت الصلاة والأذان والقبلة والأذكار.\nتطوير: ${AppInfo.developer}',
+                          );
+                        },
+                        icon: const Icon(Icons.share_rounded, size: 18),
+                        label: const Text(
+                          'مشاركة تطبيق طاعة',
+                          style: TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -248,8 +544,42 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  Widget _sectionCard({
+    required AppColors c,
+    required IconData icon,
+    required String title,
+    required List<Widget> children,
+  }) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(icon, color: c.main, size: 19),
+                const SizedBox(width: 8),
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15.5,
+                    color: c.text,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            ...children,
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _paletteChip(
-      dynamic settings, AppPalette palette, String label, Color dot) {
+      SettingsService settings, AppPalette palette, String label, Color dot) {
     final active = settings.palette == palette;
     return ChoiceChip(
       selected: active,
@@ -257,6 +587,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
       avatar: CircleAvatar(backgroundColor: dot, radius: 8),
       label: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
       onSelected: (_) => settings.setPalette(palette),
+    );
+  }
+
+  Widget _toneChip(
+      SettingsService settings, String value, String label, AppColors c) {
+    final active = settings.readerToneDefault == value;
+    return ChoiceChip(
+      selected: active,
+      showCheckmark: false,
+      selectedColor: c.main,
+      label: Text(
+        label,
+        style: TextStyle(
+          color: active ? Colors.white : c.text,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      onSelected: (_) => settings.setReaderToneDefault(value),
     );
   }
 }

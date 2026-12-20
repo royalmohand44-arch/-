@@ -7,12 +7,10 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.WindowManager
-import androidx.core.content.FileProvider
 import androidx.core.view.WindowCompat
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
-import java.io.File
 
 class MainActivity : FlutterActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -56,36 +54,6 @@ class MainActivity : FlutterActivity() {
                 }
             }
 
-        // In-app downloaded APK opener via standard AndroidX FileProvider
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.mr1.taaa/updater")
-            .setMethodCallHandler { call, result ->
-                if (call.method == "openApk") {
-                    val path = call.argument<String>("path")
-                    if (path.isNullOrBlank()) {
-                        result.success(false)
-                        return@setMethodCallHandler
-                    }
-                    try {
-                        val file = File(path)
-                        val uri = FileProvider.getUriForFile(
-                            applicationContext,
-                            "${applicationContext.packageName}.fileprovider",
-                            file
-                        )
-                        val intent = Intent(Intent.ACTION_VIEW).apply {
-                            setDataAndType(uri, "application/vnd.android.package-archive")
-                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        }
-                        startActivity(intent)
-                        result.success(true)
-                    } catch (_: Exception) {
-                        result.success(false)
-                    }
-                } else {
-                    result.notImplemented()
-                }
-            }
         // Optional "Display over other apps" permission for full-screen Azan alert
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.mr1.taaa/overlay")
             .setMethodCallHandler { call, result ->

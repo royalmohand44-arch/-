@@ -83,7 +83,7 @@ jobs:
             echo "::warning::KEYSTORE_BASE64 secret not set. Signing release APK with fallback key."
           fi
 
-      - name: Build Flutter Release APK
+      - name: Build Flutter Release APK & Google Play App Bundle (AAB)
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
@@ -102,13 +102,23 @@ jobs:
             done
             exit $RC
           fi
+          flutter build appbundle --release --no-tree-shake-icons > /tmp/build_aab.txt 2>&1
+          AAB_RC=$?
+          cat /tmp/build_aab.txt
+          if [ $AAB_RC -ne 0 ]; then
+            grep -iE "error:|failure:|exception|could not|failed" /tmp/build_aab.txt | head -n 40 | while IFS= read -r line; do
+              echo "::error::$line"
+            done
+            exit $AAB_RC
+          fi
 
-      - name: Prepare release APK files
+      - name: Prepare release APK & AAB files
         id: meta
         run: |
           mkdir -p out
           cp build/app/outputs/flutter-apk/app-release.apk out/app-release.apk
           cp build/app/outputs/flutter-apk/app-release.apk out/MR1-TAAA.apk
+          cp build/app/outputs/bundle/release/app-release.aab out/app-release.aab
           VERSION="$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d'+' -f1)"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           ls -lh out/
@@ -220,26 +230,33 @@ jobs:
           path: out/app-release.apk
           retention-days: 90
 
-      - name: Publish APK to GitHub Releases
+      - name: Upload Google Play AAB artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MR1-TAAA-GooglePlay-AAB
+          path: out/app-release.aab
+          retention-days: 90
+
+      - name: Publish Release (APK & Google Play AAB)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ steps.meta.outputs.version }}
         run: |
           TAG="v${VERSION}"
           NOTES=$(cat <<EOF
-          - إعادة بناء التطبيق بالكامل باستخدام **Flutter (Dart)** لنظامي Android وiOS.
-          - مواقيت الصلاة دون إنترنت عبر حزمة **adhan** و**geolocator** مع **AlAdhan API** كاحتياطي.
-          - أذان وإشعارات خلفية موثوقة عبر **flutter_local_notifications** و**timezone** و**android_alarm_manager_plus** مع صوت أذان **ناصر القطامي** مدمج.
-          - **14 صوت أذان** (ناصر القطامي مدمج + 13 مؤذناً قابلين للتحميل داخل التطبيق).
-          - بوصلة قبلة سلسة عبر **sensors_plus**، مصحف كامل 604 صفحة، أذكار وحصن المسلم، سبحة، أسماء الله، ختمة، وتلاوات عبر **just_audio**.
+          - **طاعة | TAA'A v${VERSION}** — تطوير وتصميم **MR1 | مهند**.
+          - جاهز للنشر على **Google Play** (إزالة محدث APK الداخلي وFileProvider وإضافة حزمة **app-release.aab**).
+          - إعدادات متقدمة وموسّعة (القراءة والمصحف، لون الورق الافتراضي، إبقاء الشاشة مضاءة، الاهتزاز التفاعلي، المذهب الفقهي، تذكيرات الصيام والأيام المباركة، التمرير التلقائي للأذكار، وبطاقة حول التطبيق والمطور).
+          - إصلاحات في صفحة القرآن (مزامنة آخر صفحة، بحث عربي مطبّع، تصفية السور والأجزاء والقفز السريع للصفحة) وخطأ حساب نسبة الختمة (`30 جزء`) وحماية من الأخطاء في الأذكار والقارئ.
+          - جميع الصور الفوتوغرافية الحقيقية مضمّنة محلياً بصيغة WebP وتعمل دون إنترنت.
           EOF
           )
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" out/app-release.apk out/MR1-TAAA.apk --clobber
-            gh release edit "$TAG" --title "طاعة | TAA'A v${VERSION} (Flutter)" --notes "$NOTES" --latest
+            gh release upload "$TAG" out/app-release.apk out/MR1-TAAA.apk out/app-release.aab --clobber
+            gh release edit "$TAG" --title "طاعة | TAA'A v${VERSION} — MR1 | مهند" --notes "$NOTES" --latest
           else
-            gh release create "$TAG" out/app-release.apk out/MR1-TAAA.apk \
-              --title "طاعة | TAA'A v${VERSION} (Flutter)" \
+            gh release create "$TAG" out/app-release.apk out/MR1-TAAA.apk out/app-release.aab \
+              --title "طاعة | TAA'A v${VERSION} — MR1 | مهند" \
               --notes "$NOTES" \
               --latest
           fi
