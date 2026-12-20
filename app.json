@@ -1,0 +1,63 @@
+{
+  "expo": {
+    "name": "طاعة",
+    "slug": "taaa-app",
+    "version": "2.0.0",
+    "orientation": "default",
+    "scheme": "taaa",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "cover",
+      "backgroundColor": "#04735b"
+    },
+    "assetBundlePatterns": ["**/*"],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "app.mr1.taaa",
+      "infoPlist": {
+        "UIBackgroundModes": ["audio"],
+        "NSLocationWhenInUseUsageDescription": "يُستخدم الموقع لتحديد مواقيت الصلاة واتجاه القبلة في مدينتك.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "يُستخدم الموقع لتحديث مواقيت الصلاة تلقائياً عند تنقلك.",
+        "NSAppTransportSecurity": { "NSAllowsArbitraryLoads": true }
+      },
+      "config": { "usesNonExemptEncryption": false }
+    },
+    "android": {
+      "package": "app.mr1.taaa",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon.png",
+        "backgroundColor": "#04735b"
+      },
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "POST_NOTIFICATIONS",
+        "VIBRATE",
+        "WAKE_LOCK"
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "يُستخدم الموقع لتحديد مواقيت الصلاة واتجاه القبلة."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#04735b",
+          "mode": ["expo-push-notification"]
+        }
+      ],
+      [
+        "expo-av",
+        { "microphonePermission": false }
+      ]
+    ],
+    "experiments": { "typedRoutes": false }
+  }
+}
