@@ -1,5 +1,5 @@
-const SHELL_CACHE = "taaa-shell-4";
-const CONTENT_CACHE = "taaa-content-4";
+const SHELL_CACHE = "taaa-shell-5";
+const CONTENT_CACHE = "taaa-content-5";
 const SHELL_ASSETS = [
   "/",
   "/logo.svg",
@@ -8,10 +8,9 @@ const SHELL_ASSETS = [
   "/manifest.webmanifest",
   "/app192.png",
   "/app512.png",
+  "/fonts/kfgqpc-hafs.woff2",
   "/quran.json",
   "/adhkar.json",
-  "/Seen.txt",
-  "/Hisn.txt",
   "/hisn.json",
   ...Array.from({ length: 9 }, (_, i) => `/${i}.webp`),
 ];

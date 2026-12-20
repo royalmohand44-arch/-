@@ -61,6 +61,7 @@ import {
 } from "./services";
 import { Alerts, Compass, Prayer } from "./Prayer";
 import { Reader, Index, Save, Share, Status } from "./Reader";
+import { AuthGate } from "./components/AuthGate";
 
 const PersistentAudioBar = lazy(() =>
   import("./components/AudioPlayer").then((m) => ({
@@ -979,11 +980,17 @@ function SettingsPage({
             <div>
               <strong>نوع خط المصحف</strong>
               <br />
-              <small className="muted">أميري تقليدي أو نسخ واضح</small>
+              <small className="muted">خط مصحف المدينة أو أميري أو نسخ</small>
             </div>
-            <div className="tools">
+            <div className="tools" style={{ flexWrap: "wrap" }}>
               <button
-                className={(prefs.quranFont || "amiri") === "amiri" ? "primary" : ""}
+                className={(prefs.quranFont || "madinah") === "madinah" ? "primary" : ""}
+                onClick={() => setPref({ quranFont: "madinah" })}
+              >
+                مصحف المدينة
+              </button>
+              <button
+                className={prefs.quranFont === "amiri" ? "primary" : ""}
                 onClick={() => setPref({ quranFont: "amiri" })}
               >
                 خط أميري
@@ -1021,8 +1028,10 @@ function SettingsPage({
                 margin: "6px 0",
                 fontFamily:
                   prefs.quranFont === "naskh"
-                    ? "'Noto Naskh Arabic', Amiri, serif"
-                    : "Amiri, 'Noto Naskh Arabic', serif",
+                    ? "'Noto Naskh Arabic', 'KFGQPC Hafs', Amiri, serif"
+                    : prefs.quranFont === "amiri"
+                      ? "Amiri, 'KFGQPC Hafs', serif"
+                      : "'KFGQPC Hafs', Amiri, 'Noto Naskh Arabic', serif",
               }}
             >
               بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
@@ -1402,8 +1411,10 @@ function SettingsPage({
                     onClick={async () => {
                       await db?.auth.signOut();
                       await DatabaseService.switchOwner("guest", false);
+                      localStorage.removeItem("taaa_guest_mode");
                       account("");
                       toast("تم تسجيل الخروج بنجاح");
+                      window.dispatchEvent(new Event("open-auth"));
                     }}
                   >
                     تسجيل الخروج
@@ -1629,10 +1640,39 @@ export default function App() {
       typeof navigator !== "undefined" ? !navigator.onLine : false,
     ),
     [installPrompt, setInstallPrompt] = useState<any>(null),
+    [authChecked, setAuthChecked] = useState(() => !db),
+    [showAuth, setShowAuth] = useState(false),
     s = useStore(),
     [page, a, b, c] = hash.split("/"),
     { data: q, error } = useFile<Surah[]>("/quran.json"),
     verses = useMemo<Verse[]>(() => q?.flatMap((x) => x.verses) || [], [q]);
+
+  useEffect(() => {
+    const reopen = () => setShowAuth(true);
+    window.addEventListener("open-auth", reopen);
+    if (!db) return () => window.removeEventListener("open-auth", reopen);
+    let live = true;
+    db.auth
+      .getSession()
+      .then(({ data }) => {
+        if (!live) return;
+        const hasSession = !!data.session?.user;
+        const isGuest =
+          typeof localStorage !== "undefined" &&
+          localStorage.getItem("taaa_guest_mode") === "1";
+        setShowAuth(!hasSession && !isGuest);
+        setAuthChecked(true);
+      })
+      .catch(() => {
+        if (!live) return;
+        setShowAuth(false);
+        setAuthChecked(true);
+      });
+    return () => {
+      live = false;
+      window.removeEventListener("open-auth", reopen);
+    };
+  }, []);
 
   useEffect(() => {
     if ("serviceWorker" in navigator)
@@ -1776,6 +1816,23 @@ export default function App() {
 
   return (
     <div className={appClasses}>
+      {!authChecked ? (
+        <div className="authGate" dir="rtl">
+          <div className="panel authCard centered">جارٍ التحميل…</div>
+        </div>
+      ) : showAuth ? (
+        <AuthGate
+          onAuthenticated={() => {
+            setShowAuth(false);
+            go("home");
+          }}
+          onGuest={() => {
+            setShowAuth(false);
+            go("home");
+          }}
+        />
+      ) : (
+        <>
       <Alerts />
       <Header
         route={page}
@@ -1823,6 +1880,8 @@ export default function App() {
         <div className="toast" role="status">
           {notice}
         </div>
+      )}
+        </>
       )}
     </div>
   );

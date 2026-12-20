@@ -1906,8 +1906,134 @@ textarea {
     transform: rotate(360deg);
   }
 }
+@font-face {
+  font-family: "KFGQPC Hafs";
+  src: url("/fonts/kfgqpc-hafs.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 .spin {
   animation: spin 1s linear infinite;
+}
+
+/* Smooth tap-to-reveal ayah action sheet */
+@keyframes ayahSheetIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 18px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+.ayahSheet {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  width: min(600px, calc(100vw - 24px));
+  z-index: 65;
+  background: var(--card);
+  border: 1px solid var(--main);
+  border-radius: 18px;
+  padding: 12px 14px;
+  box-shadow: 0 18px 46px rgba(4, 24, 20, 0.22);
+  animation: ayahSheetIn 0.22s cubic-bezier(0.2, 0.85, 0.25, 1) both;
+}
+.mushaf span.chosen {
+  transition: background 0.18s ease, box-shadow 0.18s ease;
+}
+.mushaf span[role="button"] {
+  cursor: pointer;
+  border-radius: 6px;
+  padding: 0 2px;
+  transition: background 0.16s ease;
+}
+.mushaf span[role="button"]:hover {
+  background: color-mix(in srgb, var(--main) 8%, transparent);
+}
+@media (max-width: 760px) {
+  .ayahSheet {
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Full-screen Auth Gate (Sign In / Sign Up) */
+.authGate {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  background:
+    radial-gradient(circle at top right, color-mix(in srgb, var(--gold) 18%, transparent), transparent 45%),
+    radial-gradient(circle at bottom left, color-mix(in srgb, var(--main) 18%, transparent), transparent 50%),
+    var(--bg);
+}
+.authCard {
+  width: min(430px, 100%);
+  border-radius: 24px;
+  padding: 28px 24px;
+  box-shadow: 0 24px 60px rgba(7, 36, 30, 0.14);
+}
+.authBrand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.authBrand h1 {
+  margin: 0;
+  font-size: 1.7rem;
+  color: var(--main);
+}
+.authTabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 4px;
+  background: var(--soft);
+  border-radius: 14px;
+}
+.authTabs button {
+  border: 0;
+  border-radius: 10px;
+  padding: 10px;
+  font-weight: 700;
+  background: transparent;
+  color: var(--muted);
+}
+.authTabs button.active {
+  background: var(--card);
+  color: var(--main);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+}
+.authError {
+  color: #b91c1c;
+  background: rgba(185, 28, 28, 0.08);
+  border: 1px solid rgba(185, 28, 28, 0.22);
+  border-radius: 12px;
+  padding: 9px 12px;
+  font-size: 0.9rem;
+}
+.authInfo {
+  color: var(--main);
+  background: var(--soft);
+  border: 1px solid color-mix(in srgb, var(--main) 25%, transparent);
+  border-radius: 12px;
+  padding: 9px 12px;
+  font-size: 0.9rem;
+}
+.authGuestBtn {
+  width: 100%;
+  justify-content: center;
+  border-style: dashed;
+  color: var(--muted);
 }
 
 /* Vertical sections list for More (#all) */
