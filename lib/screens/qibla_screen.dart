@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../app_state.dart';
 import '../services/qibla_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/luxury_toggles.dart';
 
 class QiblaScreen extends StatelessWidget {
   const QiblaScreen({super.key});
@@ -32,22 +33,12 @@ class QiblaScreen extends StatelessWidget {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: aligned ? c.main : c.soft,
-                        borderRadius: BorderRadius.circular(24),
-                      ),
-                      child: Text(
-                        aligned
-                            ? 'أنت الآن باتجاه القبلة ✓'
-                            : 'حرّك الهاتف حتى يتجه السهم للأعلى',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          color: aligned ? Colors.white : c.main,
-                        ),
-                      ),
+                    LuxuryStatusBadge(
+                      label: aligned
+                          ? 'أنت الآن باتجاه القبلة'
+                          : 'حرّك الهاتف حتى يتجه السهم للأعلى',
+                      active: aligned,
+                      icon: Icons.verified_rounded,
                     ),
                     const SizedBox(height: 28),
                     // Animated Compass Dial

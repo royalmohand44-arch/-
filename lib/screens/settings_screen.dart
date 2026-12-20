@@ -4,6 +4,7 @@ import '../app_state.dart';
 import '../data/cities.dart';
 import '../services/update_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/luxury_toggles.dart';
 import '../widgets/update_dialog.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -64,9 +65,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               fontWeight: FontWeight.w800,
                               fontSize: 16,
                               color: c.text)),
-                      SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text('الوضع الليلي'),
+                      LuxuryToggleTile(
+                        title: 'الوضع الليلي',
+                        subtitle: 'ألوان هادئة مريحة للعين ليلاً',
+                        icon: settings.dark
+                            ? Icons.dark_mode_rounded
+                            : Icons.light_mode_rounded,
                         value: settings.dark,
                         onChanged: settings.setDark,
                       ),
@@ -114,9 +118,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               fontWeight: FontWeight.w800,
                               fontSize: 16,
                               color: c.text)),
-                      SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text('تفعيل الأذان والإشعارات في الخلفية'),
+                      LuxuryToggleTile(
+                        title: 'تفعيل الأذان والإشعارات',
+                        subtitle: 'تنبيهات دقيقة في الخلفية لكل صلاة',
+                        icon: Icons.notifications_active_rounded,
                         value: settings.notifEnabled,
                         onChanged: (v) async {
                           if (v) {
@@ -129,9 +134,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           );
                         },
                       ),
-                      SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text('تشغيل صوت الأذان'),
+                      const SizedBox(height: 4),
+                      LuxuryToggleTile(
+                        title: 'تشغيل صوت الأذان',
+                        subtitle: 'إشعارات بصوت المؤذن المختار',
+                        icon: Icons.volume_up_rounded,
                         value: settings.notifSound,
                         onChanged: (v) async {
                           await settings.setNotifSound(v);
@@ -141,9 +148,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           );
                         },
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 10),
                       DropdownButtonFormField<String>(
-                        value: settings.calcMethod,
+                        initialValue: settings.calcMethod,
                         decoration:
                             const InputDecoration(labelText: 'طريقة الحساب'),
                         items: kCalcMethods
@@ -163,7 +170,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                       const SizedBox(height: 10),
                       DropdownButtonFormField<int>(
-                        value: settings.preMinutes,
+                        initialValue: settings.preMinutes,
                         decoration: const InputDecoration(
                             labelText: 'تذكير قبل الأذان'),
                         items: const [

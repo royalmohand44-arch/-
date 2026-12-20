@@ -1,7 +1,7 @@
 name: taaa
 description: "طاعة — رفيق المسلم اليومي (القرآن الكريم، مواقيت الصلاة، الأذان، القبلة، الأذكار، والتلاوات)"
 publish_to: "none"
-version: 2.0.1+5
+version: 2.1.0+6
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
