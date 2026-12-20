@@ -10,6 +10,7 @@ import 'services/notification_service.dart';
 import 'services/prayer_service.dart';
 import 'services/qibla_service.dart';
 import 'services/settings_service.dart';
+import 'services/widget_service.dart';
 import 'theme/app_theme.dart';
 
 Future<void> main() async {
@@ -42,8 +43,12 @@ Future<void> main() async {
 
   final qibla = QiblaService();
 
-  // Schedule prayer notifications in background without blocking startup
+  // Schedule prayer notifications & refresh native home screen widget without blocking startup
   notifications.scheduleDailyPrayers(
+    settings: settings,
+    prayerService: prayer,
+  );
+  WidgetService.updatePrayerWidget(
     settings: settings,
     prayerService: prayer,
   );

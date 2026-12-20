@@ -26,6 +26,8 @@ class SettingsService extends ChangeNotifier {
   static const _kKhatmaDays = 'taaa_khatma_days';
   static const _kKhatmaPages = 'taaa_khatma_pages';
   static const _kFontScale = 'taaa_mushaf_scale';
+  static const _kWhiteDaysReminder = 'taaa_white_days_rem';
+  static const _kMonThuReminder = 'taaa_mon_thu_rem';
 
   late SharedPreferences _prefs;
 
@@ -49,6 +51,8 @@ class SettingsService extends ChangeNotifier {
   int khatmaDays = 30;
   Set<int> khatmaPages = {};
   double mushafFontScale = 1.0;
+  bool whiteDaysReminder = false;
+  bool monThuReminder = false;
 
   Future<void> init() async {
     _prefs = await SharedPreferences.getInstance();
@@ -70,6 +74,8 @@ class SettingsService extends ChangeNotifier {
     tasbihTarget = _prefs.getInt(_kTasbihTarget) ?? 33;
     khatmaDays = _prefs.getInt(_kKhatmaDays) ?? 30;
     mushafFontScale = (_prefs.getDouble(_kFontScale) ?? 1.0).clamp(0.75, 1.5);
+    whiteDaysReminder = _prefs.getBool(_kWhiteDaysReminder) ?? false;
+    monThuReminder = _prefs.getBool(_kMonThuReminder) ?? false;
 
     final rawToggles = _prefs.getString(_kPrayerToggles);
     if (rawToggles != null) {
@@ -238,6 +244,18 @@ class SettingsService extends ChangeNotifier {
   Future<void> resetKhatma() async {
     khatmaPages.clear();
     await _prefs.remove(_kKhatmaPages);
+    notifyListeners();
+  }
+
+  Future<void> setWhiteDaysReminder(bool v) async {
+    whiteDaysReminder = v;
+    await _prefs.setBool(_kWhiteDaysReminder, v);
+    notifyListeners();
+  }
+
+  Future<void> setMonThuReminder(bool v) async {
+    monThuReminder = v;
+    await _prefs.setBool(_kMonThuReminder, v);
     notifyListeners();
   }
 }
