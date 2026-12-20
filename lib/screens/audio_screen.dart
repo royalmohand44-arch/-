@@ -11,7 +11,7 @@ class AudioScreen extends StatefulWidget {
 }
 
 class _AudioScreenState extends State<AudioScreen> {
-  ReciterInfo _reciter = kReciters.first;
+  ReciterOption _reciter = kReciters.first;
   int _tab = 0; // 0 = all surahs, 1 = downloaded offline, 2 = radios
 
   void _showSleepTimerSheet() {
@@ -309,7 +309,7 @@ class _AudioScreenState extends State<AudioScreen> {
                                   subtitle: Text(
                                     downloaded
                                         ? '${_reciter.name} • جاهزة بدون إنترنت'
-                                        : '${_reciter.name} • ${s.ayahCount} آية',
+                                        : '${_reciter.name} • ${s.totalVerses} آية',
                                   ),
                                   trailing: pct != null
                                       ? SizedBox(
