@@ -177,7 +177,7 @@ export function Hadiths({
                 </div>
                 <p className="naskh">{text}</p>
                 <small>
-                  المصدر: {meta.editionSlug} (Hadith API) • رقم الحديث: {ar || id}
+                  {meta.shortName} • رقم الحديث: {ar || id}
                 </small>
               </article>
             );
@@ -185,10 +185,6 @@ export function Hadiths({
           {more(limit, setLimit, items.length)}
         </>
       )}
-      <small>
-        النص والإسناد والترقيم: fawazahmed0 Hadith API • Unlicense. لا يضاف حكم
-        مختلق على أي حديث خارج الصحيحين.
-      </small>
     </div>
   );
 }
@@ -359,9 +355,6 @@ export function Adhkar({
               </option>
             ))}
           </select>
-          <small>
-            تفريغ Abdellah Sellam • <a href="/Hisn.txt">MIT</a>
-          </small>
         </>
       )}
 
@@ -410,11 +403,7 @@ export function Adhkar({
         );
       })}
 
-      <small>
-        يبدأ العد من جديد كل يوم • الصباح والمساء: Seen Arabic • الطعام والسفر
-        وبقية الأبواب: حصن المسلم (Abdellah Sellam • MIT) • يعمل بالكامل دون
-        إنترنت.
-      </small>
+      <small>يبدأ العد من جديد كل يوم • يعمل دون إنترنت.</small>
     </div>
   );
 }
@@ -424,7 +413,8 @@ export function Tasbih({ initial }: { initial?: string }) {
     [z, select] = useState(beads[Number(initial)] || "سبحان الله"),
     a = s.daily_activity?.day === today() ? s.daily_activity : { day: today() },
     n = a[z] || 0,
-    vibrateOn = !!s.user_preferences?.vibrate;
+    goal = Number(s.user_preferences?.tasbihGoal || 33),
+    vibrateOn = s.user_preferences?.vibrate !== false;
 
   return (
     <section className="panel centered">
@@ -455,6 +445,7 @@ export function Tasbih({ initial }: { initial?: string }) {
       >
         <span>{z}</span>
         <b>{n}</b>
+        <small>الهدف: {goal}</small>
       </button>
       <div className="tools" style={{ justifyContent: "center" }}>
         <button
@@ -520,7 +511,6 @@ export function Library() {
             <p>
               صحيح {author} • الإمام {author}
             </p>
-            <small>Hadith API • Unlicense</small>
           </button>
         ))}
       </div>
@@ -555,9 +545,6 @@ export function Library() {
         <button className="primary" onClick={() => go("hadith/0//1")}>
           اقرأ المثال • البخاري 1
         </button>
-        <small>
-          مقال تحريري • طاعة • المصدر: صحيح البخاري، بدء الوحي • CC BY 4.0
-        </small>
       </article>
     </div>
   );

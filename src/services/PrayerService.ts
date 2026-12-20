@@ -92,7 +92,7 @@ export const PrayerService = {
     return {
       times: [p.fajr, p.sunrise, p.dhuhr, p.asr, p.maghrib, p.isha],
       tomorrowFajr: calc(1).fajr,
-      source: "Adhan JS (حساب فلكي محلي بدون إنترنت)",
+      source: "حساب فلكي محلي",
     };
   },
 
@@ -118,7 +118,7 @@ export const PrayerService = {
       return {
         times: [t.Fajr, t.Sunrise, t.Dhuhr, t.Asr, t.Maghrib, t.Isha],
         hijriLabel: h ? `${h.day} ${h.month?.ar || ""} ${h.year} هـ` : "",
-        source: "AlAdhan API (مباشر)",
+        source: "التحقق المباشر",
       };
     } catch {
       return null;

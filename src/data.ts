@@ -70,9 +70,9 @@ export function useFile<T>(path: string) {
 export const editions = {
   "ar.muyassar": "التفسير الميسر • نخبة من علماء التفسير",
   "ar.jalalayn": "الجلالين • المحلي والسيوطي",
-  arabic_mokhtasar: "المختصر في التفسير • QuranEnc",
-  english_saheeh: "English • Saheeh International (QuranEnc)",
-  "en.sahih": "English • Saheeh International",
+  arabic_mokhtasar: "المختصر في التفسير • مركز تفسير",
+  english_saheeh: "English • Saheeh International",
+  "en.sahih": "English • Saheeh International (مترجم)",
   "en.asad": "English • Muhammad Asad",
 };
 

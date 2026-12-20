@@ -388,7 +388,7 @@ function WordByWord({ v }: { v: Verse }) {
   if (!words?.length)
     return (
       <small>
-        معاني الكلمات المباشرة غير متاحة حالياً (تتطلب اتصالاً بـ Quran.com API).
+        معاني الكلمات غير متاحة حالياً. تأكد من الاتصال بالإنترنت وأعد المحاولة.
       </small>
     );
 
@@ -405,7 +405,6 @@ function WordByWord({ v }: { v: Verse }) {
           </div>
         ))}
       </div>
-      <small>المصدر: Quran Foundation / Quran.com API v4</small>
     </div>
   );
 }
@@ -521,7 +520,9 @@ export function Reader({
     [full, zoom] = useState(false),
     [hideUI, setHideUI] = useState(false),
     [flipDir, setFlipDir] = useState<"next" | "prev" | "">(""),
-    [edition, change] = useState(explain ? "ar.muyassar" : ""),
+    [edition, change] = useState(
+      explain ? prefs.defaultTafsir || "ar.muyassar" : "",
+    ),
     [compareEdition, setCompareEdition] = useState(""),
     [showWords, setShowWords] = useState(false),
     [showNote, setShowNote] = useState(false),
@@ -789,7 +790,16 @@ export function Reader({
           </span>
         </div>
 
-        <div className="mushaf" style={{ fontSize: size }}>
+        <div
+          className="mushaf"
+          style={{
+            fontSize: size,
+            fontFamily:
+              prefs.quranFont === "naskh"
+                ? "'Noto Naskh Arabic', Amiri, serif"
+                : "Amiri, 'Noto Naskh Arabic', serif",
+          }}
+        >
           {pageVerses.map((x) => (
             <Fragment key={x.num}>
               {x.id === 1 && (
@@ -954,8 +964,7 @@ export function Reader({
 
       <small>
         الجزء {v.juz}
-        {hizbText && ` • ${hizbText}`} • النص العثماني: QuranEnc عبر Risan Quran
-        JSON • الصفحات والتفاسير: AlQuran Cloud / QuranEnc
+        {hizbText && ` • ${hizbText}`}
       </small>
     </section>
   );

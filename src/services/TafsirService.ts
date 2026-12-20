@@ -32,18 +32,18 @@ export const TAFSIR_EDITIONS: TafsirEdition[] = [
     label: "المختصر في التفسير",
     source: "quranenc",
     lang: "ar",
-    author: "مركز تفسير للدراسات القرآنية (QuranEnc)",
+    author: "مركز تفسير للدراسات القرآنية",
   },
   {
     id: "english_saheeh",
     label: "English — Saheeh International",
     source: "quranenc",
     lang: "en",
-    author: "Saheeh International (QuranEnc)",
+    author: "Saheeh International",
   },
   {
     id: "en.sahih",
-    label: "English — Saheeh International (AlQuran Cloud)",
+    label: "English — Saheeh International",
     source: "alquran.cloud",
     lang: "en",
     author: "Saheeh International",
@@ -81,14 +81,14 @@ export const TafsirService = {
       });
       return {
         text: json.result.translation,
-        sourceLabel: `QuranEnc • ${edition.label}`,
+        sourceLabel: edition.label,
         author: edition.author,
         editionId: edition.id,
         dir: edition.lang === "ar" ? "rtl" : "ltr",
       };
     }
 
-    // AlQuran Cloud with surah fallback
+    // Primary tafsir lookup with surah fallback
     try {
       const json = await CacheService.fetchJson<any>(
         `${ALQURAN_CLOUD_API}ayah/${v.num}/${edition.id}`,
@@ -100,7 +100,7 @@ export const TafsirService = {
       );
       return {
         text: json.data.text,
-        sourceLabel: `AlQuran Cloud • ${edition.label}`,
+        sourceLabel: edition.label,
         author: edition.author,
         editionId: edition.id,
         dir: edition.lang === "ar" ? "rtl" : "ltr",
@@ -119,7 +119,7 @@ export const TafsirService = {
       if (!match?.text) throw new Error("لم يتم العثور على تفسير الآية");
       return {
         text: match.text,
-        sourceLabel: `AlQuran Cloud • ${edition.label}`,
+        sourceLabel: edition.label,
         author: edition.author,
         editionId: edition.id,
         dir: edition.lang === "ar" ? "rtl" : "ltr",

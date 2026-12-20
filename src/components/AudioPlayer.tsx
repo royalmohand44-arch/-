@@ -460,13 +460,13 @@ export function AudioLibrary({ q }: { q: Surah[] }) {
           className={tab === "mp3" ? "primary" : ""}
           onClick={() => setTab("mp3")}
         >
-          <Headphones size={17} /> قراء MP3Quran (السور كاملة)
+          <Headphones size={17} /> السور كاملة
         </button>
         <button
           className={tab === "ayah" ? "primary" : ""}
           onClick={() => setTab("ayah")}
         >
-          <Play size={17} /> تلاوة آية بآية (AlQuran Cloud)
+          <Play size={17} /> تلاوة آية بآية
         </button>
         <button
           className={tab === "playlists" ? "primary" : ""}
@@ -488,11 +488,10 @@ export function AudioLibrary({ q }: { q: Surah[] }) {
                 onChange={(e) => setQuery(e.target.value)}
               />
             </div>
-            {loading && <small>جارٍ تحميل قائمة القراء من MP3Quran API…</small>}
+            {loading && <small>جارٍ تحميل قائمة القراء…</small>}
             {loadErr && (
               <div className="noticeBox">
-                تعذر الوصول إلى MP3Quran API حالياً (قد يكون بسبب انقطاع الاتصال). يمكنك
-                استخدام تبويب «تلاوة آية بآية» مباشرة أو إعادة المحاولة.
+                تعذر تحميل قائمة القراء حالياً. يمكنك استخدام تبويب «تلاوة آية بآية» مباشرة أو إعادة المحاولة.
               </div>
             )}
             {!!reciters.length && (
@@ -673,7 +672,7 @@ export function AudioLibrary({ q }: { q: Surah[] }) {
 
           <div className="panel stack">
             <label>
-              <small>اختر القارئ (حفص عن عاصم • CDN Islamic Network)</small>
+              <small>اختر القارئ (حفص عن عاصم)</small>
               <select
                 value={ayahReciterId}
                 onChange={(e) => {
@@ -776,10 +775,6 @@ export function AudioLibrary({ q }: { q: Surah[] }) {
         </div>
       )}
 
-      <small>
-        المصادر الصوتية: MP3Quran API v3/v4 (mp3quran.net) وAlQuran Cloud / CDN Islamic Network.
-        تُشغَّل التلاوات مباشرة عند توفر اتصال بالإنترنت.
-      </small>
     </div>
   );
 }

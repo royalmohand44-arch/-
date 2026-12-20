@@ -282,9 +282,13 @@ export const AudioService = {
 
     const startPlayback = (src: string) => {
       if (!audioEl || snap.track?.url !== track.url) return;
+      const savedRate = Number(
+        DatabaseService.getState().user_preferences?.audioRate || snap.rate || 1,
+      );
       audioEl.src = src;
       audioEl.volume = snap.muted ? 0 : snap.volume;
-      audioEl.playbackRate = snap.rate;
+      audioEl.playbackRate = savedRate;
+      if (savedRate !== snap.rate) patch({ rate: savedRate });
       audioEl.play().catch(() => {
         patch({
           loading: false,

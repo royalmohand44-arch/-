@@ -40,6 +40,7 @@ import {
 import {
   db,
   descriptions,
+  editions,
   go,
   paths,
   put,
@@ -50,7 +51,14 @@ import {
   type Surah,
   type Verse,
 } from "./data";
-import { CacheService, DatabaseService } from "./services";
+import {
+  AudioService,
+  AYAH_RECITERS,
+  CALC_METHODS,
+  CacheService,
+  DatabaseService,
+  OFFLINE_AUDIO_CACHE,
+} from "./services";
 import { Alerts, Compass, Prayer } from "./Prayer";
 import { Reader, Index, Save, Share, Status } from "./Reader";
 
@@ -246,7 +254,7 @@ function Header({
                       ...descriptions,
                       "المحفوظات والملاحظات",
                       "البحث الشامل",
-                      "الإعدادات والمصادر",
+                      "الإعدادات",
                     ][i]
                   }
                   <ArrowLeft size={15} />
@@ -340,7 +348,7 @@ function Quick({ all = false }: { all?: boolean }) {
     ["assistant", "المساعد البحثي", Sparkles],
     ["saved", "المحفوظات والملاحظات", Bookmark],
     ["search", "البحث الشامل", Search],
-    ["settings", "الإعدادات والمصادر", Settings],
+    ["settings", "الإعدادات", Settings],
   ] as const;
 
   return (
@@ -420,6 +428,8 @@ const quotes = [
 ] as const;
 
 function Daily({ q }: { q: Surah[] }) {
+  const s = useStore();
+  const showDailyAdhkar = s.user_preferences?.showDailyAdhkar !== false;
   const d = Math.floor(Date.now() / 86400000),
     [surah, aya] = [
       [94, 5],
@@ -454,7 +464,7 @@ function Daily({ q }: { q: Surah[] }) {
           ["مسلم • 2692", "البخاري • 6406", "البخاري • 6384"][d % 3],
           "tasbih/" + (d % 3),
         ],
-      ].map(([title, text, label, path], i) => {
+      ].filter((_x, i) => showDailyAdhkar || i !== 2).map(([title, text, label, path], i) => {
         const Icon = [BookOpenText, ScrollText, Flower2][i];
         return (
           <article className="panel" key={title}>
@@ -485,13 +495,60 @@ function Daily({ q }: { q: Surah[] }) {
   );
 }
 
-function SettingsPage({ installPrompt, onClearInstall }: { installPrompt: any; onClearInstall: () => void }) {
+function SettingsPage({
+  installPrompt,
+  onClearInstall,
+}: {
+  installPrompt: any;
+  onClearInstall: () => void;
+}) {
+  const s = useStore();
+  const prefs = s.user_preferences || {};
+  const notifRaw = s.notifications;
+  const notifObj =
+    typeof notifRaw === "boolean"
+      ? {
+          enabled: notifRaw,
+          preMinutes: 10,
+          sound: true,
+          prayers: { 0: true, 2: true, 3: true, 4: true, 5: true },
+        }
+      : {
+          enabled: !!notifRaw?.enabled,
+          preMinutes:
+            typeof notifRaw?.preMinutes === "number" ? notifRaw.preMinutes : 10,
+          sound: notifRaw?.sound !== false,
+          prayers: {
+            0: notifRaw?.prayers?.[0] !== false,
+            2: notifRaw?.prayers?.[2] !== false,
+            3: notifRaw?.prayers?.[3] !== false,
+            4: notifRaw?.prayers?.[4] !== false,
+            5: notifRaw?.prayers?.[5] !== false,
+          } as Record<number, boolean>,
+        };
+
+  const [tab, setTab] = useState<
+    "appearance" | "quran" | "prayer" | "audio" | "worship" | "account"
+  >("appearance");
   const [email, set] = useState(""),
     [password, setPassword] = useState(""),
     [authMode, setAuthMode] = useState<"login" | "signup" | "magic">("login"),
     [user, account] = useState(""),
     [lastSync, setLastSync] = useState(""),
+    [cachedAudioCount, setCachedAudioCount] = useState(0),
     [busy, wait] = useState(false);
+
+  const setPref = (partial: Record<string, any>) =>
+    put("user_preferences", { ...prefs, ...partial });
+
+  const setNotif = (partial: Record<string, any>) =>
+    put("notifications", { ...notifObj, ...partial });
+
+  useEffect(() => {
+    AudioService.listCachedUrls()
+      .then((setUrls) => setCachedAudioCount(setUrls.size))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (!db) return;
@@ -508,11 +565,23 @@ function SettingsPage({ installPrompt, onClearInstall }: { installPrompt: any; o
     wait(true);
     try {
       await CacheService.downloadOfflineTextBundle();
-      toast("تم حفظ القرآن والصحيحين والأذكار للاستخدام دون اتصال");
+      toast("تم تنزيل القرآن والصحيحين والأذكار للعمل دون إنترنت");
     } catch {
-      toast("تعذر التنزيل. تحقق من الاتصال وأعد فتح التطبيق");
+      toast("تعذر التنزيل، تحقق من الاتصال وأعد المحاولة");
     } finally {
       wait(false);
+    }
+  }
+
+  async function clearOfflineAudio() {
+    try {
+      if (typeof caches !== "undefined") {
+        await caches.delete(OFFLINE_AUDIO_CACHE);
+      }
+      setCachedAudioCount(0);
+      toast("تم مسح جميع التلاوات المحفوظة");
+    } catch {
+      toast("تعذر مسح التلاوات المحفوظة");
     }
   }
 
@@ -529,7 +598,9 @@ function SettingsPage({ installPrompt, onClearInstall }: { installPrompt: any; o
     try {
       await sync(down);
       setLastSync(new Date().toLocaleTimeString("ar-EG"));
-      toast(down ? "تمت الاستعادة من السحابة بنجاح" : "تم رفع النسخة السحابية بنجاح");
+      toast(
+        down ? "تمت الاستعادة من السحابة بنجاح" : "تم رفع النسخة السحابية بنجاح",
+      );
     } catch (err: any) {
       toast(`فشلت المزامنة: ${err?.message || "يرجى إعادة المحاولة"}`);
     } finally {
@@ -547,7 +618,11 @@ function SettingsPage({ installPrompt, onClearInstall }: { installPrompt: any; o
           email,
           options: { emailRedirectTo: `${window.location.origin}/#settings` },
         });
-        toast(error ? `تعذر إرسال الرابط: ${error.message}` : "راجع بريدك لتسجيل الدخول");
+        toast(
+          error
+            ? `تعذر إرسال الرابط: ${error.message}`
+            : "راجع بريدك لتسجيل الدخول",
+        );
         return;
       }
       if (authMode === "signup") {
@@ -559,14 +634,17 @@ function SettingsPage({ installPrompt, onClearInstall }: { installPrompt: any; o
         if (data.session?.user) {
           await DatabaseService.switchOwner(data.session.user.id, true);
           account(data.session.user.email || "");
-          toast("تم إنشاء الحساب ونقل بيانات الضيف المحلية");
+          toast("تم إنشاء الحساب ونقل بياناتك المحلية");
         } else {
           toast("تم إنشاء الحساب، راجع بريدك للتأكيد");
         }
         setPassword("");
         return;
       }
-      const { data, error } = await db.auth.signInWithPassword({ email, password });
+      const { data, error } = await db.auth.signInWithPassword({
+        email,
+        password,
+      });
       if (error) {
         toast(`بيانات الدخول غير صحيحة: ${error.message}`);
         return;
@@ -588,7 +666,7 @@ function SettingsPage({ installPrompt, onClearInstall }: { installPrompt: any; o
     reader.onload = () => {
       try {
         const count = DatabaseService.importJson(String(reader.result || ""));
-        toast(`تم استيراد ${count} قسم من النسخة الاحتياطية`);
+        toast(`تم استيراد ${count} أقسام من النسخة الاحتياطية`);
       } catch (err: any) {
         toast(`تعذر الاستيراد: ${err?.message || "ملف غير صالح"}`);
       }
@@ -603,190 +681,701 @@ function SettingsPage({ installPrompt, onClearInstall }: { installPrompt: any; o
     onClearInstall();
   }
 
+  function resetPreferences() {
+    if (!confirm("هل تريد إعادة ضبط جميع التفضيلات إلى الوضع الافتراضي؟"))
+      return;
+    put("user_preferences", {});
+    toast("تمت إعادة ضبط التفضيلات");
+  }
+
+  const tabs = [
+    ["appearance", "المظهر والعرض"],
+    ["quran", "المصحف والقراءة"],
+    ["prayer", "الصلاة والتنبيهات"],
+    ["audio", "الصوتيات والتلاوة"],
+    ["worship", "الأذكار والختمة"],
+    ["account", "الحساب والبيانات"],
+  ] as const;
+
+  const themes = [
+    ["emerald", "زمردي", "#04735b"],
+    ["royal", "أزرق ملكي", "#1d4e89"],
+    ["amber", "عنبر ذهبي", "#9a5b13"],
+    ["plum", "بنفسجي هادئ", "#6a3d7a"],
+  ] as const;
+
   return (
     <div className="stack">
-      <section className="panel stack">
-        <h2>الاستخدام دون إنترنت (PWA)</h2>
-        <p>
-          تُحفظ التفضيلات والتقدم والختمة والملاحظات محلياً على هذا الجهاز عبر
-          IndexedDB. يمكنك تنزيل القرآن الكريم والصحيحين والأذكار (نحو 18
-          ميغابايت) للعمل الكامل دون اتصال. التلاوات الصوتية والتفاسير المباشرة
-          تحتاج إلى اتصال بالإنترنت.
-        </p>
-        <div className="tools">
-          <button disabled={busy} className="primary" onClick={offline}>
-            <Download size={17} />
-            {busy ? "جارٍ التنزيل…" : "تنزيل النصوص للعمل دون إنترنت"}
-          </button>
-          {installPrompt && (
-            <button onClick={installApp}>
-              <Download size={17} /> تثبيت التطبيق على الجهاز
-            </button>
-          )}
+      <div className="settingsTabs">
+        {tabs.map(([id, label]) => (
           <button
-            onClick={() => {
-              const blob = new Blob([DatabaseService.exportJson()], {
-                type: "application/json",
-              });
-              const a = document.createElement("a");
-              a.href = URL.createObjectURL(blob);
-              a.download = `taaa-backup-${new Date().toLocaleDateString("sv-SE")}.json`;
-              a.click();
-              URL.revokeObjectURL(a.href);
-              toast("تم تصدير النسخة الاحتياطية");
-            }}
+            key={id}
+            className={tab === id ? "primary" : ""}
+            onClick={() => setTab(id)}
           >
-            تصدير نسخة احتياطية JSON
+            {label}
           </button>
-          <label className="fileBtn" style={{ cursor: "pointer" }}>
-            <input
-              type="file"
-              accept="application/json,.json"
-              style={{ display: "none" }}
-              onChange={(e) => {
-                importBackup(e.target.files?.[0]);
-                e.target.value = "";
-              }}
-            />
-            <span className="pill" style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "9px 14px" }}>
-              استيراد نسخة احتياطية JSON
-            </span>
-          </label>
-        </div>
-      </section>
+        ))}
+      </div>
 
-      <section className="panel stack">
-        <h2>الحساب والمزامنة السحابية (Supabase)</h2>
-        {!db ? (
-          <p>
-            التطبيق يعمل الآن بكامل ميزاته في <strong>وضع الضيف المحلي</strong>.
-            لتفعيل المزامنة السحابية، أنشئ مشروع Supabase ونفّذ ملف{" "}
-            <code>supabase.sql</code> ثم عيّن <code>VITE_SUPABASE_URL</code> و
-            <code>VITE_SUPABASE_ANON_KEY</code> (راجع <code>.env.example</code>).
-          </p>
-        ) : user ? (
-          <>
-            <p>
-              مسجّل الدخول: <strong>{user}</strong>
-              {lastSync ? ` • آخر مزامنة: ${lastSync}` : ""}
-            </p>
+      {tab === "appearance" && (
+        <section className="panel stack">
+          <h2>المظهر والعرض</h2>
+
+          <div className="settingsRow">
+            <div>
+              <strong>الوضع الليلي</strong>
+              <br />
+              <small className="muted">مريح للعين أثناء القراءة المسائية</small>
+            </div>
+            <button
+              className={prefs.dark ? "primary" : ""}
+              onClick={() => setPref({ dark: !prefs.dark })}
+            >
+              {prefs.dark ? <Sun size={16} /> : <Moon size={16} />}
+              {prefs.dark ? "التبديل للفاتح" : "تفعيل الداكن"}
+            </button>
+          </div>
+
+          <div className="settingsRow">
+            <div>
+              <strong>لون السمة</strong>
+              <br />
+              <small className="muted">اختر الطابع اللوني المناسب لك</small>
+            </div>
+            <div className="tools" style={{ flexWrap: "wrap" }}>
+              {themes.map(([key, label, color]) => (
+                <button
+                  key={key}
+                  className={`swatch ${(prefs.theme || "emerald") === key ? "active" : ""}`}
+                  onClick={() => setPref({ theme: key })}
+                >
+                  <i style={{ background: color }} />
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="settingsRow">
+            <div>
+              <strong>حجم خط الواجهة</strong>
+              <br />
+              <small className="muted">ينطبق على القوائم والبطاقات والنصوص</small>
+            </div>
             <div className="tools">
-              <button disabled={busy} className="primary" onClick={() => transfer(false)}>
-                رفع نسخة سحابية
-              </button>
-              <button disabled={busy} onClick={() => transfer(true)}>
-                استعادة من السحابة
+              {[
+                ["sm", "صغير"],
+                ["md", "عادي"],
+                ["lg", "كبير"],
+              ].map(([key, label]) => (
+                <button
+                  key={key}
+                  className={(prefs.uiSize || "md") === key ? "primary" : ""}
+                  onClick={() => setPref({ uiSize: key })}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="settingsRow">
+            <div>
+              <strong>تقليل الحركة</strong>
+              <br />
+              <small className="muted">إيقاف التأثيرات الانتقالية لسرعة واستقرار أعلى</small>
+            </div>
+            <button
+              className={prefs.reduceMotion ? "primary" : ""}
+              onClick={() => setPref({ reduceMotion: !prefs.reduceMotion })}
+            >
+              {prefs.reduceMotion ? "مفعّل" : "إيقاف"}
+            </button>
+          </div>
+
+          <div className="settingsRow">
+            <div>
+              <strong>الترتيب الأولي للتطبيق</strong>
+              <br />
+              <small className="muted">استعادة المظهر والخطوط للوضع الأصلي</small>
+            </div>
+            <button onClick={resetPreferences}>إعادة ضبط المظهر</button>
+          </div>
+        </section>
+      )}
+
+      {tab === "quran" && (
+        <section className="panel stack">
+          <h2>المصحف والقراءة</h2>
+
+          <div className="settingsRow">
+            <div>
+              <strong>خلفية ورق المصحف</strong>
+              <br />
+              <small className="muted">اختر لون الصفحة الأريح لقراءتك</small>
+            </div>
+            <div className="tools">
+              {[
+                ["ivory", "عاجي"],
+                ["sepia", "ورق قديم"],
+                ["night", "ليلي"],
+              ].map(([k, label]) => (
+                <button
+                  key={k}
+                  className={(prefs.paper || "ivory") === k ? "primary" : ""}
+                  onClick={() => setPref({ paper: k })}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="settingsRow">
+            <div>
+              <strong>نوع خط المصحف</strong>
+              <br />
+              <small className="muted">أميري تقليدي أو نسخ واضح</small>
+            </div>
+            <div className="tools">
+              <button
+                className={(prefs.quranFont || "amiri") === "amiri" ? "primary" : ""}
+                onClick={() => setPref({ quranFont: "amiri" })}
+              >
+                خط أميري
               </button>
               <button
-                disabled={busy}
-                onClick={async () => {
-                  await db?.auth.signOut();
-                  await DatabaseService.switchOwner("guest", false);
-                  account("");
-                  toast("تم تسجيل الخروج والعودة لوضع الضيف");
+                className={prefs.quranFont === "naskh" ? "primary" : ""}
+                onClick={() => setPref({ quranFont: "naskh" })}
+              >
+                خط نسخ
+              </button>
+            </div>
+          </div>
+
+          <div
+            className="settingsRow"
+            style={{ flexDirection: "column", alignItems: "stretch" }}
+          >
+            <div className="between">
+              <strong>حجم خط الآيات ({prefs.size || 29}px)</strong>
+              <small className="muted">معاينة مباشرة</small>
+            </div>
+            <input
+              type="range"
+              min={20}
+              max={48}
+              step={1}
+              value={prefs.size || 29}
+              onChange={(e) => setPref({ size: Number(e.target.value) })}
+            />
+            <p
+              className="mushaf"
+              style={{
+                fontSize: prefs.size || 29,
+                textAlign: "center",
+                margin: "6px 0",
+                fontFamily:
+                  prefs.quranFont === "naskh"
+                    ? "'Noto Naskh Arabic', Amiri, serif"
+                    : "Amiri, 'Noto Naskh Arabic', serif",
+              }}
+            >
+              بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
+            </p>
+          </div>
+
+          <div className="settingsRow">
+            <div>
+              <strong>التفسير الافتراضي</strong>
+              <br />
+              <small className="muted">يُفتح تلقائياً عند عرض التفسير داخل المصحف</small>
+            </div>
+            <select
+              value={prefs.defaultTafsir || "ar.muyassar"}
+              onChange={(e) => setPref({ defaultTafsir: e.target.value })}
+            >
+              {Object.entries(editions).map(([k, label]) => (
+                <option key={k} value={k}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </div>
+        </section>
+      )}
+
+      {tab === "prayer" && (
+        <section className="panel stack">
+          <h2>الصلاة والتنبيهات</h2>
+
+          <div className="settingsRow">
+            <div>
+              <strong>طريقة حساب المواقيت</strong>
+              <br />
+              <small className="muted">اختر الهيئة المعتمدة في بلدك</small>
+            </div>
+            <select
+              value={prefs.method || "UmmAlQura"}
+              onChange={(e) => setPref({ method: e.target.value })}
+            >
+              {Object.entries(CALC_METHODS).map(([k, v]) => (
+                <option key={k} value={k}>
+                  {v.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="settingsRow">
+            <div>
+              <strong>حساب وقت العصر</strong>
+              <br />
+              <small className="muted">المذهب الفقهي المعتمد لديك</small>
+            </div>
+            <select
+              value={prefs.madhab || "Shafi"}
+              onChange={(e) => setPref({ madhab: e.target.value })}
+            >
+              <option value="Shafi">الجمهور (شافعي / مالكي / حنبلي)</option>
+              <option value="Hanafi">المذهب الحنفي</option>
+            </select>
+          </div>
+
+          <div className="settingsRow">
+            <div>
+              <strong>تعديل التاريخ الهجري</strong>
+              <br />
+              <small className="muted">ضبط يدوي لمطابقة رؤية الهلال في بلدك</small>
+            </div>
+            <select
+              value={Number(prefs.hijriOffset || 0)}
+              onChange={(e) => setPref({ hijriOffset: Number(e.target.value) })}
+            >
+              <option value={-2}>-2 يوم</option>
+              <option value={-1}>-1 يوم</option>
+              <option value={0}>تلقائي (0)</option>
+              <option value={1}>+1 يوم</option>
+              <option value={2}>+2 يوم</option>
+            </select>
+          </div>
+
+          <div className="settingsRow">
+            <div>
+              <strong>التذكير قبل الأذان</strong>
+              <br />
+              <small className="muted">إرسال تنبيه تمهيدي قبل دخول الوقت</small>
+            </div>
+            <select
+              value={notifObj.preMinutes}
+              onChange={(e) =>
+                setNotif({ preMinutes: Number(e.target.value) })
+              }
+            >
+              <option value={0}>بدون تذكير</option>
+              <option value={5}>5 دقائق</option>
+              <option value={10}>10 دقائق</option>
+              <option value={15}>15 دقيقة</option>
+              <option value={20}>20 دقيقة</option>
+            </select>
+          </div>
+
+          <div className="settingsRow">
+            <div>
+              <strong>نغمة التنبيه</strong>
+              <br />
+              <small className="muted">تشغيل نغمة لطيفة عند حلول وقت الصلاة</small>
+            </div>
+            <button
+              className={notifObj.sound ? "primary" : ""}
+              onClick={() => setNotif({ sound: !notifObj.sound })}
+            >
+              {notifObj.sound ? "مفعّلة" : "صامتة"}
+            </button>
+          </div>
+
+          <div className="settingsRow">
+            <div>
+              <strong>الصلوات المفعّل تنبيهها</strong>
+              <br />
+              <small className="muted">تخصيص كل صلاة على حدة</small>
+            </div>
+            <div className="tools" style={{ flexWrap: "wrap" }}>
+              {[
+                [0, "الفجر"],
+                [2, "الظهر"],
+                [3, "العصر"],
+                [4, "المغرب"],
+                [5, "العشاء"],
+              ].map(([idx, label]) => {
+                const i = Number(idx);
+                const on = notifObj.prayers[i];
+                return (
+                  <button
+                    key={i}
+                    className={on ? "primary" : ""}
+                    onClick={() =>
+                      setNotif({
+                        prayers: { ...notifObj.prayers, [i]: !on },
+                      })
+                    }
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <button className="primary" onClick={() => go("prayer")}>
+            فتح صفحة المواقيت وتغيير المدينة
+          </button>
+        </section>
+      )}
+
+      {tab === "audio" && (
+        <section className="panel stack">
+          <h2>الصوتيات والتلاوة</h2>
+
+          <div className="settingsRow">
+            <div>
+              <strong>القارئ الافتراضي</strong>
+              <br />
+              <small className="muted">يُستخدم في قراءة الآيات داخل المصحف</small>
+            </div>
+            <select
+              value={prefs.voice || AYAH_RECITERS[0].id}
+              onChange={(e) => setPref({ voice: e.target.value })}
+            >
+              {AYAH_RECITERS.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="settingsRow">
+            <div>
+              <strong>سرعة التشغيل الافتراضية</strong>
+              <br />
+              <small className="muted">تطبَّق على المشغّل الصوتي</small>
+            </div>
+            <div className="tools">
+              {[0.75, 1, 1.25, 1.5].map((rate) => (
+                <button
+                  key={rate}
+                  className={(prefs.audioRate || 1) === rate ? "primary" : ""}
+                  onClick={() => {
+                    setPref({ audioRate: rate });
+                    AudioService.setRate(rate);
+                  }}
+                >
+                  {rate}x
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="settingsRow">
+            <div>
+              <strong>التلاوات المحفوظة دون إنترنت</strong>
+              <br />
+              <small className="muted">
+                عدد السور المحفوظة حالياً: {cachedAudioCount}
+              </small>
+            </div>
+            <div className="tools">
+              <button onClick={() => go("audio")}>إدارة التلاوات</button>
+              {cachedAudioCount > 0 && (
+                <button className="dangerBtn" onClick={clearOfflineAudio}>
+                  مسح المحفوظات الصوتية
+                </button>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {tab === "worship" && (
+        <section className="panel stack">
+          <h2>الأذكار والختمة والتسبيح</h2>
+
+          <div className="settingsRow">
+            <div>
+              <strong>الهدف اليومي للختمة (صفحات)</strong>
+              <br />
+              <small className="muted">مثال: 20 صفحة يومياً لختم المصحف في شهر</small>
+            </div>
+            <select
+              value={prefs.dailyGoalPages || 20}
+              onChange={(e) =>
+                setPref({ dailyGoalPages: Number(e.target.value) })
+              }
+            >
+              {[4, 10, 20, 30, 40, 60].map((p) => (
+                <option key={p} value={p}>
+                  {p} صفحة / يوم
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="settingsRow">
+            <div>
+              <strong>هدف التسبيح الافتراضي</strong>
+              <br />
+              <small className="muted">العدد المقترح لكل جولة تسبيح</small>
+            </div>
+            <div className="tools">
+              {[33, 99, 100, 1000].map((n) => (
+                <button
+                  key={n}
+                  className={(prefs.tasbihGoal || 33) === n ? "primary" : ""}
+                  onClick={() => setPref({ tasbihGoal: n })}
+                >
+                  {n}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="settingsRow">
+            <div>
+              <strong>الاهتزاز عند التسبيح</strong>
+              <br />
+              <small className="muted">إحساس خفيف بالضغط على الهواتف الداعمة</small>
+            </div>
+            <button
+              className={prefs.vibrate !== false ? "primary" : ""}
+              onClick={() => setPref({ vibrate: prefs.vibrate === false })}
+            >
+              {prefs.vibrate !== false ? "مفعّل" : "إيقاف"}
+            </button>
+          </div>
+
+          <div className="settingsRow">
+            <div>
+              <strong>بطاقة الأذكار اليومية</strong>
+              <br />
+              <small className="muted">عرض بطاقة الذكر اليومي في الصفحة الرئيسية</small>
+            </div>
+            <button
+              className={prefs.showDailyAdhkar !== false ? "primary" : ""}
+              onClick={() =>
+                setPref({ showDailyAdhkar: prefs.showDailyAdhkar === false })
+              }
+            >
+              {prefs.showDailyAdhkar !== false ? "ظاهرة" : "مخفية"}
+            </button>
+          </div>
+        </section>
+      )}
+
+      {tab === "account" && (
+        <div className="stack">
+          <section className="panel stack">
+            <h2>الاستخدام دون إنترنت والنسخ الاحتياطي</h2>
+            <p className="muted">
+              تُحفظ علاماتك ومفضلاتك وتقدمك وملاحظاتك تلقائياً على هذا الجهاز.
+              يمكنك تنزيل المحتوى النصي للعمل الكامل بدون اتصال بالإنترنت.
+            </p>
+            <div className="tools" style={{ flexWrap: "wrap" }}>
+              <button disabled={busy} className="primary" onClick={offline}>
+                <Download size={17} />
+                {busy ? "جارٍ التنزيل…" : "تنزيل النصوص للعمل دون إنترنت"}
+              </button>
+              {installPrompt && (
+                <button onClick={installApp}>
+                  <Download size={17} /> تثبيت التطبيق على الجهاز
+                </button>
+              )}
+              <button
+                onClick={() => {
+                  const blob = new Blob([DatabaseService.exportJson()], {
+                    type: "application/json",
+                  });
+                  const a = document.createElement("a");
+                  a.href = URL.createObjectURL(blob);
+                  a.download = `taaa-backup-${new Date().toLocaleDateString("sv-SE")}.json`;
+                  a.click();
+                  URL.revokeObjectURL(a.href);
+                  toast("تم تصدير النسخة الاحتياطية");
                 }}
               >
-                تسجيل الخروج
+                تصدير نسخة احتياطية
               </button>
-            </div>
-          </>
-        ) : (
-          <div className="stack">
-            <div className="tools">
-              <button
-                type="button"
-                className={authMode === "login" ? "primary" : ""}
-                onClick={() => setAuthMode("login")}
-              >
-                تسجيل الدخول
-              </button>
-              <button
-                type="button"
-                className={authMode === "signup" ? "primary" : ""}
-                onClick={() => setAuthMode("signup")}
-              >
-                إنشاء حساب جديد
-              </button>
-              <button
-                type="button"
-                className={authMode === "magic" ? "primary" : ""}
-                onClick={() => setAuthMode("magic")}
-              >
-                رابط دخول بالبريد
-              </button>
-            </div>
-            <form className="tools" onSubmit={handleAuth}>
-              <input
-                type="email"
-                required
-                autoComplete="email"
-                placeholder="البريد الإلكتروني"
-                value={email}
-                onChange={(e) => set(e.target.value)}
-              />
-              {authMode !== "magic" && (
+              <label style={{ cursor: "pointer" }}>
                 <input
-                  type="password"
-                  required
-                  minLength={6}
-                  autoComplete={authMode === "signup" ? "new-password" : "current-password"}
-                  placeholder="كلمة المرور (6 أحرف على الأقل)"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  type="file"
+                  accept="application/json,.json"
+                  style={{ display: "none" }}
+                  onChange={(e) => {
+                    importBackup(e.target.files?.[0]);
+                    e.target.value = "";
+                  }}
                 />
-              )}
-              <button disabled={busy} className="primary">
-                {busy
-                  ? "جارٍ المعالجة…"
-                  : authMode === "login"
-                    ? "دخول"
-                    : authMode === "signup"
-                      ? "إنشاء حساب"
-                      : "إرسال رابط الدخول"}
-              </button>
-            </form>
-            <small className="muted">
-              تتم مزامنة العلامات، المفضلة، الختمة، الحفظ، الملاحظات، قوائم التشغيل، وتفضيلاتك بأمان عبر RLS.
-            </small>
-          </div>
-        )}
-      </section>
+                <span
+                  className="pill"
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    padding: "9px 14px",
+                  }}
+                >
+                  استيراد نسخة احتياطية
+                </span>
+              </label>
+            </div>
+          </section>
 
-      <section className="panel stack">
-        <h2>المصادر الموثوقة والتراخيص</h2>
-        <a href="https://github.com/risan/quran-json" target="_blank" rel="noreferrer">
-          النص العثماني: Risan Bagja Pradana • Quran JSON 3.1.2 (CC BY-SA 4.0)
-        </a>
-        <a href="https://alquran.cloud/api" target="_blank" rel="noreferrer">
-          AlQuran Cloud • فهرسة الصفحات والأجزاء والحزب والتفاسير والتلاوات
-        </a>
-        <a href="https://quranenc.com/en/home/api/" target="_blank" rel="noreferrer">
-          QuranEnc API • المختصر في التفسير والترجمات المعتمدة
-        </a>
-        <a href="https://api-docs.quran.foundation/" target="_blank" rel="noreferrer">
-          Quran Foundation / Quran.com API v4 • معاني الكلمات
-        </a>
-        <a href="https://docs.mp3quran.net/" target="_blank" rel="noreferrer">
-          MP3Quran API v3/v4 • مكتبة القراء والروايات الكاملة
-        </a>
-        <a href="https://aladhan.com/prayer-times-api" target="_blank" rel="noreferrer">
-          AlAdhan API • التحقق المباشر من مواقيت الصلاة
-        </a>
-        <a href="https://github.com/fawazahmed0/hadith-api" target="_blank" rel="noreferrer">
-          كتب الحديث: fawazahmed0 Hadith API • Unlicense
-        </a>
-        <a href="https://github.com/Seen-Arabic/Morning-And-Evening-Adhkar-DB" target="_blank" rel="noreferrer">
-          أذكار الصباح والمساء • Seen Arabic
-        </a>
-        <a href="https://github.com/asellam/HisnElMuslim" target="_blank" rel="noreferrer">
-          حصن المسلم (133 باباً) • Abdellah Sellam • MIT
-        </a>
-        <a href="/Seen.txt">ترخيص MIT للأذكار</a>
-        <a href="/Hisn.txt">ترخيص MIT لحصن المسلم</a>
-        <a href="https://github.com/batoulapps/adhan-js" target="_blank" rel="noreferrer">
-          الحساب الفلكي المحلي لمواقيت الصلاة والقبلة: Adhan JS • MIT
-        </a>
-      </section>
+          <section className="panel stack">
+            <h2>الحساب والمزامنة السحابية</h2>
+            {!db ? (
+              <p className="muted">
+                أنت تستخدم الموقع حالياً بوضع الحفظ المحلي على هذا الجهاز.
+              </p>
+            ) : user ? (
+              <>
+                <p>
+                  مسجّل الدخول: <strong>{user}</strong>
+                  {lastSync ? ` • آخر مزامنة: ${lastSync}` : ""}
+                </p>
+                <div className="tools" style={{ flexWrap: "wrap" }}>
+                  <button
+                    disabled={busy}
+                    className="primary"
+                    onClick={() => transfer(false)}
+                  >
+                    حفظ بياناتي في السحابة
+                  </button>
+                  <button disabled={busy} onClick={() => transfer(true)}>
+                    استعادة بياناتي من السحابة
+                  </button>
+                  <button
+                    disabled={busy}
+                    onClick={async () => {
+                      await db?.auth.signOut();
+                      await DatabaseService.switchOwner("guest", false);
+                      account("");
+                      toast("تم تسجيل الخروج بنجاح");
+                    }}
+                  >
+                    تسجيل الخروج
+                  </button>
+                </div>
+              </>
+            ) : (
+              <div className="stack">
+                <div className="tools" style={{ flexWrap: "wrap" }}>
+                  <button
+                    type="button"
+                    className={authMode === "login" ? "primary" : ""}
+                    onClick={() => setAuthMode("login")}
+                  >
+                    تسجيل الدخول
+                  </button>
+                  <button
+                    type="button"
+                    className={authMode === "signup" ? "primary" : ""}
+                    onClick={() => setAuthMode("signup")}
+                  >
+                    إنشاء حساب جديد
+                  </button>
+                  <button
+                    type="button"
+                    className={authMode === "magic" ? "primary" : ""}
+                    onClick={() => setAuthMode("magic")}
+                  >
+                    رابط دخول بالبريد
+                  </button>
+                </div>
+                <form
+                  className="tools"
+                  style={{ flexWrap: "wrap" }}
+                  onSubmit={handleAuth}
+                >
+                  <input
+                    type="email"
+                    required
+                    autoComplete="email"
+                    placeholder="البريد الإلكتروني"
+                    value={email}
+                    onChange={(e) => set(e.target.value)}
+                  />
+                  {authMode !== "magic" && (
+                    <input
+                      type="password"
+                      required
+                      minLength={6}
+                      autoComplete={
+                        authMode === "signup"
+                          ? "new-password"
+                          : "current-password"
+                      }
+                      placeholder="كلمة المرور (6 أحرف على الأقل)"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                    />
+                  )}
+                  <button disabled={busy} className="primary">
+                    {busy
+                      ? "جارٍ المعالجة…"
+                      : authMode === "login"
+                        ? "دخول"
+                        : authMode === "signup"
+                          ? "إنشاء حساب"
+                          : "إرسال رابط الدخول"}
+                  </button>
+                </form>
+                <small className="muted">
+                  تتم مزامنة العلامات والمفضلة والختمة والحفظ والملاحظات وقوائم
+                  التشغيل وتفضيلاتك بين جميع أجهزتك بأمان.
+                </small>
+              </div>
+            )}
+          </section>
+
+          <section className="panel stack">
+            <h2>إدارة البيانات المحلية</h2>
+            <p className="muted">
+              يمكنك إعادة ضبط التفضيلات أو مسح البيانات المحفوظة على هذا الجهاز.
+            </p>
+            <div className="tools" style={{ flexWrap: "wrap" }}>
+              <button onClick={resetPreferences}>إعادة ضبط الإعدادات</button>
+              <button
+                className="dangerBtn"
+                onClick={() => {
+                  if (
+                    !confirm(
+                      "سيتم مسح العلامات والمفضلة والملاحظات والتقدم المحلي على هذا الجهاز. هل أنت متأكد؟",
+                    )
+                  )
+                    return;
+                  DatabaseService.merge({
+                    bookmarks: {},
+                    favorite_verses: {},
+                    favorite_hadiths: {},
+                    favorite_surahs: {},
+                    personal_notes: {},
+                    adhkar_progress: {},
+                    khatma_progress: null,
+                    hifz_progress: null,
+                    playlists: [],
+                    daily_activity: {},
+                    reading_progress: 1,
+                  });
+                  toast("تم مسح البيانات المحلية");
+                }}
+              >
+                مسح البيانات المحلية
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   );
 }
@@ -943,7 +1532,7 @@ export default function App() {
       {
         all: "جميع الأقسام",
         saved: "المحفوظات والملاحظات",
-        settings: "الإعدادات والمصادر",
+        settings: "الإعدادات",
         search: "البحث الشامل",
         read: "المصحف الشريف",
       } as Record<string, string>
@@ -1022,8 +1611,19 @@ export default function App() {
     }
   }
 
+  const prefs = s.user_preferences || {};
+  const appClasses = [
+    "app",
+    prefs.dark ? "dark" : "",
+    prefs.theme && prefs.theme !== "emerald" ? `theme-${prefs.theme}` : "",
+    prefs.uiSize && prefs.uiSize !== "md" ? `ui-${prefs.uiSize}` : "",
+    prefs.reduceMotion ? "reduce-motion" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
   return (
-    <div className={"app " + (s.user_preferences?.dark ? "dark" : "")}>
+    <div className={appClasses}>
       <Alerts />
       <Header
         route={page}
@@ -1056,7 +1656,7 @@ export default function App() {
             </span>
             <button onClick={() => go("settings")}>
               <Settings size={17} />
-              الإعدادات والمصادر
+              الإعدادات
             </button>
           </footer>
         </main>
