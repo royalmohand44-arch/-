@@ -1,0 +1,259 @@
+import 'dart:io';
+import 'package:android_alarm_manager_plus/android_alarm_manager_plus.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:timezone/data/latest_all.dart' as tz_data;
+import 'package:timezone/timezone.dart' as tz;
+import 'prayer_service.dart';
+import 'settings_service.dart';
+
+const String kAzanChannelId = 'taaa_azan_channel_v2';
+const String kAzanChannelName = 'تنبيهات الأذان';
+const String kAzanSilentChannelId = 'taaa_azan_silent_v2';
+
+@pragma('vm:entry-point')
+Future<void> azanBackgroundAlarmCallback(int id) async {
+  // Fires via android_alarm_manager_plus even when app is closed or idle.
+  // Displays a high-priority local notification with custom raw/azan.mp3 sound.
+  final plugin = FlutterLocalNotificationsPlugin();
+  const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
+  await plugin.initialize(const InitializationSettings(android: androidInit));
+
+  final prayerNames = ['الفجر', 'الشروق', 'الظهر', 'العصر', 'المغرب', 'العشاء'];
+  final idx = id % 10;
+  final label = (idx >= 0 && idx < prayerNames.length) ? prayerNames[idx] : 'الصلاة';
+
+  await plugin.show(
+    id,
+    'حان وقت صلاة $label',
+    'حَيَّ عَلَى الصَّلَاةِ — حي على الفلاح',
+    const NotificationDetails(
+      android: AndroidNotificationDetails(
+        kAzanChannelId,
+        kAzanChannelName,
+        channelDescription: 'تنبيهات مواقيت الصلاة بصوت الأذان',
+        importance: Importance.max,
+        priority: Priority.max,
+        sound: RawResourceAndroidNotificationSound('azan'),
+        playSound: true,
+        enableVibration: true,
+        fullScreenIntent: true,
+        category: AndroidNotificationCategory.alarm,
+      ),
+    ),
+  );
+}
+
+class NotificationService {
+  final FlutterLocalNotificationsPlugin _plugin =
+      FlutterLocalNotificationsPlugin();
+
+  bool _initialized = false;
+
+  Future<void> init() async {
+    if (_initialized) return;
+    tz_data.initializeTimeZones();
+
+    const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
+    const iosInit = DarwinInitializationSettings(
+      requestAlertPermission: true,
+      requestBadgePermission: true,
+      requestSoundPermission: true,
+    );
+
+    await _plugin.initialize(
+      const InitializationSettings(android: androidInit, iOS: iosInit),
+    );
+
+    if (Platform.isAndroid) {
+      final androidImpl = _plugin.resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>();
+      await androidImpl?.createNotificationChannel(
+        const AndroidNotificationChannel(
+          kAzanChannelId,
+          kAzanChannelName,
+          description: 'تنبيهات مواقيت الصلاة بصوت الأذان',
+          importance: Importance.max,
+          sound: RawResourceAndroidNotificationSound('azan'),
+          playSound: true,
+          enableVibration: true,
+        ),
+      );
+      await androidImpl?.createNotificationChannel(
+        const AndroidNotificationChannel(
+          kAzanSilentChannelId,
+          'تنبيهات الصلاة (صامت)',
+          description: 'تنبيهات مواقيت الصلاة بدون صوت',
+          importance: Importance.high,
+          playSound: false,
+          enableVibration: true,
+        ),
+      );
+      try {
+        await AndroidAlarmManager.initialize();
+      } catch (_) {}
+    }
+
+    _initialized = true;
+  }
+
+  Future<bool> requestPermissions() async {
+    await init();
+    if (Platform.isAndroid) {
+      final androidImpl = _plugin.resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>();
+      final notifOk =
+          await androidImpl?.requestNotificationsPermission() ?? true;
+      try {
+        await androidImpl?.requestExactAlarmsPermission();
+      } catch (_) {}
+      return notifOk;
+    }
+    if (Platform.isIOS) {
+      final iosImpl = _plugin.resolvePlatformSpecificImplementation<
+          IOSFlutterLocalNotificationsPlugin>();
+      return await iosImpl?.requestPermissions(
+            alert: true,
+            badge: true,
+            sound: true,
+          ) ??
+          true;
+    }
+    return true;
+  }
+
+  Future<void> scheduleDailyPrayers({
+    required SettingsService settings,
+    required PrayerService prayerService,
+  }) async {
+    await init();
+    await _plugin.cancelAll();
+
+    if (!settings.notifEnabled) return;
+
+    final now = DateTime.now();
+    // Schedule today + tomorrow prayers for reliable background Azan
+    for (var dayOffset = 0; dayOffset < 2; dayOffset++) {
+      final targetDate = now.add(Duration(days: dayOffset));
+      final entries = prayerService.calculateForDate(targetDate);
+
+      for (final p in entries) {
+        if (!p.isPrayer) continue;
+        if (settings.prayerToggles[p.index] == false) continue;
+
+        final fireTime = p.time;
+        if (fireTime.isBefore(now.add(const Duration(seconds: 10)))) continue;
+
+        final id = 1000 + dayOffset * 10 + p.index;
+        final scheduled = tz.TZDateTime.from(fireTime, tz.local);
+
+        final details = NotificationDetails(
+          android: AndroidNotificationDetails(
+            settings.notifSound ? kAzanChannelId : kAzanSilentChannelId,
+            settings.notifSound ? kAzanChannelName : 'تنبيهات الصلاة (صامت)',
+            importance: Importance.max,
+            priority: Priority.max,
+            playSound: settings.notifSound,
+            sound: settings.notifSound
+                ? const RawResourceAndroidNotificationSound('azan')
+                : null,
+            enableVibration: true,
+            category: AndroidNotificationCategory.alarm,
+          ),
+          iOS: DarwinNotificationDetails(
+            presentAlert: true,
+            presentSound: settings.notifSound,
+          ),
+        );
+
+        try {
+          await _plugin.zonedSchedule(
+            id,
+            'حان وقت صلاة ${p.name}',
+            'حَيَّ عَلَى الصَّلَاةِ — حي على الفلاح',
+            scheduled,
+            details,
+            androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+            uiLocalNotificationDateInterpretation:
+                UILocalNotificationDateInterpretation.absoluteTime,
+          );
+        } catch (_) {
+          // Fallback if exact alarms permission not yet granted
+          try {
+            await _plugin.zonedSchedule(
+              id,
+              'حان وقت صلاة ${p.name}',
+              'حَيَّ عَلَى الصَّلَاةِ — حي على الفلاح',
+              scheduled,
+              details,
+              androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+              uiLocalNotificationDateInterpretation:
+                  UILocalNotificationDateInterpretation.absoluteTime,
+            );
+          } catch (_) {}
+        }
+
+        // Also register an exact Android AlarmManager wake-up for Azan
+        if (Platform.isAndroid && settings.notifSound && dayOffset == 0) {
+          try {
+            await AndroidAlarmManager.oneShotAt(
+              fireTime,
+              2000 + p.index,
+              azanBackgroundAlarmCallback,
+              exact: true,
+              wakeup: true,
+              rescheduleOnReboot: true,
+              allowWhileIdle: true,
+            );
+          } catch (_) {}
+        }
+
+        // Optional pre-prayer reminder
+        if (settings.preMinutes > 0) {
+          final preTime =
+              fireTime.subtract(Duration(minutes: settings.preMinutes));
+          if (preTime.isAfter(now.add(const Duration(seconds: 10)))) {
+            try {
+              await _plugin.zonedSchedule(
+                3000 + dayOffset * 10 + p.index,
+                'تذكير قبل صلاة ${p.name}',
+                'متبقٍ ${settings.preMinutes} دقائق على أذان ${p.name}',
+                tz.TZDateTime.from(preTime, tz.local),
+                const NotificationDetails(
+                  android: AndroidNotificationDetails(
+                    kAzanSilentChannelId,
+                    'تنبيهات الصلاة (صامت)',
+                    importance: Importance.high,
+                    priority: Priority.high,
+                  ),
+                ),
+                androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+                uiLocalNotificationDateInterpretation:
+                    UILocalNotificationDateInterpretation.absoluteTime,
+              );
+            } catch (_) {}
+          }
+        }
+      }
+    }
+  }
+
+  Future<void> showTestNotification(String prayerName) async {
+    await init();
+    await _plugin.show(
+      999,
+      'اختبار أذان $prayerName',
+      'التنبيهات والأذان تعمل بنجاح',
+      const NotificationDetails(
+        android: AndroidNotificationDetails(
+          kAzanChannelId,
+          kAzanChannelName,
+          importance: Importance.max,
+          priority: Priority.max,
+          sound: RawResourceAndroidNotificationSound('azan'),
+          playSound: true,
+          enableVibration: true,
+        ),
+      ),
+    );
+  }
+}

@@ -1,0 +1,492 @@
+import 'dart:async';
+import 'package:flutter/material.dart';
+import '../app_state.dart';
+import '../data/cities.dart';
+import '../services/prayer_service.dart';
+import '../theme/app_theme.dart';
+import 'audio_screen.dart';
+import 'khatma_screen.dart';
+import 'names_screen.dart';
+import 'qibla_screen.dart';
+import 'reader_screen.dart';
+import 'settings_screen.dart';
+import 'tasbih_screen.dart';
+
+class HomeScreen extends StatefulWidget {
+  final ValueChanged<int> onSwitchTab;
+
+  const HomeScreen({super.key, required this.onSwitchTab});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  Timer? _timer;
+  DateTime _now = DateTime.now();
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() => _now = DateTime.now());
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  String _arabicDate(DateTime d) {
+    const weekdays = [
+      'الاثنين',
+      'الثلاثاء',
+      'الأربعاء',
+      'الخميس',
+      'الجمعة',
+      'السبت',
+      'الأحد',
+    ];
+    const months = [
+      'يناير',
+      'فبراير',
+      'مارس',
+      'أبريل',
+      'مايو',
+      'يونيو',
+      'يوليو',
+      'أغسطس',
+      'سبتمبر',
+      'أكتوبر',
+      'نوفمبر',
+      'ديسمبر',
+    ];
+    return '${weekdays[d.weekday - 1]} ${d.day} ${months[d.month - 1]} ${d.year}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final services = AppServices.of(context);
+    final c = context.appColors;
+    final settings = services.settings;
+
+    return ListenableBuilder(
+      listenable: settings,
+      builder: (context, _) {
+        final next = services.prayer.nextPrayer(_now);
+        final remaining = next.time.difference(_now);
+        final todayTimes = services.prayer.calculateForDate(_now);
+        final dailyVerse = services.repo.dailyVerse();
+        final logged = settings.todayLoggedCount();
+        final width = MediaQuery.sizeOf(context).width;
+        final isTablet = width >= 720;
+
+        return SafeArea(
+          bottom: false,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 110),
+            children: [
+              // Clean circular header (no hamburger menu)
+              Row(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: Image.asset(
+                      'assets/images/app_icon.png',
+                      width: 38,
+                      height: 38,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'طاعة',
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                            color: c.text,
+                          ),
+                        ),
+                        Text(
+                          _arabicDate(_now),
+                          style: TextStyle(fontSize: 12, color: c.muted),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton.outlined(
+                    style: IconButton.styleFrom(
+                      side: BorderSide(color: c.line),
+                      backgroundColor: c.card,
+                    ),
+                    onPressed: () => settings.setDark(!settings.dark),
+                    icon: Icon(
+                      settings.dark
+                          ? Icons.light_mode_rounded
+                          : Icons.dark_mode_rounded,
+                      color: c.main,
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  IconButton.outlined(
+                    style: IconButton.styleFrom(
+                      side: BorderSide(color: c.line),
+                      backgroundColor: c.card,
+                    ),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                    ),
+                    icon: Icon(Icons.settings_rounded, color: c.text, size: 20),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+
+              // Next prayer hero card
+              Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(26),
+                  gradient: LinearGradient(
+                    begin: Alignment.topRight,
+                    end: Alignment.bottomLeft,
+                    colors: c.isDark
+                        ? [const Color(0xFF0E4A3B), const Color(0xFF0B241E)]
+                        : [const Color(0xFF04735B), const Color(0xFF075246)],
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: c.main.withValues(alpha: 0.22),
+                      blurRadius: 18,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.16),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.location_on_rounded,
+                                    color: Colors.white, size: 14),
+                                const SizedBox(width: 4),
+                                Text(
+                                  settings.cityName,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Spacer(),
+                          Text(
+                            PrayerService.formatTime(next.time),
+                            style: const TextStyle(
+                              color: Color(0xFFEFC87B),
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      Text(
+                        'الصلاة القادمة: ${next.name}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 22,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'متبقٍ ${PrayerService.formatCountdown(remaining)}',
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.88),
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: kActualPrayerIndices.map((idx) {
+                            final p = todayTimes.firstWhere((e) => e.index == idx);
+                            final isNext = p.index == next.index;
+                            return Container(
+                              margin: const EdgeInsetsDirectional.only(end: 8),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 12, vertical: 8),
+                              decoration: BoxDecoration(
+                                color: isNext
+                                    ? Colors.white
+                                    : Colors.white.withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              child: Column(
+                                children: [
+                                  Text(
+                                    p.name,
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: isNext
+                                          ? const Color(0xFF04735B)
+                                          : Colors.white70,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    PrayerService.formatTime(p.time),
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w800,
+                                      color: isNext
+                                          ? const Color(0xFF04735B)
+                                          : Colors.white,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+
+              // Continue Reading + Daily Progress (responsive row on tablet)
+              if (isTablet)
+                Row(
+                  children: [
+                    Expanded(child: _continueCard(context, settings.lastPage)),
+                    const SizedBox(width: 12),
+                    Expanded(child: _progressCard(context, logged)),
+                  ],
+                )
+              else ...[
+                _continueCard(context, settings.lastPage),
+                const SizedBox(height: 12),
+                _progressCard(context, logged),
+              ],
+              const SizedBox(height: 14),
+
+              // Quick access grid
+              GridView.count(
+                crossAxisCount: isTablet ? 4 : 2,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                crossAxisSpacing: 10,
+                mainAxisSpacing: 10,
+                childAspectRatio: 2.35,
+                children: [
+                  _quickTile(context, Icons.explore_rounded, 'القبلة',
+                      () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const QiblaScreen()))),
+                  _quickTile(context, Icons.headphones_rounded, 'التلاوات',
+                      () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AudioScreen()))),
+                  _quickTile(context, Icons.fingerprint_rounded, 'السبحة',
+                      () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TasbihScreen()))),
+                  _quickTile(context, Icons.auto_awesome_rounded, 'أسماء الله',
+                      () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NamesScreen()))),
+                  _quickTile(context, Icons.track_changes_rounded, 'الختمة',
+                      () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const KhatmaScreen()))),
+                  _quickTile(context, Icons.menu_book_rounded, 'المصحف',
+                      () => widget.onSwitchTab(2)),
+                ],
+              ),
+              const SizedBox(height: 14),
+
+              // Daily ayah card
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(Icons.auto_awesome_rounded,
+                              color: c.gold, size: 18),
+                          const SizedBox(width: 6),
+                          Text(
+                            'آية اليوم',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              color: c.main,
+                              fontSize: 14,
+                            ),
+                          ),
+                          const Spacer(),
+                          Text(
+                            'سورة ${dailyVerse.surahName} • آية ${dailyVerse.num}',
+                            style: TextStyle(fontSize: 12, color: c.muted),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        dailyVerse.text,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontFamily: 'UthmanicHafs',
+                          fontSize: 22,
+                          height: 1.9,
+                          color: c.text,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _continueCard(BuildContext context, int page) {
+    final c = context.appColors;
+    return Card(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => ReaderScreen(initialPage: page)),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              CircleAvatar(
+                backgroundColor: c.soft,
+                foregroundColor: c.main,
+                child: const Icon(Icons.menu_book_rounded),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'متابعة القراءة',
+                      style: TextStyle(
+                          fontWeight: FontWeight.w800, color: c.text),
+                    ),
+                    Text(
+                      'صفحة $page من 604',
+                      style: TextStyle(fontSize: 12, color: c.muted),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.arrow_back_ios_new_rounded, size: 16, color: c.muted),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _progressCard(BuildContext context, int logged) {
+    final c = context.appColors;
+    final ratio = (logged / 5).clamp(0.0, 1.0);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Text(
+                  'صلوات اليوم',
+                  style: TextStyle(fontWeight: FontWeight.w800, color: c.text),
+                ),
+                const Spacer(),
+                Text(
+                  '$logged / 5',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    color: c.main,
+                    fontSize: 13,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: LinearProgressIndicator(
+                value: ratio,
+                minHeight: 8,
+                backgroundColor: c.soft,
+                valueColor: AlwaysStoppedAnimation(c.main),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _quickTile(
+      BuildContext context, IconData icon, String label, VoidCallback onTap) {
+    final c = context.appColors;
+    return Card(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: Row(
+            children: [
+              CircleAvatar(
+                radius: 18,
+                backgroundColor: c.soft,
+                foregroundColor: c.main,
+                child: Icon(icon, size: 18),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: c.text,
+                    fontSize: 13.5,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
