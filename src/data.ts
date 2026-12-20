@@ -21,12 +21,7 @@ export const init = () => DatabaseService.init();
 export const put = (key: string, value: any) => DatabaseService.put(key, value);
 export const sync = (download: boolean) => DatabaseService.sync(download);
 
-export const go = (path: string) => {
-  if (location.hash !== "#" + path) {
-    history.pushState({ inside: true }, "", "#" + path);
-    window.dispatchEvent(new Event("hashchange"));
-  }
-};
+import { go } from "./nav";
 
 export const norm = normalizeArabic;
 
