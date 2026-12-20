@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
-/// Centralized registry of verified, offline-bundled WebP photography assets.
-/// All images are bundled inside `assets/images/` and rendered exclusively
-/// via `Image.asset` so they work offline from the very first launch.
+/// Centralized registry of offline-bundled photography assets.
+/// All images are bundled inside `assets/images/` and rendered with
+/// `Image.asset`, so they work offline from the very first launch.
 abstract final class TaaaPhotos {
   static const String cairoMosque = 'assets/images/cairo_mosque.webp';
   static const String quranCard = 'assets/images/quran_card.webp';
