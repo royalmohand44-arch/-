@@ -312,6 +312,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
     required double availableWidth,
     required double baseFontSize,
     required Color ink,
+    required bool centerLine,
   }) {
     final rawLine = line.glyphs.map((glyph) => glyph.character).join(' ');
     final measure = TextPainter(
@@ -330,7 +331,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
     return Row(
       textDirection: TextDirection.rtl,
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      mainAxisAlignment:
+          centerLine ? MainAxisAlignment.center : MainAxisAlignment.spaceBetween,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: line.glyphs.map((glyph) {
         final selected = _selectedVerse != null &&
@@ -441,6 +443,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                   availableWidth: max(1, constraints.maxWidth),
                   baseFontSize: baseFontSize,
                   ink: ink,
+                  centerLine: page.pageNumber <= 2 || line.glyphs.length <= 7,
                 ),
               ),
             ),
