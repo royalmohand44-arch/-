@@ -224,14 +224,53 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
                                   ),
                                 ),
                                 const SizedBox(height: 12),
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(10),
+                                  child: TweenAnimationBuilder<double>(
+                                    tween: Tween<double>(
+                                      begin: 0,
+                                      end: z.count <= 0
+                                          ? 1
+                                          : ((z.count - left) / z.count)
+                                              .clamp(0.0, 1.0),
+                                    ),
+                                    duration: const Duration(milliseconds: 280),
+                                    curve: Curves.easeOutCubic,
+                                    builder: (context, value, _) =>
+                                        LinearProgressIndicator(
+                                      value: value,
+                                      minHeight: 5,
+                                      backgroundColor: c.soft,
+                                      valueColor:
+                                          AlwaysStoppedAnimation<Color>(
+                                        done ? c.main : c.gold,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
                                 Row(
                                   children: [
-                                    LuxuryStatusBadge(
+                                    AnimatedSwitcher(
+                                      duration:
+                                          const Duration(milliseconds: 180),
+                                      transitionBuilder: (child, animation) =>
+                                          FadeTransition(
+                                        opacity: animation,
+                                        child: ScaleTransition(
+                                          scale: animation,
+                                          child: child,
+                                        ),
+                                      ),
+                                      child: LuxuryStatusBadge(
+                                        key: ValueKey('$key:$left'),
+
                                       label: done
                                           ? 'تم الذكر • ${z.count} / ${z.count}'
                                           : 'قرأت: ${z.count - left} / ${z.count}',
                                       active: done,
-                                      icon: Icons.verified_rounded,
+                                        icon: Icons.verified_rounded,
+                                      ),
                                     ),
                                     const Spacer(),
                                     if (done)
