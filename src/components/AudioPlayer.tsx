@@ -8,6 +8,7 @@ import {
   Pause,
   Play,
   Plus,
+  Radio,
   Repeat,
   Repeat1,
   Search,
@@ -207,7 +208,7 @@ export function AudioLibrary({ q }: { q: Surah[] }) {
   const s = useStore();
   const playlists: AudioPlaylist[] = s.playlists || [];
   const lastAudio = s.user_preferences?.lastAudio;
-  const [tab, setTab] = useState<"mp3" | "ayah" | "playlists">("mp3");
+  const [tab, setTab] = useState<"mp3" | "ayah" | "radio" | "playlists">("mp3");
   const [reciters, setReciters] = useState<MP3Reciter[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadErr, setLoadErr] = useState(false);
@@ -469,6 +470,12 @@ export function AudioLibrary({ q }: { q: Surah[] }) {
           <Play size={17} /> تلاوة آية بآية
         </button>
         <button
+          className={tab === "radio" ? "primary" : ""}
+          onClick={() => setTab("radio")}
+        >
+          <Radio size={17} /> إذاعات مباشرة
+        </button>
+        <button
           className={tab === "playlists" ? "primary" : ""}
           onClick={() => setTab("playlists")}
         >
@@ -708,6 +715,83 @@ export function AudioLibrary({ q }: { q: Surah[] }) {
                 <div>
                   <h3>{sr.name}</h3>
                   <small>{sr.verses.length} آية (تشغيل متتابع)</small>
+                </div>
+                <Play size={18} />
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {tab === "radio" && (
+        <div className="stack">
+          <div className="panel stack">
+            <h3>إذاعات القرآن الكريم المباشرة</h3>
+            <small className="muted">بث متواصل على مدار الساعة</small>
+          </div>
+          <div className="gridList">
+            {[
+              {
+                title: "تلاوات متواصلة على مدار الساعة",
+                desc: "بث مباشر لمجموعة من كبار القراء",
+                url: "https://backup.qurango.net/radio/tarateel",
+              },
+              {
+                title: "تلاوات خاشعة",
+                desc: "مختارات هادئة على مدار اليوم",
+                url: "https://backup.qurango.net/radio/salma",
+              },
+              {
+                title: "مختصر التفسير",
+                desc: "شرح ميسّر لآيات القرآن الكريم",
+                url: "https://backup.qurango.net/radio/mukhtasartafsir",
+              },
+              {
+                title: "أذكار الصباح والمساء",
+                desc: "أذكار وأدعية متواصلة",
+                url: "https://backup.qurango.net/radio/athkar_sabah",
+              },
+              {
+                title: "الرقية الشرعية",
+                desc: "آيات وأدعية السكينة والشفاء",
+                url: "https://backup.qurango.net/radio/roqiah",
+              },
+              {
+                title: "الشيخ عبد الباسط عبد الصمد",
+                desc: "تلاوات متواصلة مجودة ومرتلة",
+                url: "https://backup.qurango.net/radio/abdulbasit_abdulsamad_mojawwad",
+              },
+              {
+                title: "الشيخ محمود خليل الحصري",
+                desc: "تلاوات مرتلة على مدار الساعة",
+                url: "https://backup.qurango.net/radio/mahmoud_khalil_alhussary",
+              },
+              {
+                title: "الشيخ محمد صديق المنشاوي",
+                desc: "تلاوات خاشعة متواصلة",
+                url: "https://backup.qurango.net/radio/mohammed_siddiq_alminshawi",
+              },
+            ].map((st) => (
+              <button
+                className="panel surah"
+                key={st.url}
+                onClick={() =>
+                  AudioService.playTrack({
+                    url: st.url,
+                    title: st.title,
+                    subtitle: "بث مباشر • " + st.desc,
+                    mode: "surah",
+                    surahId: 0,
+                    reciterId: "radio",
+                  })
+                }
+              >
+                <b>
+                  <Radio size={18} />
+                </b>
+                <div>
+                  <h3>{st.title}</h3>
+                  <small>{st.desc}</small>
                 </div>
                 <Play size={18} />
               </button>

@@ -427,6 +427,135 @@ const quotes = [
   ["وَأَنَّ أَحَبَّ الْأَعْمَالِ أَدْوَمُهَا إِلَى اللَّهِ وَإِنْ قَلَّ", 6464],
 ] as const;
 
+function DailyProgressCard({ q }: { q?: Surah[] | null }) {
+  const s = useStore();
+  const isFriday = new Date().getDay() === 5;
+  const tz = s.city?.[3] || "Asia/Riyadh";
+  let todayStr = "";
+  try {
+    todayStr = new Date().toLocaleDateString("sv-SE", { timeZone: tz });
+  } catch {
+    todayStr = new Date().toLocaleDateString("sv-SE");
+  }
+  const prayersMap = s.daily_activity?.prayers || {};
+  const todayPrayers: Record<string, boolean> = prayersMap[todayStr] || {};
+  const prayersDone = [0, 2, 3, 4, 5].filter((i) => todayPrayers[i]).length;
+
+  const adhkarMap = s.adhkar_progress || {};
+  const adhkarDone =
+    adhkarMap.day === todayStr
+      ? Object.entries(adhkarMap).filter(
+          ([k, val]) => k !== "day" && typeof val === "number" && val > 0,
+        ).length
+      : 0;
+
+  const tasbihTotal =
+    s.daily_activity?.day === todayStr
+      ? Object.entries(s.daily_activity)
+          .filter(([k, val]) => k !== "day" && k !== "prayers" && typeof val === "number")
+          .reduce((acc, [, val]) => acc + Number(val || 0), 0)
+      : 0;
+
+  const tasbihGoal = Number(s.user_preferences?.tasbihGoal || 33);
+  const progressParts = [
+    prayersDone / 5,
+    adhkarDone > 0 ? 1 : 0,
+    Math.min(1, tasbihTotal / Math.max(1, tasbihGoal)),
+    s.reading_progress && s.reading_progress > 1 ? 1 : 0,
+  ];
+  const pct = Math.round(
+    (progressParts.reduce((a, b) => a + b, 0) / progressParts.length) * 100,
+  );
+
+  // Consecutive days streak based on logged prayers
+  let streak = 0;
+  for (let d = 0; d < 60; d++) {
+    const dt = new Date(Date.now() - d * 86_400_000);
+    let key = "";
+    try {
+      key = dt.toLocaleDateString("sv-SE", { timeZone: tz });
+    } catch {
+      key = dt.toLocaleDateString("sv-SE");
+    }
+    const dayObj = prayersMap[key] || {};
+    const anyDone = [0, 2, 3, 4, 5].some((i) => dayObj[i]);
+    if (anyDone) streak++;
+    else if (d > 0) break;
+  }
+
+  const kahfFirstVerse = q?.[17]?.verses?.[0]?.num || 2141;
+
+  return (
+    <div className="stack" style={{ marginTop: 18 }}>
+      {isFriday && (
+        <div
+          className="panel between"
+          style={{
+            flexWrap: "wrap",
+            gap: 10,
+            borderColor: "var(--gold)",
+            background: "var(--soft)",
+          }}
+        >
+          <div>
+            <strong>جمعة مباركة — لا تنسَ سورة الكهف</strong>
+            <br />
+            <small className="muted">نورٌ ما بين الجمعتين والصلاة على النبي ﷺ</small>
+          </div>
+          <button className="primary" onClick={() => go(`read/${kahfFirstVerse}`)}>
+            قراءة سورة الكهف
+          </button>
+        </div>
+      )}
+
+      <section className="panel stack">
+        <div className="between" style={{ flexWrap: "wrap", gap: 8 }}>
+          <h3 style={{ margin: 0 }}>إنجازي اليومي</h3>
+          <span className="pill">
+            {streak > 0 ? `🔥 مواظبة ${streak} يوم` : `${pct}% مكتمل`}
+          </span>
+        </div>
+        <div
+          style={{
+            width: "100%",
+            height: 10,
+            background: "var(--line)",
+            borderRadius: 999,
+            overflow: "hidden",
+          }}
+          aria-label={`نسبة الإنجاز اليومي ${pct}%`}
+        >
+          <div
+            style={{
+              width: `${pct}%`,
+              height: "100%",
+              background: "var(--main)",
+              transition: "width 0.3s ease",
+            }}
+          />
+        </div>
+        <div className="tools" style={{ flexWrap: "wrap" }}>
+          <button className="chipBtn" onClick={() => go("prayer")}>
+            الصلوات: {prayersDone}/5
+          </button>
+          <button className="chipBtn" onClick={() => go("adhkar/1")}>
+            الأذكار المنجزة: {adhkarDone}
+          </button>
+          <button className="chipBtn" onClick={() => go("tasbih")}>
+            التسبيح: {tasbihTotal}/{tasbihGoal}
+          </button>
+          <button
+            className="chipBtn"
+            onClick={() => go(`read/${s.reading_progress || 1}`)}
+          >
+            استكمال القراءة
+          </button>
+        </div>
+      </section>
+    </div>
+  );
+}
+
 function Daily({ q }: { q: Surah[] }) {
   const s = useStore();
   const showDailyAdhkar = s.user_preferences?.showDailyAdhkar !== false;
@@ -1507,18 +1636,26 @@ export default function App() {
       e.preventDefault();
       setInstallPrompt(e);
     };
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        go("search");
+      }
+    };
 
     window.addEventListener("hashchange", change);
     window.addEventListener("notice", listen);
     window.addEventListener("offline", onOff);
     window.addEventListener("online", onOn);
     window.addEventListener("beforeinstallprompt", onInstall);
+    window.addEventListener("keydown", onKey);
     return () => {
       window.removeEventListener("hashchange", change);
       window.removeEventListener("notice", listen);
       window.removeEventListener("offline", onOff);
       window.removeEventListener("online", onOn);
       window.removeEventListener("beforeinstallprompt", onInstall);
+      window.removeEventListener("keydown", onKey);
     };
   }, []);
 
@@ -1544,6 +1681,7 @@ export default function App() {
         return (
           <>
             <Prayer home />
+            <DailyProgressCard q={q} />
             <Quick />
             {q ? <Daily q={q} /> : <Status error={error} />}
           </>
