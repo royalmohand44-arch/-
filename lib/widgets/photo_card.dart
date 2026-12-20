@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
+import 'taaa_motion.dart';
 
 /// Centralized registry of verified, offline-bundled WebP photography assets.
 /// All images are bundled inside `assets/images/` and rendered exclusively
@@ -159,7 +160,8 @@ class TaaaPhotoBackdrop extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(borderRadius);
-    return Container(
+    return TaaaMotionReveal(
+      child: Container(
       decoration: BoxDecoration(
         borderRadius: radius,
         boxShadow: boxShadow,
@@ -198,6 +200,7 @@ class TaaaPhotoBackdrop extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }
