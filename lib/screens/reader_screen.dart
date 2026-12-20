@@ -367,7 +367,6 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
   Widget _buildPageBody({
     required Qcf4MushafPage page,
-    required double width,
     required double height,
     required Color ink,
     required Color ornament,
@@ -385,7 +384,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
     final totalUnits = page.lines.length + extraUnits;
     final rowHeight = height / max(1.0, totalUnits);
-    final baseFontSize = (rowHeight * 0.68 * fontScale).clamp(14.0, 31.0);
+    final baseFontSize =
+        (rowHeight * 0.68 * fontScale).clamp(14.0, 31.0).toDouble();
 
     final children = <Widget>[];
     for (final line in page.lines) {
@@ -584,7 +584,6 @@ class _ReaderScreenState extends State<ReaderScreen> {
                   child: LayoutBuilder(
                     builder: (context, constraints) => _buildPageBody(
                       page: page,
-                      width: constraints.maxWidth,
                       height: constraints.maxHeight,
                       ink: ink,
                       ornament: ornament,
@@ -627,8 +626,6 @@ class _ReaderScreenState extends State<ReaderScreen> {
     final colors = context.appColors;
     final tone = _effectiveTone(colors);
     final pageBackground = _backgroundForTone(tone);
-    final muted = _mutedForTone(tone);
-    final ink = _inkForTone(tone);
     final topPad = systemTopInset(context);
     final bottomPad = systemBottomInset(context);
 
@@ -772,7 +769,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
                             visualDensity: VisualDensity.compact,
                             onPressed: () {
                               final next = (services.settings.mushafFontScale - 0.06)
-                                  .clamp(0.72, 1.45);
+                                  .clamp(0.72, 1.45)
+                                  .toDouble();
                               services.settings.setMushafFontScale(next);
                               setState(() {});
                             },
@@ -786,7 +784,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
                             visualDensity: VisualDensity.compact,
                             onPressed: () {
                               final next = (services.settings.mushafFontScale + 0.06)
-                                  .clamp(0.72, 1.45);
+                                  .clamp(0.72, 1.45)
+                                  .toDouble();
                               services.settings.setMushafFontScale(next);
                               setState(() {});
                             },
