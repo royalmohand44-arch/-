@@ -61,56 +61,43 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                TaaaPhotoBackdrop(
-                  assetPath: TaaaPhotos.adhkarTasbih,
-                  fallbackIcon: Icons.fingerprint_rounded,
-                  alignment: const Alignment(0.0, 0.12),
-                  borderRadius: 18,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                  scrimColors: c.isDark
-                      ? [
-                          const Color(0xFF0E2C24).withValues(alpha: 0.72),
-                          const Color(0xFF081814).withValues(alpha: 0.88),
-                        ]
-                      : [
-                          const Color(0xFF046651).withValues(alpha: 0.62),
-                          const Color(0xFF05382F).withValues(alpha: 0.84),
-                        ],
-                  child: const Row(
-                    children: [
-                      Icon(Icons.auto_awesome_rounded,
-                          color: Color(0xFFEFC87B), size: 22),
-                      SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'الأذكار اليومية والتسبيح',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 15.5,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            SizedBox(height: 2),
-                            Text(
-                              'أذكار الصباح والمساء والنوم وحصن المسلم',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: Colors.white70,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                Text(
+                  'اختر وقت الذكر',
+                  style: TextStyle(
+                    color: c.muted,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _adhkarPhotoCard(
+                        title: 'أذكار الصباح',
+                        subtitle: 'ابدأ يومك بذكر الله',
+                        assetPath: TaaaPhotos.morningAdhkar,
+                        icon: Icons.wb_sunny_rounded,
+                        selected: _tab == 0,
+                        onTap: () => _selectTab(0),
+                        alignment: Alignment.center,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _adhkarPhotoCard(
+                        title: 'أذكار المساء',
+                        subtitle: 'اختم يومك بالذكر',
+                        assetPath: TaaaPhotos.eveningAdhkar,
+                        icon: Icons.nightlight_round,
+                        selected: _tab == 1,
+                        onTap: () => _selectTab(1),
+                        alignment: const Alignment(0, -0.2),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Row(
@@ -250,6 +237,156 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
         ],
       );
       },
+    );
+  }
+
+  void _selectTab(int index) {
+    setState(() => _tab = index);
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+  }
+
+  Widget _adhkarPhotoCard({
+    required String title,
+    required String subtitle,
+    required String assetPath,
+    required IconData icon,
+    required bool selected,
+    required VoidCallback onTap,
+    Alignment alignment = Alignment.center,
+  }) {
+    final c = context.appColors;
+    final borderColor = selected ? c.gold : c.line;
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+      height: 126,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: borderColor,
+          width: selected ? 2 : 1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: selected ? 0.14 : 0.07),
+            blurRadius: selected ? 14 : 8,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(19),
+        child: Material(
+          color: c.card,
+          child: InkWell(
+            onTap: onTap,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Image.asset(
+                  assetPath,
+                  fit: BoxFit.cover,
+                  alignment: alignment,
+                  gaplessPlayback: true,
+                  errorBuilder: (_, __, ___) => TaaaPhotoFallback(
+                    icon: icon,
+                    iconSize: 34,
+                  ),
+                ),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.black.withValues(alpha: 0.04),
+                        Colors.black.withValues(alpha: 0.20),
+                        const Color(0xFF071C17).withValues(alpha: 0.86),
+                      ],
+                      stops: const [0.0, 0.36, 1.0],
+                    ),
+                  ),
+                ),
+                PositionedDirectional(
+                  top: 10,
+                  end: 10,
+                  child: Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.28),
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.34),
+                      ),
+                    ),
+                    child: Icon(icon, color: Colors.white, size: 18),
+                  ),
+                ),
+                PositionedDirectional(
+                  start: 12,
+                  end: 10,
+                  bottom: 11,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          shadows: [
+                            Shadow(color: Colors.black54, blurRadius: 8),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.88),
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (selected)
+                  PositionedDirectional(
+                    top: 10,
+                    start: 10,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: c.gold,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: const Text(
+                        'محدد',
+                        style: TextStyle(
+                          color: Color(0xFF18251F),
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 
