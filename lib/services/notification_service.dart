@@ -161,7 +161,11 @@ class NotificationService {
           ),
           iOS: DarwinNotificationDetails(
             presentAlert: true,
+            presentBadge: true,
+            presentBanner: true,
+            presentList: true,
             presentSound: settings.notifSound,
+            sound: settings.notifSound ? 'azan.caf' : null,
           ),
         );
 
@@ -225,6 +229,12 @@ class NotificationService {
                     importance: Importance.high,
                     priority: Priority.high,
                   ),
+                  iOS: DarwinNotificationDetails(
+                    presentAlert: true,
+                    presentBanner: true,
+                    presentList: true,
+                    presentSound: false,
+                  ),
                 ),
                 androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
                 uiLocalNotificationDateInterpretation:
@@ -252,6 +262,14 @@ class NotificationService {
           sound: RawResourceAndroidNotificationSound('azan'),
           playSound: true,
           enableVibration: true,
+        ),
+        iOS: DarwinNotificationDetails(
+          presentAlert: true,
+          presentBadge: true,
+          presentBanner: true,
+          presentList: true,
+          presentSound: true,
+          sound: 'azan.caf',
         ),
       ),
     );
