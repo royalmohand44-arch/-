@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/floating_pill_nav.dart';
+import '../widgets/photo_card.dart';
 import 'audio_screen.dart';
 import 'hadith_screen.dart';
 import 'hijri_screen.dart';
@@ -25,54 +26,72 @@ class MoreScreen extends StatelessWidget {
         'القبلة',
         'بوصلة دقيقة لاتجاه الكعبة المشرفة',
         const QiblaScreen(),
+        TaaaPhotos.kaabaQibla,
+        const Alignment(0.0, 0.35),
       ),
       (
         Icons.headphones_rounded,
         'التلاوات والإذاعات',
         'بث مباشر وتنزيل السور للاستماع بدون إنترنت ومؤقت نوم',
         const AudioScreen(),
+        null,
+        Alignment.center,
       ),
       (
         Icons.menu_book_outlined,
         'مكتبة الحديث الشريف',
         'صحيح البخاري وصحيح مسلم (تعمل بالإنترنت)',
         const HadithScreen(),
+        null,
+        Alignment.center,
       ),
       (
         Icons.calendar_month_rounded,
         'التقويم الهجري والأيام المباركة',
         'الأيام البيض، الاثنين والخميس، وتنبيهات الصيام',
         const HijriScreen(),
+        TaaaPhotos.lanternEvents,
+        const Alignment(0.0, 0.22),
       ),
       (
         Icons.fingerprint_rounded,
         'السبحة الإلكترونية',
         'عداد أذكار مع اهتزاز خفيف وأهداف يومية',
         const TasbihScreen(),
+        TaaaPhotos.adhkarTasbih,
+        const Alignment(0.0, 0.12),
       ),
       (
         Icons.auto_awesome_rounded,
         'أسماء الله الحسنى',
         'الأسماء التسعة والتسعون مع معانيها',
         const NamesScreen(),
+        null,
+        Alignment.center,
       ),
       (
         Icons.track_changes_rounded,
         'خطة الختمة',
         'متابعة وردك اليومي حتى إتمام المصحف',
         const KhatmaScreen(),
+        null,
+        Alignment.center,
       ),
       (
         Icons.bookmark_rounded,
         'المحفوظات',
         'الآيات والعلامات المحفوظة للرجوع السريع',
         const SavedScreen(),
+        null,
+        Alignment.center,
       ),
       (
         Icons.settings_rounded,
         'الإعدادات والتحديثات',
         'المظهر، الحساب، المدينة، والإشعارات',
         const SettingsScreen(),
+        null,
+        Alignment.center,
       ),
     ];
 
@@ -119,11 +138,21 @@ class MoreScreen extends StatelessWidget {
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(builder: (_) => it.$4),
                       ),
-                      leading: CircleAvatar(
-                        backgroundColor: c.soft,
-                        foregroundColor: c.main,
-                        child: Icon(it.$1, size: 20),
-                      ),
+                      leading: it.$5 != null
+                          ? TaaaPhotoThumb(
+                              assetPath: it.$5!,
+                              fallbackIcon: it.$1,
+                              width: 44,
+                              height: 44,
+                              borderRadius: 13,
+                              alignment: it.$6,
+                            )
+                          : CircleAvatar(
+                              radius: 22,
+                              backgroundColor: c.soft,
+                              foregroundColor: c.main,
+                              child: Icon(it.$1, size: 20),
+                            ),
                       title: Text(
                         it.$2,
                         style: TextStyle(

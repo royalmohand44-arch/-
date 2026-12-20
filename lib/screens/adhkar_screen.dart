@@ -4,6 +4,7 @@ import '../app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/floating_pill_nav.dart';
 import '../widgets/luxury_toggles.dart';
+import '../widgets/photo_card.dart';
 
 class AdhkarScreen extends StatefulWidget {
   const AdhkarScreen({super.key});
@@ -57,6 +58,56 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
                     fontSize: 22,
                     fontWeight: FontWeight.w800,
                     color: c.text,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TaaaPhotoBackdrop(
+                  assetPath: TaaaPhotos.adhkarTasbih,
+                  fallbackIcon: Icons.fingerprint_rounded,
+                  alignment: const Alignment(0.0, 0.12),
+                  borderRadius: 18,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  scrimColors: c.isDark
+                      ? [
+                          const Color(0xFF0E2C24).withValues(alpha: 0.72),
+                          const Color(0xFF081814).withValues(alpha: 0.88),
+                        ]
+                      : [
+                          const Color(0xFF046651).withValues(alpha: 0.62),
+                          const Color(0xFF05382F).withValues(alpha: 0.84),
+                        ],
+                  child: const Row(
+                    children: [
+                      Icon(Icons.auto_awesome_rounded,
+                          color: Color(0xFFEFC87B), size: 22),
+                      SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'الأذكار اليومية والتسبيح',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 15.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            SizedBox(height: 2),
+                            Text(
+                              'أذكار الصباح والمساء والنوم وحصن المسلم',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: Colors.white70,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 10),

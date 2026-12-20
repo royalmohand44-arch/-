@@ -9,6 +9,7 @@ import '../theme/app_theme.dart';
 import '../widgets/adhan_overlay.dart';
 import '../widgets/floating_pill_nav.dart';
 import '../widgets/luxury_toggles.dart';
+import '../widgets/photo_card.dart';
 
 class PrayerScreen extends StatefulWidget {
   const PrayerScreen({super.key});
@@ -159,6 +160,70 @@ class _PrayerScreenState extends State<PrayerScreen>
                     label: Text(settings.useGps ? 'GPS' : settings.cityName),
                   ),
                 ],
+              ),
+              const SizedBox(height: 12),
+
+              // Compact visual prayer header card (mosque interior)
+              TaaaPhotoBackdrop(
+                assetPath: TaaaPhotos.prayerInterior,
+                fallbackIcon: Icons.mosque_rounded,
+                alignment: const Alignment(0.0, -0.05),
+                borderRadius: 20,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+                scrimColors: c.isDark
+                    ? [
+                        const Color(0xFF0A392E).withValues(alpha: 0.72),
+                        const Color(0xFF071A15).withValues(alpha: 0.88),
+                      ]
+                    : [
+                        const Color(0xFF046C55).withValues(alpha: 0.62),
+                        const Color(0xFF043A31).withValues(alpha: 0.84),
+                      ],
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'الصلاة القادمة',
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.82),
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            next.name,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 13, vertical: 7),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Text(
+                        PrayerService.formatTime(next.time),
+                        style: const TextStyle(
+                          color: Color(0xFFEFC87B),
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 12),
 

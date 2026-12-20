@@ -6,6 +6,7 @@ import '../services/hijri_service.dart';
 import '../services/prayer_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/floating_pill_nav.dart';
+import '../widgets/photo_card.dart';
 import 'audio_screen.dart';
 import 'hijri_screen.dart';
 import 'khatma_screen.dart';
@@ -161,30 +162,32 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: 16),
 
-              // Next prayer hero card
-              Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(26),
-                  gradient: LinearGradient(
-                    begin: Alignment.topRight,
-                    end: Alignment.bottomLeft,
-                    colors: c.isDark
-                        ? [const Color(0xFF0E4A3B), const Color(0xFF0B241E)]
-                        : [const Color(0xFF04735B), const Color(0xFF075246)],
+              // Next prayer hero card (Cairo mosque courtyard at sunset)
+              TaaaPhotoBackdrop(
+                assetPath: TaaaPhotos.cairoMosque,
+                fallbackIcon: Icons.mosque_rounded,
+                alignment: const Alignment(0.0, 0.18),
+                borderRadius: 26,
+                padding: const EdgeInsets.all(20),
+                scrimColors: c.isDark
+                    ? [
+                        const Color(0xFF0A392E).withValues(alpha: 0.78),
+                        const Color(0xFF071B16).withValues(alpha: 0.90),
+                      ]
+                    : [
+                        const Color(0xFF04735B).withValues(alpha: 0.68),
+                        const Color(0xFF053D34).withValues(alpha: 0.86),
+                      ],
+                boxShadow: [
+                  BoxShadow(
+                    color: c.main.withValues(alpha: 0.22),
+                    blurRadius: 18,
+                    offset: const Offset(0, 8),
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: c.main.withValues(alpha: 0.22),
-                      blurRadius: 18,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
+                ],
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                       Row(
                         children: [
                           Container(
@@ -335,7 +338,6 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ],
                   ),
-                ),
               ),
               const SizedBox(height: 14),
 
@@ -364,62 +366,94 @@ class _HomeScreenState extends State<HomeScreen> {
                 mainAxisSpacing: 10,
                 childAspectRatio: 2.35,
                 children: [
-                  _quickTile(context, Icons.explore_rounded, 'القبلة',
-                      () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const QiblaScreen()))),
+                  _quickTile(
+                    context,
+                    Icons.explore_rounded,
+                    'القبلة',
+                    () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const QiblaScreen())),
+                    photoAsset: TaaaPhotos.kaabaQibla,
+                    photoAlignment: const Alignment(0.0, 0.35),
+                  ),
                   _quickTile(context, Icons.headphones_rounded, 'التلاوات',
                       () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AudioScreen()))),
-                  _quickTile(context, Icons.fingerprint_rounded, 'السبحة',
-                      () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TasbihScreen()))),
+                  _quickTile(
+                    context,
+                    Icons.fingerprint_rounded,
+                    'السبحة',
+                    () => Navigator.of(context).push(MaterialPageRoute(
+                        builder: (_) => const TasbihScreen())),
+                    photoAsset: TaaaPhotos.adhkarTasbih,
+                    photoAlignment: const Alignment(0.0, 0.12),
+                  ),
                   _quickTile(context, Icons.auto_awesome_rounded, 'أسماء الله',
                       () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NamesScreen()))),
                   _quickTile(context, Icons.track_changes_rounded, 'الختمة',
                       () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const KhatmaScreen()))),
-                  _quickTile(context, Icons.menu_book_rounded, 'المصحف',
-                      () => widget.onSwitchTab(2)),
+                  _quickTile(
+                    context,
+                    Icons.menu_book_rounded,
+                    'المصحف',
+                    () => widget.onSwitchTab(2),
+                    photoAsset: TaaaPhotos.quranCard,
+                    photoAlignment: Alignment.center,
+                  ),
                 ],
               ),
               const SizedBox(height: 14),
 
-              // Daily ayah card
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(18),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(Icons.auto_awesome_rounded,
-                              color: c.gold, size: 18),
-                          const SizedBox(width: 6),
-                          Text(
-                            'آية اليوم',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w800,
-                              color: c.main,
-                              fontSize: 14,
-                            ),
+              // Daily ayah card (desert sunrise backdrop with theme-aware scrim)
+              TaaaPhotoBackdrop(
+                assetPath: TaaaPhotos.dailyReminder,
+                fallbackIcon: Icons.auto_awesome_rounded,
+                alignment: Alignment.center,
+                borderRadius: 22,
+                padding: const EdgeInsets.all(18),
+                border: Border.all(color: c.line),
+                scrimColors: c.isDark
+                    ? [
+                        const Color(0xFF0E1B18).withValues(alpha: 0.78),
+                        const Color(0xFF0B1412).withValues(alpha: 0.90),
+                      ]
+                    : [
+                        Colors.white.withValues(alpha: 0.80),
+                        const Color(0xFFF6F2E9).withValues(alpha: 0.90),
+                      ],
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(Icons.auto_awesome_rounded,
+                            color: c.gold, size: 18),
+                        const SizedBox(width: 6),
+                        Text(
+                          'آية اليوم',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            color: c.main,
+                            fontSize: 14,
                           ),
-                          const Spacer(),
-                          Text(
-                            'سورة ${dailyVerse.surahName} • آية ${dailyVerse.num}',
-                            style: TextStyle(fontSize: 12, color: c.muted),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        dailyVerse.text,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontFamily: 'UthmanicHafs',
-                          fontSize: 22,
-                          height: 1.9,
-                          color: c.text,
                         ),
+                        const Spacer(),
+                        Text(
+                          'سورة ${dailyVerse.surahName} • آية ${dailyVerse.num}',
+                          style: TextStyle(fontSize: 12, color: c.muted),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      dailyVerse.text,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontFamily: 'UthmanicHafs',
+                        fontSize: 22,
+                        height: 1.9,
+                        color: c.text,
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -437,13 +471,16 @@ class _HomeScreenState extends State<HomeScreen> {
           MaterialPageRoute(builder: (_) => ReaderScreen(initialPage: page)),
         ),
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(14),
           child: Row(
             children: [
-              CircleAvatar(
-                backgroundColor: c.soft,
-                foregroundColor: c.main,
-                child: const Icon(Icons.menu_book_rounded),
+              const TaaaPhotoThumb(
+                assetPath: TaaaPhotos.quranCard,
+                fallbackIcon: Icons.menu_book_rounded,
+                width: 60,
+                height: 52,
+                borderRadius: 14,
+                alignment: Alignment.center,
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -513,22 +550,38 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _quickTile(
-      BuildContext context, IconData icon, String label, VoidCallback onTap) {
+    BuildContext context,
+    IconData icon,
+    String label,
+    VoidCallback onTap, {
+    String? photoAsset,
+    Alignment photoAlignment = Alignment.center,
+  }) {
     final c = context.appColors;
     return Card(
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Row(
             children: [
-              CircleAvatar(
-                radius: 18,
-                backgroundColor: c.soft,
-                foregroundColor: c.main,
-                child: Icon(icon, size: 18),
-              ),
+              if (photoAsset != null)
+                TaaaPhotoThumb(
+                  assetPath: photoAsset,
+                  fallbackIcon: icon,
+                  width: 38,
+                  height: 38,
+                  borderRadius: 12,
+                  alignment: photoAlignment,
+                )
+              else
+                CircleAvatar(
+                  radius: 19,
+                  backgroundColor: c.soft,
+                  foregroundColor: c.main,
+                  child: Icon(icon, size: 18),
+                ),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
