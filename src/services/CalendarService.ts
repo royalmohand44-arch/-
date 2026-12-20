@@ -64,28 +64,50 @@ export const CalendarService = {
   getHijriParts,
 
   formatDualDate(date: Date): { hijri: string; gregorian: string } {
-    let hijri = "";
-    let gregorian = "";
-    try {
-      hijri = date.toLocaleDateString("ar-EG-u-ca-islamic-umalqura-nu-latn", {
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      });
-    } catch {
-      hijri = "";
-    }
-    try {
-      gregorian = `${date.toLocaleDateString("ar-EG-u-ca-gregory-nu-latn", {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      })} م`;
-    } catch {
-      gregorian = date.toISOString().slice(0, 10);
-    }
-    return { hijri: hijri || gregorian, gregorian };
+    const WEEKDAYS = [
+      "الأحد",
+      "الاثنين",
+      "الثلاثاء",
+      "الأربعاء",
+      "الخميس",
+      "الجمعة",
+      "السبت",
+    ];
+    const GREG_MONTHS = [
+      "يناير",
+      "فبراير",
+      "مارس",
+      "أبريل",
+      "مايو",
+      "يونيو",
+      "يوليو",
+      "أغسطس",
+      "سبتمبر",
+      "أكتوبر",
+      "نوفمبر",
+      "ديسمبر",
+    ];
+    const HIJRI_MONTHS = [
+      "محرم",
+      "صفر",
+      "ربيع الأول",
+      "ربيع الآخر",
+      "جمادى الأولى",
+      "جمادى الآخرة",
+      "رجب",
+      "شعبان",
+      "رمضان",
+      "شوال",
+      "ذو القعدة",
+      "ذو الحجة",
+    ];
+
+    const wd = WEEKDAYS[date.getDay()] || "";
+    const gregorian = `${wd} ${date.getDate()} ${GREG_MONTHS[date.getMonth()]} ${date.getFullYear()}`;
+    const hp = getHijriParts(date);
+    const hMonth = HIJRI_MONTHS[hp.month - 1] || hp.monthName;
+    const hijri = `${hp.day} ${hMonth} ${hp.year} هـ`;
+    return { hijri, gregorian };
   },
 
   buildGregorianMonth(year: number, monthIndex: number): {

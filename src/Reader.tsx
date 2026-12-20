@@ -1,13 +1,12 @@
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import {
   Bookmark,
   BookOpen,
   ChevronLeft,
   ChevronRight,
-  Eye,
-  EyeOff,
   Heart,
   ImageDown,
+  List,
   Minus,
   Play,
   Plus,
@@ -71,7 +70,8 @@ export function Save({
       className="icon"
       title={active ? "إزالة من المحفوظات" : "حفظ في المحفوظات"}
       aria-pressed={active}
-      onClick={() => {
+      onClick={(e) => {
+        e.stopPropagation();
         const list = { ...all };
         if (active) delete list[id];
         else list[id] = { label, text };
@@ -89,15 +89,16 @@ export function Share({ text }: { text: string }) {
     <button
       className="icon"
       title="مشاركة"
-      onClick={async () => {
+      onClick={async (e) => {
+        e.stopPropagation();
         try {
           if (navigator.share) await navigator.share({ text });
           else {
             await navigator.clipboard.writeText(text);
             toast("تم نسخ النص");
           }
-        } catch (e: any) {
-          if (e.name !== "AbortError") window.prompt("انسخ النص", text);
+        } catch (err: any) {
+          if (err.name !== "AbortError") window.prompt("انسخ النص", text);
         }
       }}
     >
@@ -278,7 +279,15 @@ export function Index({
   );
 }
 
-function Explain({ v, edition }: { v: Verse; edition: string }) {
+function Explain({
+  v,
+  edition,
+  onClose,
+}: {
+  v: Verse;
+  edition: string;
+  onClose: () => void;
+}) {
   const [res, setRes] = useState<{
     key: string;
     data?: TafsirResult;
@@ -297,18 +306,28 @@ function Explain({ v, edition }: { v: Verse; edition: string }) {
     };
   }, [v, edition, key]);
 
-  if (res.key !== key) return <Status />;
-  if (res.error || !res.data) return <Status error />;
-
   return (
-    <div className="explain panel">
+    <div
+      className="tafsirDrawer panel stack"
+      onClick={(e) => e.stopPropagation()}
+    >
       <div className="between">
         <strong>
-          {v.name} : {v.id}
+          تفسير {v.name} : {v.id}
         </strong>
-        <Share text={`${v.text}\n\n${res.data.text}`} />
+        <button className="icon" title="إغلاق" onClick={onClose}>
+          <X size={17} />
+        </button>
       </div>
-      <p dir={res.data.dir}>{res.data.text}</p>
+      {res.key !== key ? (
+        <small>جارٍ التحميل…</small>
+      ) : res.error || !res.data ? (
+        <small>تعذر تحميل التفسير حالياً.</small>
+      ) : (
+        <p dir={res.data.dir} style={{ margin: 0, lineHeight: 1.9 }}>
+          {res.data.text}
+        </p>
+      )}
     </div>
   );
 }
@@ -327,23 +346,26 @@ export function Reader({
   const initialVerse = verses[n - 1] || verses[0],
     s = useStore(),
     prefs = s.user_preferences || {},
-    size = prefs.size || 29,
     paperMode: "ivory" | "sepia" | "night" = prefs.paper || "ivory",
+    userZoomOffset = Number(prefs.readerZoomOffset || 0),
     [pageNum, setPageNum] = useState(initialVerse.page),
-    // Start with NO highlighted ayah so every page opens clean & calm
+    // Start PURE & CLEAN: zero highlight, zero tools on page load
     [selectedNum, setSelectedNum] = useState<number | null>(
       explain ? initialVerse.num : null,
     ),
-    [hideUI, setHideUI] = useState(false),
     [flipDir, setFlipDir] = useState<"next" | "prev" | "">(""),
     [edition, change] = useState(
       explain ? prefs.defaultTafsir || "ar.muyassar" : "",
     ),
     audioState = useAudioState(),
-    start = useRef(0),
+    startX = useRef(0),
+    startY = useRef(0),
     prevPageRef = useRef(initialVerse.page),
     voice = prefs.voice || AYAH_RECITERS[0].id,
-    pageVerses = verses.filter((x) => x.page === pageNum),
+    pageVerses = useMemo(
+      () => verses.filter((x) => x.page === pageNum),
+      [verses, pageNum],
+    ),
     activeSurahFirst = pageVerses[0] || initialVerse,
     selectedVerse = selectedNum ? verses[selectedNum - 1] || null : null,
     label = selectedVerse
@@ -351,40 +373,51 @@ export function Reader({
       : "",
     id = selectedVerse ? "read/" + selectedVerse.num : "";
 
+  // Auto-fit font size so the ENTIRE Mushaf page fits inside 100dvh with ZERO scroll!
+  const autoFontSize = useMemo(() => {
+    const chars = pageVerses.reduce((sum, x) => sum + x.text.length + 5, 0);
+    const hasHeading = pageVerses.some((x) => x.id === 1);
+    const effective = chars + (hasHeading ? 120 : 0);
+    // Tuned for mobile & desktop: fewer chars (e.g. Fatiha/short pages) = larger graceful calligraphy
+    let base = 22;
+    if (effective < 180) base = 30;
+    else if (effective < 320) base = 26;
+    else if (effective < 480) base = 23;
+    else if (effective < 650) base = 21;
+    else if (effective < 820) base = 19.5;
+    else base = 18;
+    return Math.max(15, Math.min(34, base + userZoomOffset));
+  }, [pageVerses, userZoomOffset]);
+
   useEffect(() => {
     setPageNum(initialVerse.page);
     setSelectedNum(explain ? initialVerse.num : null);
     if (!explain) change("");
   }, [initialVerse.page, explain]);
 
+  function clearSelection() {
+    setSelectedNum(null);
+    change("");
+  }
+
   function goPage(p: number) {
+    if (p < 1 || p > 604) return;
     const first = verses.find((x) => x.page === p);
     if (!first) return;
     if (prefs.vibrate !== false && typeof navigator !== "undefined") {
       navigator.vibrate?.(10);
     }
     setPageNum(p);
-    setSelectedNum(null);
-    change("");
+    clearSelection();
     history.replaceState(history.state, "", "#read/" + first.num);
     window.dispatchEvent(new Event("hashchange"));
-  }
-
-  function toggleAyah(num: number) {
-    setSelectedNum((prev) => {
-      if (prev === num) {
-        change("");
-        return null;
-      }
-      return num;
-    });
   }
 
   useEffect(() => {
     if (pageNum !== prevPageRef.current) {
       setFlipDir(pageNum > prevPageRef.current ? "next" : "prev");
       prevPageRef.current = pageNum;
-      const t = setTimeout(() => setFlipDir(""), 360);
+      const t = setTimeout(() => setFlipDir(""), 320);
       return () => clearTimeout(t);
     }
   }, [pageNum]);
@@ -411,18 +444,12 @@ export function Reader({
 
   useEffect(() => {
     const esc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setHideUI(false);
-        setSelectedNum(null);
-        change("");
-      }
+      if (e.key === "Escape") clearSelection();
     };
     const dismiss = (e: Event) => {
-      if (selectedNum !== null || hideUI) {
+      if (selectedNum !== null || edition) {
         e.preventDefault();
-        setSelectedNum(null);
-        setHideUI(false);
-        change("");
+        clearSelection();
       }
     };
     window.addEventListener("keydown", esc);
@@ -431,7 +458,7 @@ export function Reader({
       window.removeEventListener("keydown", esc);
       window.removeEventListener("dismiss-overlay", dismiss);
     };
-  }, [selectedNum, hideUI]);
+  }, [selectedNum, edition]);
 
   function playFromAyah(target: Verse) {
     const rec =
@@ -458,93 +485,31 @@ export function Reader({
 
   return (
     <section
-      className={`panel reader stack paper-${paperMode} ${hideUI ? "immersive" : ""}`}
-      style={{ paddingBottom: selectedVerse && !hideUI ? 96 : undefined }}
+      className={`mushafFullscreen paper-${paperMode}`}
+      onClick={clearSelection}
+      onTouchStart={(e) => {
+        startX.current = e.touches[0].clientX;
+        startY.current = e.touches[0].clientY;
+      }}
+      onTouchEnd={(e) => {
+        const dx = e.changedTouches[0].clientX - startX.current;
+        const dy = e.changedTouches[0].clientY - startY.current;
+        if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy)) {
+          // RTL: swipe right -> next page; swipe left -> previous page
+          goPage(pageNum + (dx > 0 ? 1 : -1));
+        }
+      }}
     >
-      {!hideUI && (
-        <div className="between" style={{ flexWrap: "wrap", gap: 8 }}>
-          <div className="tools">
-            <button title="فهرس السور" onClick={() => go("quran")}>
-              الفهرس
-            </button>
-            <select
-              aria-label="السورة"
-              value={activeSurahFirst.surah}
-              onChange={(e) => {
-                const targetPage = q[+e.target.value - 1].verses[0].page;
-                goPage(targetPage);
-              }}
-            >
-              {q.map((x) => (
-                <option key={x.id} value={x.id}>
-                  {x.id}. {x.name}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="tools">
-            <button
-              title="تصغير الخط"
-              disabled={size <= 19}
-              onClick={() =>
-                put("user_preferences", { ...prefs, size: size - 2 })
-              }
-            >
-              <Minus size={16} />
-            </button>
-            <button
-              title="تكبير الخط"
-              disabled={size >= 48}
-              onClick={() =>
-                put("user_preferences", { ...prefs, size: size + 2 })
-              }
-            >
-              <Plus size={16} />
-            </button>
-            <button
-              title="وضع القراءة الهادئة"
-              onClick={() => {
-                setSelectedNum(null);
-                change("");
-                setHideUI(true);
-              }}
-            >
-              <EyeOff size={16} />
-            </button>
-          </div>
-        </div>
-      )}
-
-      {hideUI && (
-        <div className="immersiveBar">
-          <button
-            className="primary"
-            onClick={() => setHideUI(false)}
-            title="إظهار الأدوات"
-          >
-            <Eye size={16} /> إظهار الأدوات
-          </button>
-        </div>
-      )}
-
-      <div
-        className={`mushafFrame ${flipDir ? "flip-" + flipDir : ""}`}
-        onTouchStart={(e) => (start.current = e.touches[0].clientX)}
-        onTouchEnd={(e) => {
-          const dx = e.changedTouches[0].clientX - start.current;
-          if (Math.abs(dx) > 75) goPage(pageNum + (dx > 0 ? 1 : -1));
-        }}
-        onDoubleClick={() => setHideUI(!hideUI)}
-      >
-        <div className="mushafHeader">
+      <div className={`mushafPageInner ${flipDir ? "flip-" + flipDir : ""}`}>
+        <div className="mushafPageMeta">
           <span>الجزء {activeSurahFirst.juz.toLocaleString("ar-EG")}</span>
           <span>سورة {activeSurahFirst.name}</span>
         </div>
 
         <div
-          className="mushaf"
+          className="mushafPageBody"
           style={{
-            fontSize: size,
+            fontSize: autoFontSize,
             fontFamily: mushafFontFamily,
           }}
         >
@@ -552,9 +517,9 @@ export function Reader({
             <Fragment key={x.num}>
               {x.id === 1 && (
                 <>
-                  <h2>سورة {x.name}</h2>
+                  <h2 className="mushafSurahBanner">سورة {x.name}</h2>
                   {![1, 9].includes(x.surah) && (
-                    <div className="bismillah">{verses[0].text}</div>
+                    <div className="mushafBismillah">{verses[0].text}</div>
                   )}
                 </>
               )}
@@ -564,71 +529,117 @@ export function Reader({
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
                     e.preventDefault();
-                    toggleAyah(x.num);
+                    e.stopPropagation();
+                    setSelectedNum((prev) => (prev === x.num ? null : x.num));
                   }
                 }}
                 id={"v" + x.num}
-                onClick={() => toggleAyah(x.num)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setSelectedNum((prev) => {
+                    if (prev === x.num) {
+                      change("");
+                      return null;
+                    }
+                    return x.num;
+                  });
+                }}
                 className={selectedNum === x.num ? "chosen" : ""}
               >
-                {x.text} <span>﴿{x.id.toLocaleString("ar-EG")}﴾</span>
+                {x.text}{" "}
+                <span className="ayahEndMark">
+                  ﴿{x.id.toLocaleString("ar-EG")}﴾
+                </span>
               </span>{" "}
             </Fragment>
           ))}
         </div>
 
-        <div className="mushafFooter">
+        <div className="mushafPageFoot">
+          <button
+            className="pageEdgeBtn"
+            aria-label="الصفحة السابقة"
+            disabled={pageNum === 1}
+            onClick={(e) => {
+              e.stopPropagation();
+              goPage(pageNum - 1);
+            }}
+          >
+            <ChevronRight size={16} />
+          </button>
           <span>{pageNum.toLocaleString("ar-EG")}</span>
+          <button
+            className="pageEdgeBtn"
+            aria-label="الصفحة التالية"
+            disabled={pageNum === 604}
+            onClick={(e) => {
+              e.stopPropagation();
+              goPage(pageNum + 1);
+            }}
+          >
+            <ChevronLeft size={16} />
+          </button>
         </div>
       </div>
 
-      {!hideUI && (
-        <div className="between">
-          <button disabled={pageNum === 1} onClick={() => goPage(pageNum - 1)}>
-            <ChevronRight />
-            السابقة
-          </button>
-          <select
-            aria-label="الصفحة"
-            value={pageNum}
-            onChange={(e) => goPage(+e.target.value)}
-          >
-            {Array.from({ length: 604 }, (_, i) => (
-              <option key={i} value={i + 1}>
-                صفحة {i + 1}
-              </option>
-            ))}
-          </select>
-          <button
-            disabled={pageNum === 604}
-            onClick={() => goPage(pageNum + 1)}
-          >
-            التالية
-            <ChevronLeft />
-          </button>
-        </div>
+      {selectedVerse && edition && (
+        <Explain
+          v={selectedVerse}
+          edition={edition}
+          onClose={() => change("")}
+        />
       )}
 
-      {selectedVerse && !hideUI && edition && (
-        <Explain v={selectedVerse} edition={edition} />
-      )}
-
-      {selectedVerse && !hideUI && (
-        <div className="ayahSheet stack" role="toolbar" aria-label="أدوات الآية">
+      {selectedVerse && (
+        <div
+          className="ayahSheet stack"
+          role="toolbar"
+          aria-label="أدوات الآية"
+          onClick={(e) => e.stopPropagation()}
+        >
           <div className="between">
             <strong style={{ fontSize: "0.92rem" }}>{label}</strong>
-            <button
-              className="icon"
-              title="إغلاق"
-              onClick={() => {
-                setSelectedNum(null);
-                change("");
-              }}
-            >
-              <X size={18} />
-            </button>
+            <div className="tools" style={{ gap: 4 }}>
+              <button
+                className="icon"
+                title="تصغير الخط"
+                onClick={() =>
+                  put("user_preferences", {
+                    ...prefs,
+                    readerZoomOffset: Math.max(-6, userZoomOffset - 1),
+                  })
+                }
+              >
+                <Minus size={16} />
+              </button>
+              <button
+                className="icon"
+                title="تكبير الخط"
+                onClick={() =>
+                  put("user_preferences", {
+                    ...prefs,
+                    readerZoomOffset: Math.min(8, userZoomOffset + 1),
+                  })
+                }
+              >
+                <Plus size={16} />
+              </button>
+              <button
+                className="icon"
+                title="الفهرس"
+                onClick={() => go("quran")}
+              >
+                <List size={17} />
+              </button>
+              <button className="icon" title="إغلاق" onClick={clearSelection}>
+                <X size={18} />
+              </button>
+            </div>
           </div>
-          <div className="tools" style={{ flexWrap: "wrap", justifyContent: "space-between" }}>
+          <div
+            className="tools"
+            style={{ flexWrap: "wrap", justifyContent: "space-between" }}
+          >
             <div className="tools">
               <button
                 className="primary"

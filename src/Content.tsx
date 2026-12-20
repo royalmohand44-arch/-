@@ -269,14 +269,44 @@ export function Adhkar({
 
   function increment(k: string, current: number, target: number) {
     if (current >= target) return;
+    const doneNow = current + 1 >= target;
     if (vibrateOn && "vibrate" in navigator) {
       try {
-        navigator.vibrate(current + 1 >= target ? [40, 30, 40] : 22);
+        navigator.vibrate(doneNow ? [40, 30, 40] : 22);
       } catch {
         // ignore
       }
     }
-    put("adhkar_progress", { ...p, [k]: current + 1 });
+    const nextProgress = { ...p, [k]: current + 1 };
+    put("adhkar_progress", nextProgress);
+    if (doneNow) {
+      // Smoothly advance to the next unfinished zikr
+      const curIdx = displayedItems.findIndex(
+        (it) => `${it.keyPrefix}-${it.i}` === k,
+      );
+      if (curIdx >= 0) {
+        const nextItem = displayedItems.slice(curIdx + 1).find((it) => {
+          const nk = `${it.keyPrefix}-${it.i}`;
+          return (nextProgress[nk] || 0) < it.count;
+        });
+        if (nextItem) {
+          const nextId = `zikr-${nextItem.keyPrefix}-${nextItem.i}`;
+          window.setTimeout(() => {
+            const el = document.getElementById(nextId);
+            if (el) {
+              el.scrollIntoView({ behavior: "smooth", block: "center" });
+              el.classList.add("zikrFocusPulse");
+              window.setTimeout(
+                () => el.classList.remove("zikrFocusPulse"),
+                900,
+              );
+            }
+          }, 180);
+        } else {
+          toast("أتممت جميع أذكار هذا القسم — بارك الله فيك");
+        }
+      }
+    }
   }
 
   function resetGroup() {
@@ -384,7 +414,11 @@ export function Adhkar({
         const done = n >= count;
         const isFav = !!favAdhkar[k];
         return (
-          <article className={`panel stack ${done ? "doneCard" : ""}`} key={k}>
+          <article
+            id={`zikr-${k}`}
+            className={`panel stack ${done ? "doneCard" : ""}`}
+            key={k}
+          >
             <div className="naskh">{content}</div>
             <div className="between">
               <button

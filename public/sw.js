@@ -1,10 +1,12 @@
-const SHELL_CACHE = "taaa-shell-5";
-const CONTENT_CACHE = "taaa-content-5";
+const SHELL_CACHE = "taaa-shell-6";
+const CONTENT_CACHE = "taaa-content-6";
 const SHELL_ASSETS = [
   "/",
   "/logo.svg",
   "/geo.svg",
   "/dawn.jpg",
+  "/adhan-day.jpg",
+  "/adhan-night.jpg",
   "/manifest.webmanifest",
   "/app192.png",
   "/app512.png",

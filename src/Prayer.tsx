@@ -294,9 +294,24 @@ export function Alerts() {
       Notification.permission !== "granted"
     )
       return;
-    const notifyUser = (title: string, chime: boolean) => {
+    const notifyUser = (title: string, chime: boolean, prayerIdx?: number) => {
       toast(title);
       if (chime && cfg.sound) playAdhanChime();
+      if (prayerIdx !== undefined) {
+        window.dispatchEvent(
+          new CustomEvent("adhan-trigger", {
+            detail: {
+              prayerName: labels[prayerIdx],
+              prayerIndex: prayerIdx,
+              timeLabel: times[prayerIdx]?.toLocaleTimeString("ar-EG-u-nu-latn", {
+                hour: "2-digit",
+                minute: "2-digit",
+                hour12: true,
+              }) || "",
+            },
+          }),
+        );
+      }
       if (navigator.serviceWorker?.controller)
         navigator.serviceWorker.ready
           .then((r) => r.showNotification(title))
@@ -315,7 +330,10 @@ export function Alerts() {
       const delay = +d - Date.now();
       if (delay > 0) {
         timers.push(
-          setTimeout(() => notifyUser("حان وقت صلاة " + labels[i], true), delay),
+          setTimeout(
+            () => notifyUser("حان وقت صلاة " + labels[i], true, i),
+            delay,
+          ),
         );
       }
       if (cfg.preMinutes > 0) {
@@ -358,6 +376,7 @@ function dates(day: Date, hijriOffset = 0) {
 export function Prayer({ home = false }: { home?: boolean }) {
   const s = useStore(),
     [offset, setOffset] = useState(0),
+    [prayerTab, setPrayerTab] = useState<"adhan" | "log" | "calc">("adhan"),
     { day, times, next, target, fmt, count, valid, method, madhab, city, date } =
       useTimes(offset),
     [cal, setCal] = useState(""),
@@ -500,15 +519,148 @@ export function Prayer({ home = false }: { home?: boolean }) {
       </section>
       {!home && (
         <section className="panel stack" id="options">
-          <div className="between">
+          <div className="between" style={{ flexWrap: "wrap", gap: 8 }}>
             <Place />
             {dates(day, Number(s.user_preferences?.hijriOffset || 0))}
           </div>
-          <div className="tools">
-            <label>
-              <small>التاريخ الميلادي</small>
+
+          <div className="hScrollTabs" role="tablist" aria-label="أقسام الصلاة">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={prayerTab === "adhan"}
+              className={prayerTab === "adhan" ? "primary" : ""}
+              onClick={() => setPrayerTab("adhan")}
+            >
+              الأذان والتنبيهات
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={prayerTab === "log"}
+              className={prayerTab === "log" ? "primary" : ""}
+              onClick={() => setPrayerTab("log")}
+            >
+              سجل اليوم ({PRAYER_INDICES.filter((i) => dailyLog[i]).length}/5)
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={prayerTab === "calc"}
+              className={prayerTab === "calc" ? "primary" : ""}
+              onClick={() => setPrayerTab("calc")}
+            >
+              الضبط والحساب
+            </button>
+            <button type="button" onClick={() => go("qibla")}>
+              <Navigation size={15} /> القبلة
+            </button>
+            <button type="button" onClick={() => go("calendar")}>
+              <CalendarDays size={15} /> التقويم
+            </button>
+          </div>
+
+          {prayerTab === "adhan" && (
+            <div className="stack" style={{ gap: 10 }}>
+              <div className="hScrollRow">
+                <button className="primary" onClick={bell}>
+                  <Bell size={16} />
+                  {notifCfg.enabled ? "إيقاف" : "تفعيل"} التنبيهات
+                </button>
+                <button
+                  onClick={() => {
+                    playAdhanChime();
+                    window.dispatchEvent(
+                      new CustomEvent("adhan-trigger", {
+                        detail: {
+                          prayerName: "الظهر",
+                          prayerIndex: 2,
+                          timeLabel: fmt(times[2]),
+                        },
+                      }),
+                    );
+                  }}
+                >
+                  <Sun size={16} /> أذان نهاري
+                </button>
+                <button
+                  onClick={() => {
+                    playAdhanChime();
+                    window.dispatchEvent(
+                      new CustomEvent("adhan-trigger", {
+                        detail: {
+                          prayerName: "المغرب",
+                          prayerIndex: 4,
+                          timeLabel: fmt(times[4]),
+                        },
+                      }),
+                    );
+                  }}
+                >
+                  <Moon size={16} /> أذان ليلي
+                </button>
+                <button
+                  className={notifCfg.sound ? "chipBtn activeIcon" : "chipBtn"}
+                  onClick={() => updateNotif({ sound: !notifCfg.sound })}
+                >
+                  <Volume2 size={14} /> {notifCfg.sound ? "الصوت مفعّل" : "صامت"}
+                </button>
+                <select
+                  aria-label="التذكير قبل الأذان"
+                  value={notifCfg.preMinutes}
+                  onChange={(e) =>
+                    updateNotif({ preMinutes: Number(e.target.value) })
+                  }
+                >
+                  <option value={0}>بدون تذكير مسبق</option>
+                  <option value={5}>قبل 5 دقائق</option>
+                  <option value={10}>قبل 10 دقائق</option>
+                  <option value={15}>قبل 15 دقيقة</option>
+                  <option value={20}>قبل 20 دقيقة</option>
+                </select>
+              </div>
+              <div className="hScrollRow">
+                {PRAYER_INDICES.map((i) => (
+                  <button
+                    key={i}
+                    className={
+                      notifCfg.prayers[i] ? "chipBtn activeIcon" : "chipBtn"
+                    }
+                    onClick={() =>
+                      updateNotif({
+                        prayers: {
+                          ...notifCfg.prayers,
+                          [i]: !notifCfg.prayers[i],
+                        },
+                      })
+                    }
+                  >
+                    {notifCfg.prayers[i] && <Check size={13} />} {labels[i]}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {prayerTab === "log" && (
+            <div className="hScrollRow">
+              {PRAYER_INDICES.map((i) => (
+                <button
+                  key={i}
+                  className={dailyLog[i] ? "primary" : ""}
+                  onClick={() => togglePrayerDone(i)}
+                >
+                  {dailyLog[i] && <Check size={15} />} {labels[i]}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {prayerTab === "calc" && (
+            <div className="hScrollRow">
               <input
                 type="date"
+                aria-label="التاريخ الميلادي"
                 value={cal}
                 onChange={(e) => {
                   setCal(e.target.value);
@@ -528,10 +680,8 @@ export function Prayer({ home = false }: { home?: boolean }) {
                   );
                 }}
               />
-            </label>
-            <label>
-              <small>طريقة الحساب</small>
               <select
+                aria-label="طريقة الحساب"
                 value={method}
                 onChange={(e) => {
                   setApiData(null);
@@ -547,10 +697,8 @@ export function Prayer({ home = false }: { home?: boolean }) {
                   </option>
                 ))}
               </select>
-            </label>
-            <label>
-              <small>حساب العصر</small>
               <select
+                aria-label="حساب العصر"
                 value={madhab}
                 onChange={(e) => {
                   setApiData(null);
@@ -563,108 +711,19 @@ export function Prayer({ home = false }: { home?: boolean }) {
                 <option value="Shafi">الجمهور (شافعي/مالكي/حنبلي)</option>
                 <option value="Hanafi">المذهب الحنفي</option>
               </select>
-            </label>
-          </div>
-          <div className="tools" style={{ flexWrap: "wrap" }}>
-            <button className="primary" onClick={bell}>
-              <Bell size={17} />
-              {notifCfg.enabled ? "إيقاف" : "تفعيل"} التنبيهات
-            </button>
-            <button
-              onClick={() => {
-                playAdhanChime();
-                toast("معاينة نغمة تنبيه الأذان");
-              }}
-            >
-              <Volume2 size={16} /> تجربة النغمة
-            </button>
-            <button disabled={apiBusy} onClick={checkAlAdhan}>
-              <RefreshCw size={16} className={apiBusy ? "spin" : ""} />
-              التحقق المباشر من المواقيت
-            </button>
-            <button onClick={() => go("qibla")}>
-              <Navigation size={16} /> اتجاه القبلة
-            </button>
-            <button onClick={() => go("calendar")}>
-              <CalendarDays size={16} /> التقويم الهجري
-            </button>
-          </div>
-
-          <div className="panel stack">
-            <h3>إعدادات التنبيه والتذكير قبل الأذان</h3>
-            <div className="tools" style={{ flexWrap: "wrap" }}>
-              <label style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                <small>التذكير قبل الأذان:</small>
-                <select
-                  value={notifCfg.preMinutes}
-                  onChange={(e) =>
-                    updateNotif({ preMinutes: Number(e.target.value) })
-                  }
-                >
-                  <option value={0}>بدون</option>
-                  <option value={5}>5 دقائق</option>
-                  <option value={10}>10 دقائق</option>
-                  <option value={15}>15 دقيقة</option>
-                  <option value={20}>20 دقيقة</option>
-                </select>
-              </label>
-              <button
-                className={notifCfg.sound ? "chipBtn activeIcon" : "chipBtn"}
-                onClick={() => updateNotif({ sound: !notifCfg.sound })}
-              >
-                <Volume2 size={14} /> نغمة التنبيه:{" "}
-                {notifCfg.sound ? "مفعّلة" : "صامتة"}
+              <button disabled={apiBusy} onClick={checkAlAdhan}>
+                <RefreshCw size={15} className={apiBusy ? "spin" : ""} /> تحديث
               </button>
             </div>
-            <div className="tools" style={{ flexWrap: "wrap" }}>
-              {PRAYER_INDICES.map((i) => (
-                <button
-                  key={i}
-                  className={
-                    notifCfg.prayers[i] ? "chipBtn activeIcon" : "chipBtn"
-                  }
-                  onClick={() =>
-                    updateNotif({
-                      prayers: {
-                        ...notifCfg.prayers,
-                        [i]: !notifCfg.prayers[i],
-                      },
-                    })
-                  }
-                >
-                  {notifCfg.prayers[i] && <Check size={13} />} {labels[i]}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="panel stack">
-            <div className="between">
-              <h3>سجل صلوات اليوم ({date})</h3>
-              <span className="pill">
-                {PRAYER_INDICES.filter((i) => dailyLog[i]).length} / 5
-              </span>
-            </div>
-            <div className="tools" style={{ flexWrap: "wrap" }}>
-              {PRAYER_INDICES.map((i) => (
-                <button
-                  key={i}
-                  className={dailyLog[i] ? "primary" : ""}
-                  onClick={() => togglePrayerDone(i)}
-                >
-                  {dailyLog[i] && <Check size={15} />} {labels[i]}
-                </button>
-              ))}
-            </div>
-          </div>
+          )}
 
           {recentPrayerIdx >= 0 && (
-            <div className="panel between" style={{ flexWrap: "wrap", gap: 8 }}>
-              <strong>
-                دخل وقت صلاة {labels[recentPrayerIdx]} — لا تنسَ أذكار بعد الصلاة
-              </strong>
-              <button className="primary" onClick={() => go("adhkar/4")}>
-                فتح أذكار بعد الصلاة
+            <div className="between" style={{ flexWrap: "wrap", gap: 8 }}>
+              <small>
+                دخل وقت صلاة <strong>{labels[recentPrayerIdx]}</strong>
+              </small>
+              <button className="chipBtn" onClick={() => go("adhkar/4")}>
+                أذكار بعد الصلاة
               </button>
             </div>
           )}
