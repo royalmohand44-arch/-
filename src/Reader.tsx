@@ -360,6 +360,9 @@ export function Reader({
   function goPage(p: number) {
     const first = verses.find((x) => x.page === p);
     if (!first) return;
+    if (prefs.vibrate !== false && typeof navigator !== "undefined") {
+      navigator.vibrate?.(10);
+    }
     setPageNum(p);
     setSelectedNum(null);
     change("");
@@ -414,9 +417,21 @@ export function Reader({
         change("");
       }
     };
+    const dismiss = (e: Event) => {
+      if (selectedNum !== null || hideUI) {
+        e.preventDefault();
+        setSelectedNum(null);
+        setHideUI(false);
+        change("");
+      }
+    };
     window.addEventListener("keydown", esc);
-    return () => window.removeEventListener("keydown", esc);
-  }, []);
+    window.addEventListener("dismiss-overlay", dismiss);
+    return () => {
+      window.removeEventListener("keydown", esc);
+      window.removeEventListener("dismiss-overlay", dismiss);
+    };
+  }, [selectedNum, hideUI]);
 
   function playFromAyah(target: Verse) {
     const rec =

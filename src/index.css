@@ -2036,6 +2036,87 @@ textarea {
   color: var(--muted);
 }
 
+/* === CRAP + UCD Polish === */
+/* Proximity: keep labels tightly coupled with their controls */
+.fieldGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Contrast: clear accessible keyboard focus outlines */
+button:focus-visible,
+select:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+[role="button"]:focus-visible {
+  outline: 2px solid var(--main);
+  outline-offset: 2px;
+}
+
+/* Repetition & Touch ergonomics (40px min hit target) */
+button.icon {
+  min-width: 40px;
+  min-height: 40px;
+}
+
+/* Home: 4 balanced shortcuts grid */
+.shortcutsHome {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (max-width: 680px) {
+  .shortcutsHome {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Prominent Continue Reading Card (UCD) */
+.continueCard {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  text-align: right;
+  padding: 16px 18px;
+  border-radius: 20px;
+  border-color: color-mix(in srgb, var(--main) 32%, var(--line));
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--main) 9%, var(--card)),
+    var(--card)
+  );
+  transition: transform 0.16s ease, border-color 0.16s ease;
+}
+.continueCard:hover {
+  border-color: var(--main);
+  transform: translateY(-1px);
+}
+.continueIcon {
+  flex: 0 0 46px;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: var(--main);
+  color: #fff;
+  display: grid;
+  place-items: center;
+}
+
+/* Onboarding Overlay */
+.onboardingOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(6, 26, 22, 0.56);
+  backdrop-filter: blur(6px);
+  overflow-y: auto;
+}
+
 /* Vertical sections list for More (#all) */
 .moreList {
   display: flex;

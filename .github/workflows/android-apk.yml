@@ -8,6 +8,8 @@ on:
     paths:
       - ".github/workflows/android-apk.yml"
       - "android/**"
+      - "src/**"
+      - "public/fonts/**"
       - "capacitor.config.ts"
       - "package.json"
       - "public/manifest.webmanifest"
