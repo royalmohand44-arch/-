@@ -84,13 +84,30 @@ class TaaaApp extends StatelessWidget {
           theme: AppTheme.build(settings.palette, false),
           darkTheme: AppTheme.build(settings.palette, true),
           themeMode: settings.dark ? ThemeMode.dark : ThemeMode.light,
-          // Force Arabic RTL globally & hide noisy scrollbars
+          // Force Arabic RTL globally, true edge-to-edge transparent bars & hide noisy scrollbars
           builder: (context, child) {
-            return Directionality(
-              textDirection: TextDirection.rtl,
-              child: ScrollConfiguration(
-                behavior: const _NoScrollbarBehavior(),
-                child: child ?? const SizedBox.shrink(),
+            final isDark = settings.dark;
+            final overlay = SystemUiOverlayStyle(
+              statusBarColor: Colors.transparent,
+              statusBarIconBrightness:
+                  isDark ? Brightness.light : Brightness.dark,
+              statusBarBrightness:
+                  isDark ? Brightness.dark : Brightness.light,
+              systemNavigationBarColor: Colors.transparent,
+              systemNavigationBarDividerColor: Colors.transparent,
+              systemNavigationBarIconBrightness:
+                  isDark ? Brightness.light : Brightness.dark,
+              systemStatusBarContrastEnforced: false,
+              systemNavigationBarContrastEnforced: false,
+            );
+            return AnnotatedRegion<SystemUiOverlayStyle>(
+              value: overlay,
+              child: Directionality(
+                textDirection: TextDirection.rtl,
+                child: ScrollConfiguration(
+                  behavior: const _NoScrollbarBehavior(),
+                  child: child ?? const SizedBox.shrink(),
+                ),
               ),
             );
           },

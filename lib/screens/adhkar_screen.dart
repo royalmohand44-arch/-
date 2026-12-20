@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/floating_pill_nav.dart';
 
 class AdhkarScreen extends StatefulWidget {
   const AdhkarScreen({super.key});
@@ -34,14 +35,19 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
             return z.type == 0 || z.type >= 2;
           }).toList();
 
-    return SafeArea(
-      bottom: false,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
-            child: Column(
+    return ListenableBuilder(
+      listenable: services.audio,
+      builder: (context, _) {
+        final hasAudio = services.audio.currentTitle != null;
+        final topPad = systemTopInset(context) + 12;
+        final bottomPad = navBottomClearance(context, hasAudio: hasAudio);
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(16, topPad, 16, 10),
+              child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
@@ -74,7 +80,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
             child: _tab == 3
                 ? ListView.separated(
                     controller: _scroll,
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 110),
+                    padding: EdgeInsets.fromLTRB(16, 0, 16, bottomPad),
                     itemCount: services.repo.hisn.length,
                     separatorBuilder: (_, __) => const SizedBox(height: 10),
                     itemBuilder: (context, i) {
@@ -110,7 +116,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
                   )
                 : ListView.separated(
                     controller: _scroll,
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 110),
+                    padding: EdgeInsets.fromLTRB(16, 0, 16, bottomPad),
                     itemCount: list!.length,
                     separatorBuilder: (_, __) => const SizedBox(height: 10),
                     itemBuilder: (context, i) {
@@ -195,7 +201,8 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
                   ),
           ),
         ],
-      ),
+      );
+      },
     );
   }
 

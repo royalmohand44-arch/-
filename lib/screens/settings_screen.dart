@@ -45,7 +45,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
         listenable: settings,
         builder: (context, _) {
           return ListView(
-            padding: const EdgeInsets.all(16),
+            padding: EdgeInsets.fromLTRB(
+              16,
+              16,
+              16,
+              28 + MediaQuery.viewPaddingOf(context).bottom,
+            ),
             children: [
               // Theme & Dark Mode
               Card(

@@ -20,6 +20,7 @@ class _TasbihScreenState extends State<TasbihScreen> {
     'لا حول ولا قوة إلا بالله',
   ];
   int _selected = 0;
+  bool _pressed = false;
 
   @override
   Widget build(BuildContext context) {
@@ -28,7 +29,9 @@ class _TasbihScreenState extends State<TasbihScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('السبحة الإلكترونية')),
-      body: ListenableBuilder(
+      body: SafeArea(
+        top: false,
+        child: ListenableBuilder(
         listenable: settings,
         builder: (context, _) {
           final count = settings.tasbihCount;
@@ -74,53 +77,78 @@ class _TasbihScreenState extends State<TasbihScreen> {
                 ),
                 const SizedBox(height: 24),
                 GestureDetector(
+                  onTapDown: (_) => setState(() => _pressed = true),
+                  onTapCancel: () => setState(() => _pressed = false),
+                  onTapUp: (_) => setState(() => _pressed = false),
                   onTap: () {
                     HapticFeedback.lightImpact();
                     settings.setTasbih(count + 1);
                   },
-                  child: SizedBox(
-                    width: 220,
-                    height: 220,
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        SizedBox(
-                          width: 220,
-                          height: 220,
-                          child: CircularProgressIndicator(
-                            value: progress == 0 && count > 0 ? 1.0 : progress,
-                            strokeWidth: 10,
-                            backgroundColor: c.soft,
-                            valueColor: AlwaysStoppedAnimation(c.main),
+                  child: AnimatedScale(
+                    duration: const Duration(milliseconds: 120),
+                    curve: Curves.easeOutBack,
+                    scale: _pressed ? 0.93 : 1.0,
+                    child: SizedBox(
+                      width: 220,
+                      height: 220,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          SizedBox(
+                            width: 220,
+                            height: 220,
+                            child: CircularProgressIndicator(
+                              value: progress == 0 && count > 0 ? 1.0 : progress,
+                              strokeWidth: 10,
+                              backgroundColor: c.soft,
+                              valueColor: AlwaysStoppedAnimation(c.main),
+                            ),
                           ),
-                        ),
-                        Container(
-                          width: 186,
-                          height: 186,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: c.card,
-                            border: Border.all(color: c.line),
-                          ),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                '$count',
-                                style: TextStyle(
-                                  fontSize: 52,
-                                  fontWeight: FontWeight.w800,
-                                  color: c.text,
+                          Container(
+                            width: 186,
+                            height: 186,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: c.card,
+                              border: Border.all(color: c.line),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: c.main.withValues(
+                                      alpha: _pressed ? 0.25 : 0.12),
+                                  blurRadius: _pressed ? 24 : 18,
+                                  spreadRadius: _pressed ? 2 : 0,
                                 ),
-                              ),
-                              Text(
-                                'الهدف: $target',
-                                style: TextStyle(fontSize: 13, color: c.muted),
-                              ),
-                            ],
+                              ],
+                            ),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                AnimatedSwitcher(
+                                  duration: const Duration(milliseconds: 140),
+                                  transitionBuilder: (child, anim) =>
+                                      ScaleTransition(
+                                    scale: anim,
+                                    child: child,
+                                  ),
+                                  child: Text(
+                                    '$count',
+                                    key: ValueKey(count),
+                                    style: TextStyle(
+                                      fontSize: 52,
+                                      fontWeight: FontWeight.w800,
+                                      color: c.text,
+                                    ),
+                                  ),
+                                ),
+                                Text(
+                                  'الهدف: $target',
+                                  style: TextStyle(fontSize: 13, color: c.muted),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -159,6 +187,7 @@ class _TasbihScreenState extends State<TasbihScreen> {
             ),
           );
         },
+      ),
       ),
     );
   }

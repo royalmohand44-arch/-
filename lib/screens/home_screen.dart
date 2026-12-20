@@ -4,6 +4,7 @@ import '../app_state.dart';
 import '../data/cities.dart';
 import '../services/prayer_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/floating_pill_nav.dart';
 import 'audio_screen.dart';
 import 'khatma_screen.dart';
 import 'names_screen.dart';
@@ -73,7 +74,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final settings = services.settings;
 
     return ListenableBuilder(
-      listenable: settings,
+      listenable: Listenable.merge([settings, services.audio]),
       builder: (context, _) {
         final next = services.prayer.nextPrayer(_now);
         final remaining = next.time.difference(_now);
@@ -82,12 +83,13 @@ class _HomeScreenState extends State<HomeScreen> {
         final logged = settings.todayLoggedCount();
         final width = MediaQuery.sizeOf(context).width;
         final isTablet = width >= 720;
+        final hasAudio = services.audio.currentTitle != null;
+        final topPad = systemTopInset(context) + 12;
+        final bottomPad = navBottomClearance(context, hasAudio: hasAudio);
 
-        return SafeArea(
-          bottom: false,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 110),
-            children: [
+        return ListView(
+          padding: EdgeInsets.fromLTRB(16, topPad, 16, bottomPad),
+          children: [
               // Clean circular header (no hamburger menu)
               Row(
                 children: [
@@ -210,21 +212,56 @@ class _HomeScreenState extends State<HomeScreen> {
                         ],
                       ),
                       const SizedBox(height: 14),
-                      Text(
-                        'الصلاة القادمة: ${next.name}',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 22,
-                          fontWeight: FontWeight.w800,
-                        ),
+                      Row(
+                        children: [
+                          TweenAnimationBuilder<double>(
+                            key: ValueKey('pulse_${_now.second % 2}'),
+                            tween: Tween(
+                              begin: _now.second % 2 == 0 ? 0.55 : 1.0,
+                              end: _now.second % 2 == 0 ? 1.0 : 0.55,
+                            ),
+                            duration: const Duration(milliseconds: 900),
+                            builder: (context, v, _) => Opacity(
+                              opacity: v,
+                              child: Container(
+                                width: 9,
+                                height: 9,
+                                decoration: const BoxDecoration(
+                                  color: Color(0xFFEFC87B),
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'الصلاة القادمة: ${next.name}',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 22,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'متبقٍ ${PrayerService.formatCountdown(remaining)}',
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.88),
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
+                      const SizedBox(height: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Text(
+                          'متبقٍ ${PrayerService.formatCountdown(remaining)}',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            fontFeatures: [FontFeature.tabularFigures()],
+                          ),
                         ),
                       ),
                       const SizedBox(height: 16),
@@ -234,7 +271,9 @@ class _HomeScreenState extends State<HomeScreen> {
                           children: kActualPrayerIndices.map((idx) {
                             final p = todayTimes.firstWhere((e) => e.index == idx);
                             final isNext = p.index == next.index;
-                            return Container(
+                            return AnimatedContainer(
+                              duration: const Duration(milliseconds: 280),
+                              curve: Curves.easeOutCubic,
                               margin: const EdgeInsetsDirectional.only(end: 8),
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 12, vertical: 8),
@@ -243,6 +282,16 @@ class _HomeScreenState extends State<HomeScreen> {
                                     ? Colors.white
                                     : Colors.white.withValues(alpha: 0.14),
                                 borderRadius: BorderRadius.circular(16),
+                                boxShadow: isNext
+                                    ? [
+                                        BoxShadow(
+                                          color: Colors.black
+                                              .withValues(alpha: 0.16),
+                                          blurRadius: 10,
+                                          offset: const Offset(0, 4),
+                                        ),
+                                      ]
+                                    : null,
                               ),
                               child: Column(
                                 children: [
@@ -363,8 +412,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
             ],
-          ),
-        );
+          );
       },
     );
   }

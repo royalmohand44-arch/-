@@ -28,7 +28,12 @@ class _SavedScreenState extends State<SavedScreen> {
               ),
             )
           : ListView.separated(
-              padding: const EdgeInsets.all(16),
+              padding: EdgeInsets.fromLTRB(
+                16,
+                16,
+                16,
+                24 + MediaQuery.viewPaddingOf(context).bottom,
+              ),
               itemCount: entries.length,
               separatorBuilder: (_, __) => const SizedBox(height: 10),
               itemBuilder: (context, i) {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/floating_pill_nav.dart';
 import 'reader_screen.dart';
 
 class QuranScreen extends StatefulWidget {
@@ -23,13 +24,17 @@ class _QuranScreenState extends State<QuranScreen> {
           s.id.toString() == _query.trim();
     }).toList();
 
-    return SafeArea(
-      bottom: false,
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
-            child: Column(
+    return ListenableBuilder(
+      listenable: services.audio,
+      builder: (context, _) {
+        final hasAudio = services.audio.currentTitle != null;
+        final topPad = systemTopInset(context) + 12;
+        final bottomPad = navBottomClearance(context, hasAudio: hasAudio);
+        return Column(
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(16, topPad, 16, 10),
+              child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
@@ -69,7 +74,7 @@ class _QuranScreenState extends State<QuranScreen> {
           ),
           Expanded(
             child: ListView.separated(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 110),
+              padding: EdgeInsets.fromLTRB(16, 0, 16, bottomPad),
               itemCount: filtered.length,
               separatorBuilder: (_, __) => const SizedBox(height: 8),
               itemBuilder: (context, i) {
@@ -120,7 +125,8 @@ class _QuranScreenState extends State<QuranScreen> {
             ),
           ),
         ],
-      ),
+      );
+      },
     );
   }
 }
