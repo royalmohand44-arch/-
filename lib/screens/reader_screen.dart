@@ -13,13 +13,27 @@ import '../services/tafseer_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/floating_pill_nav.dart';
 import '../widgets/luxury_toggles.dart';
+import '../widgets/surah_cartouche.dart';
 
 enum _ReaderTone { parchment, pure, night }
 
+const List<(String slug, String name)> _kEveryAyahReciters = [
+  ('Alafasy_128kbps', 'مشاري العفاسي'),
+  ('Husary_128kbps', 'محمود خليل الحصري'),
+  ('Minshawy_Murattal_128kbps', 'محمد صديق المنشاوي'),
+  ('Abdul_Basit_Murattal_192kbps', 'عبد الباسط عبد الصمد'),
+  ('MaherAlMuaiqly128kbps', 'ماهر المعيقلي'),
+];
+
 class ReaderScreen extends StatefulWidget {
   final int initialPage;
+  final String? initialHighlightKey;
 
-  const ReaderScreen({super.key, this.initialPage = 1});
+  const ReaderScreen({
+    super.key,
+    this.initialPage = 1,
+    this.initialHighlightKey,
+  });
 
   @override
   State<ReaderScreen> createState() => _ReaderScreenState();
@@ -32,13 +46,17 @@ class _ReaderScreenState extends State<ReaderScreen> {
   final Map<int, Future<Qcf4MushafPage>> _pageFutures = {};
 
   Verse? _selectedVerse;
+  String? _searchHighlightKey;
   bool _showControls = false;
   _ReaderTone? _toneOverride;
+  int _repeatRemaining = 1;
+  String? _repeatingKey;
 
   @override
   void initState() {
     super.initState();
     _currentPage = widget.initialPage.clamp(1, 604);
+    _searchHighlightKey = widget.initialHighlightKey;
     _controller = PageController(initialPage: _currentPage - 1);
   }
 
@@ -81,9 +99,15 @@ class _ReaderScreenState extends State<ReaderScreen> {
     setState(() {});
   }
 
-  _ReaderTone _effectiveTone(AppColors colors) =>
-      _toneOverride ??
-      (colors.isDark ? _ReaderTone.night : _ReaderTone.parchment);
+  _ReaderTone _effectiveTone(AppColors colors) {
+    if (_toneOverride != null) return _toneOverride!;
+    if (colors.isDark) return _ReaderTone.night;
+    // Time-of-day ambient paper tone: crisp daylight, warm sunset parchment, night eye-comfort.
+    final hour = DateTime.now().hour;
+    if (hour >= 21 || hour < 6) return _ReaderTone.night;
+    if (hour >= 17 || hour < 9) return _ReaderTone.parchment;
+    return _ReaderTone.pure;
+  }
 
   Color _backgroundForTone(_ReaderTone tone) => switch (tone) {
         _ReaderTone.parchment => const Color(0xFFFCF7EB),
@@ -127,15 +151,46 @@ class _ReaderScreenState extends State<ReaderScreen> {
     return all[idx + 1];
   }
 
-  void _playFromVerse(AppServices services, Verse verse) {
+  void _playFromVerse(
+    AppServices services,
+    Verse verse, {
+    bool isRepeatContinuation = false,
+  }) {
     if (verse.page != _currentPage) {
       _jumpToPage(verse.page);
     }
+    final key = '${verse.surahId}:${verse.num}';
+    final repeatMode = services.settings.ayahRepeat; // 1, 3, 5, or 0 (infinite)
+    if (!isRepeatContinuation || _repeatingKey != key) {
+      _repeatingKey = key;
+      _repeatRemaining = repeatMode;
+    }
+
+    final reciterSlug = services.settings.ayahReciter;
+    final reciterEntry = _kEveryAyahReciters.firstWhere(
+      (r) => r.$1 == reciterSlug,
+      orElse: () => _kEveryAyahReciters.first,
+    );
+
     services.audio.playAyah(
       surahId: verse.surahId,
       ayahNum: verse.num,
       surahName: verse.surahName,
+      reciterFolder: reciterEntry.$1,
+      reciterName: reciterEntry.$2,
       onCompleted: () {
+        if (!mounted) return;
+        // Infinite repeat (0) or remaining loops (>1)
+        if (repeatMode == 0) {
+          _playFromVerse(services, verse, isRepeatContinuation: true);
+          return;
+        }
+        if (_repeatRemaining > 1) {
+          _repeatRemaining--;
+          _playFromVerse(services, verse, isRepeatContinuation: true);
+          return;
+        }
+        // Advance sequentially to next ayah
         final next = _nextVerse(services, verse);
         if (next != null) {
           if (mounted && next.page != _currentPage) {
@@ -146,9 +201,161 @@ class _ReaderScreenState extends State<ReaderScreen> {
             );
             setState(() => _currentPage = next.page);
             services.settings.setLastPage(next.page);
+            services.settings.recordPageRead();
           }
           _playFromVerse(services, next);
         }
+      },
+    );
+  }
+
+  void _showOfflineDownloadSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: context.appColors.card,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      builder: (sheetCtx) {
+        final c = context.appColors;
+        var cachedCount = 0;
+        var loadedCount = false;
+        var downloading = false;
+        var cancelled = false;
+        var progress = 0;
+
+        return StatefulBuilder(
+          builder: (ctx, setSheet) {
+            if (!loadedCount) {
+              loadedCount = true;
+              Qcf4MushafService.instance.countCachedFonts().then((n) {
+                if (ctx.mounted) setSheet(() => cachedCount = n);
+              });
+            }
+
+            final pct = (cachedCount / 604.0).clamp(0.0, 1.0);
+            final allDone = cachedCount >= 604;
+
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 42,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: c.line,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Icon(Icons.offline_pin_rounded,
+                          color: allDone ? c.gold : c.main),
+                      const SizedBox(width: 8),
+                      Text(
+                        'تحميل المصحف للعمل بدون إنترنت',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          color: c.text,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'يمكنك الاحتفاظ بصفحات المصحف العثماني (604 صفحات) داخل جهازك لقراءتها في أي وقت دون اتصال بالإنترنت.',
+                    style: TextStyle(fontSize: 12.5, height: 1.6, color: c.muted),
+                  ),
+                  const SizedBox(height: 16),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: LinearProgressIndicator(
+                      value: downloading ? progress / 604.0 : pct,
+                      minHeight: 8,
+                      backgroundColor: c.soft,
+                      valueColor:
+                          AlwaysStoppedAnimation(allDone ? c.gold : c.main),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    downloading
+                        ? 'جارٍ التحميل: $progress / 604 صفحة (${(progress * 100 / 604).round()}%)'
+                        : 'المحفوظ حالياً: $cachedCount / 604 صفحة (${(pct * 100).round()}%)',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: c.text,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  if (!downloading && !allDone)
+                    FilledButton.icon(
+                      onPressed: () async {
+                        cancelled = false;
+                        setSheet(() {
+                          downloading = true;
+                          progress = cachedCount;
+                        });
+                        final finalCount = await Qcf4MushafService.instance
+                            .downloadAllFonts(
+                          isCancelled: () => cancelled,
+                          onProgress: (done, _) {
+                            if (ctx.mounted) {
+                              setSheet(() => progress = done);
+                            }
+                          },
+                        );
+                        if (ctx.mounted) {
+                          setSheet(() {
+                            downloading = false;
+                            cachedCount = finalCount;
+                          });
+                        }
+                      },
+                      icon: const Icon(Icons.download_rounded),
+                      label: Text(
+                        cachedCount > 0 ? 'استكمال التحميل' : 'بدء التحميل الآن',
+                      ),
+                    )
+                  else if (downloading)
+                    OutlinedButton.icon(
+                      onPressed: () {
+                        cancelled = true;
+                        setSheet(() => downloading = false);
+                      },
+                      icon: const Icon(Icons.pause_rounded),
+                      label: const Text('إيقاف مؤقت'),
+                    ),
+                  if (!downloading && cachedCount > 0) ...[
+                    const SizedBox(height: 8),
+                    TextButton.icon(
+                      onPressed: () async {
+                        await Qcf4MushafService.instance.clearCachedFonts();
+                        if (ctx.mounted) setSheet(() => cachedCount = 0);
+                      },
+                      icon: const Icon(Icons.delete_outline_rounded,
+                          color: Color(0xFFB33A3A), size: 18),
+                      label: const Text(
+                        'مسح الصفحات المحفوظة',
+                        style: TextStyle(color: Color(0xFFB33A3A)),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            );
+          },
+        );
       },
     );
   }
@@ -497,31 +704,20 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
   Widget _buildSurahBanner({
     required String name,
+    required int surahNumber,
     required Color ink,
     required Color ornament,
+    required Color paper,
   }) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
-        decoration: BoxDecoration(
-          border: Border(
-            top: BorderSide(color: ornament.withValues(alpha: 0.75), width: 1),
-            bottom: BorderSide(color: ornament.withValues(alpha: 0.75), width: 1),
-          ),
-        ),
-        child: Text(
-          'سُورَةُ ' + name,
-          textAlign: TextAlign.center,
-          textDirection: TextDirection.rtl,
-          style: TextStyle(
-            color: ink,
-            fontFamily: 'UthmanicHafs',
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+      child: SurahCartoucheBanner(
+        surahName: name,
+        surahNumber: surahNumber,
+        inkColor: ink,
+        goldColor: ornament,
+        paperColor: paper,
+        height: 44,
       ),
     );
   }
@@ -570,9 +766,11 @@ class _ReaderScreenState extends State<ReaderScreen> {
             final glyphKey = '${glyph.verse.surahId}:${glyph.verse.num}';
             final isPlayingAyah =
                 playingAyahKey != null && playingAyahKey == glyphKey;
-            final selected = _selectedVerse != null &&
-                _selectedVerse!.surahId == glyph.verse.surahId &&
-                _selectedVerse!.num == glyph.verse.num;
+            final selected = (_selectedVerse != null &&
+                    _selectedVerse!.surahId == glyph.verse.surahId &&
+                    _selectedVerse!.num == glyph.verse.num) ||
+                (_searchHighlightKey != null &&
+                    _searchHighlightKey == glyphKey);
 
             final bgColor = isPlayingAyah
                 ? accentGold.withValues(alpha: isNight ? 0.34 : 0.30)
@@ -623,6 +821,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
     required double height,
     required Color ink,
     required Color ornament,
+    required Color paper,
     required double fontScale,
     required String? playingAyahKey,
     required Color accentMain,
@@ -654,8 +853,10 @@ class _ReaderScreenState extends State<ReaderScreen> {
             child: Center(
               child: _buildSurahBanner(
                 name: surahStart.surahName,
+                surahNumber: surahStart.surahId,
                 ink: ink,
                 ornament: ornament,
+                paper: paper,
               ),
             ),
           ),
@@ -847,6 +1048,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                       height: constraints.maxHeight,
                       ink: ink,
                       ornament: ornament,
+                      paper: _backgroundForTone(tone),
                       fontScale: services.settings.mushafFontScale,
                       playingAyahKey: playingAyahKey,
                       accentMain: colors.main,
@@ -914,15 +1116,55 @@ class _ReaderScreenState extends State<ReaderScreen> {
                     setState(() {
                       _currentPage = pageNumber;
                       _selectedVerse = null;
+                      _searchHighlightKey = null;
                     });
                     services.settings.setLastPage(pageNumber);
+                    services.settings.recordPageRead();
                   },
-                  itemBuilder: (context, index) => _buildPage(
-                    index + 1,
-                    services,
-                    tone,
-                    colors,
-                    playingAyahKey,
+                  itemBuilder: (context, index) => AnimatedBuilder(
+                    animation: _controller,
+                    builder: (context, child) {
+                      double delta = 0.0;
+                      if (_controller.position.haveDimensions) {
+                        final p = _controller.page ?? (_currentPage - 1).toDouble();
+                        delta = (p - index).clamp(-1.0, 1.0);
+                      }
+                      final absDelta = delta.abs();
+                      final scale = 1.0 - absDelta * 0.04;
+                      final rotY = delta * 0.08;
+                      return Transform(
+                        alignment: delta < 0
+                            ? Alignment.centerLeft
+                            : Alignment.centerRight,
+                        transform: Matrix4.identity()
+                          ..setEntry(3, 2, 0.0012)
+                          ..rotateY(rotY)
+                          ..scale(scale),
+                        child: Stack(
+                          children: [
+                            child!,
+                            if (absDelta > 0.01)
+                              Positioned.fill(
+                                child: IgnorePointer(
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      color: Colors.black
+                                          .withValues(alpha: absDelta * 0.14),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      );
+                    },
+                    child: _buildPage(
+                      index + 1,
+                      services,
+                      tone,
+                      colors,
+                      playingAyahKey,
+                    ),
                   ),
                 ),
               ),
@@ -1063,6 +1305,14 @@ class _ReaderScreenState extends State<ReaderScreen> {
                         ),
                       ),
                       IconButton(
+                        tooltip: 'تحميل المصحف للعمل بدون إنترنت',
+                        onPressed: () => _showOfflineDownloadSheet(context),
+                        icon: Icon(
+                          Icons.offline_pin_rounded,
+                          color: colors.main,
+                        ),
+                      ),
+                      IconButton(
                         tooltip: 'تحديد صفحة للختمة',
                         onPressed: () async {
                           await services.settings.toggleKhatmaPage(_currentPage);
@@ -1086,7 +1336,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
           AnimatedPositioned(
             duration: const Duration(milliseconds: 240),
             curve: Curves.easeOutCubic,
-            bottom: _showControls ? 0 : -(bottomPad + 132),
+            bottom: _showControls ? 0 : -(bottomPad + 204),
             left: 0,
             right: 0,
             child: IgnorePointer(
@@ -1144,6 +1394,108 @@ class _ReaderScreenState extends State<ReaderScreen> {
                             colors,
                           ),
                         ],
+                      ),
+                      const SizedBox(height: 10),
+                      // Multi-reciter selector & Ayah Repeat Loop (1x / 3x / 5x / ∞)
+                      ListenableBuilder(
+                        listenable: services.settings,
+                        builder: (context, _) {
+                          final reciter = services.settings.ayahReciter;
+                          final repeat = services.settings.ayahRepeat;
+                          return Row(
+                            children: [
+                              Expanded(
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 10, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: colors.bg,
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(color: colors.line),
+                                  ),
+                                  child: DropdownButtonHideUnderline(
+                                    child: DropdownButton<String>(
+                                      value: _kEveryAyahReciters
+                                              .any((r) => r.$1 == reciter)
+                                          ? reciter
+                                          : _kEveryAyahReciters.first.$1,
+                                      isDense: true,
+                                      isExpanded: true,
+                                      dropdownColor: colors.card,
+                                      icon: Icon(Icons.keyboard_arrow_down,
+                                          size: 18, color: colors.muted),
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                        color: colors.text,
+                                        fontFamily: 'Tajawal',
+                                      ),
+                                      items: _kEveryAyahReciters
+                                          .map(
+                                            (r) => DropdownMenuItem(
+                                              value: r.$1,
+                                              child: Text(
+                                                r.$2,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ),
+                                          )
+                                          .toList(),
+                                      onChanged: (v) {
+                                        if (v != null) {
+                                          services.settings.setAyahReciter(v);
+                                        }
+                                      },
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Wrap(
+                                spacing: 4,
+                                children: [1, 3, 5, 0].map((m) {
+                                  final active = repeat == m;
+                                  final lbl = m == 0 ? '∞' : '${m}×';
+                                  return InkWell(
+                                    borderRadius: BorderRadius.circular(10),
+                                    onTap: () {
+                                      HapticFeedback.selectionClick();
+                                      services.settings.setAyahRepeat(m);
+                                    },
+                                    child: AnimatedContainer(
+                                      duration:
+                                          const Duration(milliseconds: 160),
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 9, vertical: 6),
+                                      decoration: BoxDecoration(
+                                        color: active
+                                            ? colors.main
+                                            : colors.bg,
+                                        borderRadius: BorderRadius.circular(10),
+                                        border: Border.all(
+                                          color: active
+                                              ? colors.main
+                                              : colors.line,
+                                        ),
+                                      ),
+                                      child: Text(
+                                        lbl,
+                                        style: TextStyle(
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w800,
+                                          color: active
+                                              ? Colors.white
+                                              : colors.text,
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                }).toList(),
+                              ),
+                            ],
+                          );
+                        },
                       ),
                     ],
                   ),

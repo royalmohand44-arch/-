@@ -15,8 +15,9 @@ class QuranScreen extends StatefulWidget {
 class _QuranScreenState extends State<QuranScreen> {
   final TextEditingController _searchCtrl = TextEditingController();
   String _query = '';
-  int _viewMode = 0; // 0 = Surahs, 1 = Juz (1..30)
+  int _viewMode = 0; // 0 = Surahs, 1 = Juz (1..30), 2 = Ayah Search
   int _revelationFilter = 0; // 0 = All, 1 = Meccan, 2 = Medinan
+  List<({dynamic verse, String norm})>? _normalizedVerses;
 
   static const List<int> _juzStartPages = [
     1, 22, 42, 62, 82, 102, 121, 142, 162, 182,
@@ -227,7 +228,7 @@ class _QuranScreenState extends State<QuranScreen> {
                     ),
                     const SizedBox(height: 12),
 
-                    // Segmented View Switcher (السور / الأجزاء)
+                    // Segmented View Switcher (السور / الأجزاء / الآيات)
                     Container(
                       padding: const EdgeInsets.all(4),
                       decoration: BoxDecoration(
@@ -240,16 +241,20 @@ class _QuranScreenState extends State<QuranScreen> {
                           _modeTab(0, 'السور (114)', c),
                           const SizedBox(width: 4),
                           _modeTab(1, 'الأجزاء (30)', c),
+                          const SizedBox(width: 4),
+                          _modeTab(2, 'بحث الآيات', c),
                         ],
                       ),
                     ),
-                    if (_viewMode == 0) ...[
+                    if (_viewMode == 0 || _viewMode == 2) ...[
                       const SizedBox(height: 10),
                       TextField(
                         controller: _searchCtrl,
                         onChanged: (v) => setState(() => _query = v),
                         decoration: InputDecoration(
-                          hintText: 'ابحث باسم السورة أو رقمها…',
+                          hintText: _viewMode == 2
+                              ? 'ابحث في نص القرآن (مثال: آية الكرسي أو رحمة)…'
+                              : 'ابحث باسم السورة أو رقمها…',
                           prefixIcon: const Icon(Icons.search_rounded),
                           suffixIcon: _query.isNotEmpty
                               ? IconButton(
@@ -262,6 +267,8 @@ class _QuranScreenState extends State<QuranScreen> {
                               : null,
                         ),
                       ),
+                    ],
+                    if (_viewMode == 0) ...[
                       const SizedBox(height: 8),
                       Row(
                         children: [
@@ -374,7 +381,7 @@ class _QuranScreenState extends State<QuranScreen> {
                         },
                       ),
                     )
-            else
+            else if (_viewMode == 1)
               SliverPadding(
                 padding: EdgeInsets.fromLTRB(16, 4, 16, bottomPad),
                 sliver: SliverGrid.builder(
@@ -435,10 +442,152 @@ class _QuranScreenState extends State<QuranScreen> {
                     );
                   },
                 ),
-              ),
+              )
+            else
+              _buildVerseSearchSliver(services, normQuery, c, bottomPad),
           ],
         );
       },
+    );
+  }
+
+  Widget _buildVerseSearchSliver(
+    AppServices services,
+    String normQuery,
+    AppColors c,
+    double bottomPad,
+  ) {
+    if (normQuery.length < 2) {
+      return SliverFillRemaining(
+        hasScrollBody: false,
+        child: Center(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(28, 0, 28, bottomPad),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.manage_search_rounded, size: 46, color: c.main),
+                const SizedBox(height: 10),
+                Text(
+                  'بحث فوري بدون إنترنت في 6,236 آية',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15,
+                    color: c.text,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'اكتب كلمتين أو أكثر (بدون تشكيل) مثل: "الرحمن الرحيم" أو "بذكر الله" للانتقال مباشرة إلى الآية.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 12.5, height: 1.6, color: c.muted),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    _normalizedVerses ??= services.repo.allVerses
+        .map((v) => (verse: v, norm: _normalizeArabic(v.text)))
+        .toList(growable: false);
+
+    final matches = _normalizedVerses!
+        .where((e) => e.norm.contains(normQuery))
+        .take(60)
+        .map((e) => e.verse)
+        .toList(growable: false);
+
+    if (matches.isEmpty) {
+      return SliverFillRemaining(
+        hasScrollBody: false,
+        child: Center(
+          child: Padding(
+            padding: EdgeInsets.only(bottom: bottomPad),
+            child: Text(
+              'لا توجد آيات مطابقة لعبارة البحث',
+              style: TextStyle(color: c.muted, fontWeight: FontWeight.w700),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return SliverPadding(
+      padding: EdgeInsets.fromLTRB(16, 4, 16, bottomPad),
+      sliver: SliverList.separated(
+        itemCount: matches.length,
+        separatorBuilder: (_, __) => const SizedBox(height: 8),
+        itemBuilder: (context, i) {
+          final v = matches[i];
+          return Card(
+            child: InkWell(
+              borderRadius: BorderRadius.circular(20),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => ReaderScreen(
+                    initialPage: v.page,
+                    initialHighlightKey: '${v.surahId}:${v.num}',
+                  ),
+                ),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 9, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: c.soft,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            'سورة ${v.surahName} • آية ${v.num}',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w800,
+                              color: c.main,
+                            ),
+                          ),
+                        ),
+                        const Spacer(),
+                        Text(
+                          'ص ${v.page}',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: c.muted,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      v.text,
+                      textDirection: TextDirection.rtl,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: 'UthmanicHafs',
+                        fontSize: 18,
+                        height: 1.75,
+                        color: c.text,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 

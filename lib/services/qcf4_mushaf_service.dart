@@ -113,6 +113,67 @@ class Qcf4MushafService {
     // A failed font load is removed inside _loadPageFont, so retry can fetch it.
   }
 
+  /// Counts how many of the 604 QCF4 page fonts are already cached locally.
+  Future<int> countCachedFonts() async {
+    try {
+      final directory = await _getCacheDirectory();
+      final fontsDir = Directory('${directory.path}/fonts');
+      if (!await fontsDir.exists()) return 0;
+      var count = 0;
+      await for (final entity in fontsDir.list()) {
+        if (entity is File && entity.path.endsWith('.ttf')) {
+          count++;
+        }
+      }
+      return count.clamp(0, 604);
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  /// Optional on-demand offline caching for all 604 QCF4 Mushaf pages.
+  /// Keeps original filenames intact per QCF4 attribution terms.
+  Future<int> downloadAllFonts({
+    required void Function(int done, int total) onProgress,
+    bool Function()? isCancelled,
+  }) async {
+    await _ensureQcf4Data();
+    final directory = await _getCacheDirectory();
+    final fontsDir = Directory('${directory.path}/fonts');
+    await fontsDir.create(recursive: true);
+
+    var done = 0;
+    for (var page = 1; page <= 604; page++) {
+      if (isCancelled?.call() ?? false) break;
+      final fileName = 'Elgharib-QCF4-H${page.toString().padLeft(3, '0')}.ttf';
+      final fontFile = File('${fontsDir.path}/$fileName');
+      if (!await fontFile.exists()) {
+        try {
+          final bytes = await _extractFontFromArchive(fileName);
+          await fontFile.writeAsBytes(bytes, flush: true);
+        } catch (_) {
+          // Skip transient errors; caller can resume later.
+        }
+      }
+      done++;
+      onProgress(done, 604);
+    }
+    return countCachedFonts();
+  }
+
+  Future<void> clearCachedFonts() async {
+    try {
+      final directory = await _getCacheDirectory();
+      final fontsDir = Directory('${directory.path}/fonts');
+      if (await fontsDir.exists()) {
+        await fontsDir.delete(recursive: true);
+      }
+      _loadedFontPages.clear();
+      _fontLoads.clear();
+      _pageLoads.clear();
+    } catch (_) {}
+  }
+
   Future<Qcf4MushafPage> _loadPage(
     int page,
     DataRepository repository,

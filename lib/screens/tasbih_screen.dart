@@ -1,8 +1,9 @@
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:just_audio/just_audio.dart';
 import '../app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/living_tasbih.dart';
 import '../widgets/luxury_toggles.dart';
 
 class TasbihScreen extends StatefulWidget {
@@ -12,8 +13,7 @@ class TasbihScreen extends StatefulWidget {
   State<TasbihScreen> createState() => _TasbihScreenState();
 }
 
-class _TasbihScreenState extends State<TasbihScreen>
-    with TickerProviderStateMixin {
+class _TasbihScreenState extends State<TasbihScreen> {
   final List<String> _phrases = [
     'سبحان الله',
     'الحمد لله',
@@ -23,47 +23,74 @@ class _TasbihScreenState extends State<TasbihScreen>
     'لا حول ولا قوة إلا بالله',
   ];
   int _selected = 0;
-  bool _pressed = false;
   bool _justCompletedRound = false;
 
-  late final AnimationController _rippleCtrl;
-  late final AnimationController _celebrateCtrl;
+  // Lightweight 2-player pool so fast bead swiping never drops the wooden knock.
+  final List<AudioPlayer> _clickPlayers = [];
+  int _clickIdx = 0;
+  bool _clickReady = false;
 
   @override
   void initState() {
     super.initState();
-    _rippleCtrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 520),
-    );
-    _celebrateCtrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 900),
-    );
+    _initClickPlayers();
+  }
+
+  Future<void> _initClickPlayers() async {
+    try {
+      for (var i = 0; i < 2; i++) {
+        final p = AudioPlayer();
+        await p.setAsset('assets/audio/bead_click.wav');
+        await p.setVolume(0.55);
+        _clickPlayers.add(p);
+      }
+      _clickReady = true;
+    } catch (_) {
+      // Gracefully continue silently if audio session is unavailable.
+    }
   }
 
   @override
   void dispose() {
-    _rippleCtrl.dispose();
-    _celebrateCtrl.dispose();
+    for (final p in _clickPlayers) {
+      p.dispose();
+    }
     super.dispose();
   }
 
-  void _increment(int current, int target) {
+  void _playWoodClick() {
+    if (!_clickReady || _clickPlayers.isEmpty) return;
+    final p = _clickPlayers[_clickIdx % _clickPlayers.length];
+    _clickIdx++;
+    p.seek(Duration.zero).then((_) => p.play()).catchError((_) {});
+  }
+
+  void _increment() {
     final settings = AppServices.of(context).settings;
+    final current = settings.tasbihCount;
+    final target = settings.tasbihTarget;
     final next = current + 1;
     final completedRound = target > 0 && next % target == 0;
+
+    if (settings.tasbihSound) {
+      _playWoodClick();
+    }
+
     if (completedRound) {
-      if (settings.hapticEnabled) HapticFeedback.heavyImpact();
+      if (settings.hapticEnabled) {
+        HapticFeedback.heavyImpact();
+        Future.delayed(const Duration(milliseconds: 110), () {
+          if (mounted) HapticFeedback.mediumImpact();
+        });
+      }
       setState(() => _justCompletedRound = true);
-      _celebrateCtrl.forward(from: 0);
-      Future.delayed(const Duration(milliseconds: 1400), () {
+      Future.delayed(const Duration(milliseconds: 1500), () {
         if (mounted) setState(() => _justCompletedRound = false);
       });
     } else if (settings.hapticEnabled) {
       HapticFeedback.lightImpact();
     }
-    _rippleCtrl.forward(from: 0);
+
     settings.setTasbih(next);
   }
 
@@ -73,7 +100,27 @@ class _TasbihScreenState extends State<TasbihScreen>
     final c = context.appColors;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('السبحة الإلكترونية')),
+      appBar: AppBar(
+        title: const Text('السبحة الإلكترونية'),
+        actions: [
+          ListenableBuilder(
+            listenable: settings,
+            builder: (context, _) => IconButton(
+              tooltip: settings.tasbihSound ? 'كتم صوت الخرز' : 'تفعيل صوت الخرز',
+              onPressed: () {
+                HapticFeedback.selectionClick();
+                settings.setTasbihSound(!settings.tasbihSound);
+              },
+              icon: Icon(
+                settings.tasbihSound
+                    ? Icons.volume_up_rounded
+                    : Icons.volume_off_rounded,
+                color: settings.tasbihSound ? c.main : c.muted,
+              ),
+            ),
+          ),
+        ],
+      ),
       body: SafeArea(
         top: false,
         child: ListenableBuilder(
@@ -83,16 +130,15 @@ class _TasbihScreenState extends State<TasbihScreen>
             final target = settings.tasbihTarget;
             final inRound = target > 0 ? (count % target) : count;
             final rounds = target > 0 ? (count ~/ target) : 0;
-            final progress =
-                target > 0 ? (inRound == 0 && count > 0 ? 1.0 : inRound / target) : 0.0;
-            final beadsCount = target <= 33 ? target : 33;
-            final litBeads =
-                target > 0 ? ((progress * beadsCount).round().clamp(0, beadsCount)) : 0;
+            final progress = target > 0
+                ? (inRound == 0 && count > 0 ? 1.0 : inRound / target)
+                : 0.0;
 
             return Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+              padding: const EdgeInsets.fromLTRB(18, 6, 18, 16),
               child: Column(
                 children: [
+                  // Phrase chips
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     child: Row(
@@ -124,201 +170,122 @@ class _TasbihScreenState extends State<TasbihScreen>
                       }),
                     ),
                   ),
-                  const SizedBox(height: 14),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      LuxuryStatusBadge(
-                        label: rounds > 0
-                            ? 'أتممت $rounds ${rounds == 1 ? 'دورة' : 'دورات'}'
-                            : 'الدورة الأولى',
-                        active: _justCompletedRound || rounds > 0,
-                        icon: Icons.auto_awesome_rounded,
-                      ),
-                    ],
-                  ),
-                  const Spacer(),
-                  AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 240),
-                    child: Text(
-                      _phrases[_selected],
-                      key: ValueKey(_selected),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.w800,
-                        color: c.main,
+                  const SizedBox(height: 12),
+
+                  // Compact count + phrase + progress header
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 12),
+                    decoration: BoxDecoration(
+                      color: c.card,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: _justCompletedRound ? c.gold : c.line,
+                        width: _justCompletedRound ? 1.6 : 1,
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 20),
-
-                  // Interactive 33-bead animated Tasbih ring + Ripple pulse
-                  GestureDetector(
-                    onTapDown: (_) => setState(() => _pressed = true),
-                    onTapCancel: () => setState(() => _pressed = false),
-                    onTapUp: (_) => setState(() => _pressed = false),
-                    onTap: () => _increment(count, target),
-                    child: SizedBox(
-                      width: 286,
-                      height: 286,
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          // Expanding tap ripple wave
-                          AnimatedBuilder(
-                            animation: _rippleCtrl,
-                            builder: (context, _) {
-                              if (_rippleCtrl.value == 0) {
-                                return const SizedBox.shrink();
-                              }
-                              final t = Curves.easeOut.transform(_rippleCtrl.value);
-                              return Container(
-                                width: 176 + 108 * t,
-                                height: 176 + 108 * t,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: (_justCompletedRound ? c.gold : c.main)
-                                        .withValues(alpha: (1 - t) * 0.6),
-                                    width: 3 * (1 - t) + 0.5,
+                    child: Column(
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  AnimatedSwitcher(
+                                    duration: const Duration(milliseconds: 220),
+                                    child: Text(
+                                      _phrases[_selected],
+                                      key: ValueKey(_selected),
+                                      style: TextStyle(
+                                        fontSize: 20,
+                                        fontWeight: FontWeight.w800,
+                                        color: c.main,
+                                      ),
+                                    ),
                                   ),
-                                ),
-                              );
-                            },
-                          ),
-
-                          // Golden celebration halo on completing a round
-                          AnimatedBuilder(
-                            animation: _celebrateCtrl,
-                            builder: (context, _) {
-                              if (!_justCompletedRound && _celebrateCtrl.value == 0) {
-                                return const SizedBox.shrink();
-                              }
-                              final t = Curves.easeOut.transform(_celebrateCtrl.value);
-                              return Opacity(
-                                opacity: (1 - t) * 0.85,
-                                child: Container(
-                                  width: 210 + 70 * t,
-                                  height: 210 + 70 * t,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    gradient: RadialGradient(
-                                      colors: [
-                                        c.gold.withValues(alpha: 0.45),
-                                        Colors.transparent,
+                                  const SizedBox(height: 4),
+                                  LuxuryStatusBadge(
+                                    label: _justCompletedRound
+                                        ? 'ما شاء الله! تمّت الدورة'
+                                        : (rounds > 0
+                                            ? 'أتممت $rounds ${rounds == 1 ? 'دورة' : 'دورات'}'
+                                            : 'الدورة الأولى'),
+                                    active: _justCompletedRound || rounds > 0,
+                                    icon: Icons.auto_awesome_rounded,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 140),
+                              transitionBuilder: (child, anim) =>
+                                  ScaleTransition(scale: anim, child: child),
+                              child: Column(
+                                key: ValueKey(count),
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Text(
+                                    '$count',
+                                    style: TextStyle(
+                                      fontSize: 40,
+                                      height: 1.0,
+                                      fontWeight: FontWeight.w800,
+                                      color: _justCompletedRound
+                                          ? c.gold
+                                          : c.text,
+                                      fontFeatures: const [
+                                        FontFeature.tabularFigures()
                                       ],
                                     ),
                                   ),
-                                ),
-                              );
-                            },
-                          ),
-
-                          // Rotating luminous bead ring
-                          TweenAnimationBuilder<double>(
-                            tween: Tween(begin: 0.0, end: count.toDouble()),
-                            duration: const Duration(milliseconds: 280),
-                            curve: Curves.easeOutCubic,
-                            builder: (context, animCount, _) => CustomPaint(
-                              size: const Size(268, 268),
-                              painter: _TasbihBeadsPainter(
-                                totalBeads: beadsCount,
-                                litBeads: litBeads,
-                                rotationOffset:
-                                    animCount * (2 * math.pi / math.max(1, beadsCount)),
-                                activeColor:
-                                    _justCompletedRound ? c.gold : c.main,
-                                goldColor: c.gold,
-                                idleColor: c.isDark
-                                    ? const Color(0xFF2B4B43)
-                                    : const Color(0xFFD5E1DC),
-                              ),
-                            ),
-                          ),
-
-                          // Central pressable glowing orb
-                          AnimatedScale(
-                            duration: const Duration(milliseconds: 120),
-                            curve: Curves.easeOutBack,
-                            scale: _pressed ? 0.92 : 1.0,
-                            child: Container(
-                              width: 178,
-                              height: 178,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                gradient: RadialGradient(
-                                  center: const Alignment(0, -0.35),
-                                  colors: [
-                                    c.card,
-                                    _justCompletedRound
-                                        ? c.gold.withValues(alpha: 0.16)
-                                        : c.soft.withValues(alpha: 0.65),
-                                  ],
-                                ),
-                                border: Border.all(
-                                  color: _justCompletedRound
-                                      ? c.gold
-                                      : c.main.withValues(alpha: 0.35),
-                                  width: _justCompletedRound ? 2.4 : 1.5,
-                                ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: (_justCompletedRound ? c.gold : c.main)
-                                        .withValues(alpha: _pressed ? 0.32 : 0.16),
-                                    blurRadius: _pressed ? 28 : 20,
-                                    offset: const Offset(0, 8),
-                                  ),
-                                ],
-                              ),
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  AnimatedSwitcher(
-                                    duration: const Duration(milliseconds: 160),
-                                    transitionBuilder: (child, anim) =>
-                                        FadeTransition(
-                                      opacity: anim,
-                                      child: ScaleTransition(
-                                        scale: anim,
-                                        child: child,
-                                      ),
-                                    ),
-                                    child: Text(
-                                      '$count',
-                                      key: ValueKey(count),
-                                      style: TextStyle(
-                                        fontSize: 54,
-                                        fontWeight: FontWeight.w800,
-                                        color: c.text,
-                                        fontFeatures: const [
-                                          FontFeature.tabularFigures()
-                                        ],
-                                      ),
-                                    ),
-                                  ),
                                   Text(
-                                    _justCompletedRound
-                                        ? 'ما شاء الله! تمّت الدورة'
-                                        : 'من $target • اضغط للتسبيح',
+                                    'الهدف $target',
                                     style: TextStyle(
-                                      fontSize: 12,
+                                      fontSize: 11.5,
                                       fontWeight: FontWeight.w700,
-                                      color: _justCompletedRound
-                                          ? c.gold
-                                          : c.muted,
+                                      color: c.muted,
+                                      fontFeatures: const [
+                                        FontFeature.tabularFigures()
+                                      ],
                                     ),
                                   ),
                                 ],
                               ),
                             ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: LinearProgressIndicator(
+                            value: progress,
+                            minHeight: 6,
+                            backgroundColor: c.soft,
+                            valueColor: AlwaysStoppedAnimation(
+                              _justCompletedRound ? c.gold : c.main,
+                            ),
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
 
-                  const Spacer(),
+                  const SizedBox(height: 12),
+
+                  // Living close-up wooden amber Tasbih strand — drag smoothly!
+                  Expanded(
+                    child: LivingTasbihStrand(
+                      count: count,
+                      target: target,
+                      onAdvance: _increment,
+                      justCompletedRound: _justCompletedRound,
+                    ),
+                  ),
+
+                  const SizedBox(height: 12),
+
+                  // Target selector + reset
                   Wrap(
                     alignment: WrapAlignment.center,
                     crossAxisAlignment: WrapCrossAlignment.center,
@@ -332,7 +299,8 @@ class _TasbihScreenState extends State<TasbihScreen>
                           selectedColor: c.main,
                           backgroundColor: c.card,
                           side: BorderSide(
-                              color: target == t ? c.main : c.line),
+                            color: target == t ? c.main : c.line,
+                          ),
                           label: Text(
                             '$t',
                             style: TextStyle(
@@ -340,6 +308,9 @@ class _TasbihScreenState extends State<TasbihScreen>
                                   ? (c.isDark ? c.bg : Colors.white)
                                   : c.text,
                               fontWeight: FontWeight.w800,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures()
+                              ],
                             ),
                           ),
                           onSelected: (_) {
@@ -359,7 +330,6 @@ class _TasbihScreenState extends State<TasbihScreen>
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
                 ],
               ),
             );
@@ -368,73 +338,4 @@ class _TasbihScreenState extends State<TasbihScreen>
       ),
     );
   }
-}
-
-class _TasbihBeadsPainter extends CustomPainter {
-  final int totalBeads;
-  final int litBeads;
-  final double rotationOffset;
-  final Color activeColor;
-  final Color goldColor;
-  final Color idleColor;
-
-  _TasbihBeadsPainter({
-    required this.totalBeads,
-    required this.litBeads,
-    required this.rotationOffset,
-    required this.activeColor,
-    required this.goldColor,
-    required this.idleColor,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final radius = size.width * 0.445;
-
-    // Delicate connecting cord
-    canvas.drawCircle(
-      center,
-      radius,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.6
-        ..color = idleColor.withValues(alpha: 0.7),
-    );
-
-    final count = math.max(1, totalBeads);
-    for (var i = 0; i < count; i++) {
-      final angle = -math.pi / 2 + (i * 2 * math.pi / count) + rotationOffset * 0.15;
-      final pt = Offset(
-        center.dx + math.cos(angle) * radius,
-        center.dy + math.sin(angle) * radius,
-      );
-      final isLit = i < litBeads;
-      final isMarker = i % 11 == 0;
-      final r = isMarker ? (isLit ? 6.8 : 5.4) : (isLit ? 5.2 : 3.8);
-
-      if (isLit) {
-        canvas.drawCircle(
-          pt,
-          r + 2.8,
-          Paint()..color = (isMarker ? goldColor : activeColor).withValues(alpha: 0.24),
-        );
-      }
-
-      canvas.drawCircle(
-        pt,
-        r,
-        Paint()
-          ..color = isLit
-              ? (isMarker ? goldColor : activeColor)
-              : idleColor,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _TasbihBeadsPainter old) =>
-      old.litBeads != litBeads ||
-      old.rotationOffset != rotationOffset ||
-      old.activeColor != activeColor;
 }
