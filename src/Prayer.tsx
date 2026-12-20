@@ -3,6 +3,7 @@ import {
   Bell,
   BellRing,
   CalendarDays,
+  Check,
   ChevronDown,
   Clock3,
   LocateFixed,
@@ -16,6 +17,7 @@ import {
   Sunset,
   SunMedium,
   CloudSun,
+  Volume2,
   X,
 } from "lucide-react";
 import { go, put, toast, useStore } from "./data";
@@ -222,28 +224,114 @@ export function useTimes(offset = 0) {
   };
 }
 
+const PRAYER_INDICES = [0, 2, 3, 4, 5] as const;
+
+interface NotifConfig {
+  enabled: boolean;
+  preMinutes: number;
+  sound: boolean;
+  prayers: Record<number, boolean>;
+}
+
+function readNotifConfig(raw: any): NotifConfig {
+  if (typeof raw === "boolean") {
+    return {
+      enabled: raw,
+      preMinutes: 10,
+      sound: true,
+      prayers: { 0: true, 2: true, 3: true, 4: true, 5: true },
+    };
+  }
+  const obj = raw && typeof raw === "object" ? raw : {};
+  return {
+    enabled: !!obj.enabled,
+    preMinutes: typeof obj.preMinutes === "number" ? obj.preMinutes : 10,
+    sound: obj.sound !== false,
+    prayers: {
+      0: obj.prayers?.[0] !== false,
+      2: obj.prayers?.[2] !== false,
+      3: obj.prayers?.[3] !== false,
+      4: obj.prayers?.[4] !== false,
+      5: obj.prayers?.[5] !== false,
+    },
+  };
+}
+
+function playAdhanChime() {
+  try {
+    const AC = window.AudioContext || (window as any).webkitAudioContext;
+    if (!AC) return;
+    const ctx = new AC();
+    const notes = [523.25, 659.25, 783.99, 659.25];
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = freq;
+      const start = ctx.currentTime + i * 0.35;
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.exponentialRampToValueAtTime(0.18, start + 0.05);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.9);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.95);
+    });
+    window.setTimeout(() => ctx.close().catch(() => {}), 3000);
+  } catch {
+    // ignore audio restriction errors
+  }
+}
+
 export function Alerts() {
   const { times } = useTimes(),
-    s = useStore();
+    s = useStore(),
+    cfg = readNotifConfig(s.notifications);
   useEffect(() => {
     if (
-      !s.notifications ||
+      !cfg.enabled ||
       !("Notification" in window) ||
       Notification.permission !== "granted"
     )
       return;
-    const timers = times.map((d, i) => {
+    const notifyUser = (title: string, chime: boolean) => {
+      toast(title);
+      if (chime && cfg.sound) playAdhanChime();
+      if (navigator.serviceWorker?.controller)
+        navigator.serviceWorker.ready
+          .then((r) => r.showNotification(title))
+          .catch(() => {});
+      else {
+        try {
+          new Notification(title);
+        } catch {
+          // ignore
+        }
+      }
+    };
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    times.forEach((d, i) => {
+      if (i === 1 || !cfg.prayers[i]) return;
       const delay = +d - Date.now();
-      if (i !== 1 && delay > 0) {
-        return setTimeout(() => {
-          const title = "حان وقت صلاة " + labels[i];
-          toast(title);
-          if (navigator.serviceWorker?.controller)
-            navigator.serviceWorker.ready.then((r) =>
-              r.showNotification(title),
-            );
-          else new Notification(title);
-        }, delay);
+      if (delay > 0) {
+        timers.push(
+          setTimeout(() => notifyUser("حان وقت صلاة " + labels[i], true), delay),
+        );
+      }
+      if (cfg.preMinutes > 0) {
+        const preDelay = delay - cfg.preMinutes * 60_000;
+        if (preDelay > 0) {
+          timers.push(
+            setTimeout(
+              () =>
+                notifyUser(
+                  `متبقي ${cfg.preMinutes} دقائق على أذان ${labels[i]}`,
+                  false,
+                ),
+              preDelay,
+            ),
+          );
+        }
       }
     });
     return () => timers.forEach(clearTimeout);
@@ -266,7 +354,7 @@ function dates(day: Date) {
 export function Prayer({ home = false }: { home?: boolean }) {
   const s = useStore(),
     [offset, setOffset] = useState(0),
-    { day, times, next, target, fmt, count, valid, method, madhab, city } =
+    { day, times, next, target, fmt, count, valid, method, madhab, city, date } =
       useTimes(offset),
     [cal, setCal] = useState(""),
     [apiData, setApiData] = useState<{
@@ -276,14 +364,45 @@ export function Prayer({ home = false }: { home?: boolean }) {
     } | null>(null),
     [apiBusy, setApiBusy] = useState(false);
 
+  const notifCfg = readNotifConfig(s.notifications);
+  const dailyLog: Record<string, boolean> =
+    s.daily_activity?.prayers?.[date] || {};
+  const recentPrayerIdx = useMemo(() => {
+    if (offset !== 0 || !valid) return -1;
+    const now = Date.now();
+    for (const i of PRAYER_INDICES) {
+      const diff = now - +times[i];
+      if (diff >= 0 && diff <= 20 * 60_000) return i;
+    }
+    return -1;
+  }, [offset, valid, times, count]);
+
+  function updateNotif(partial: Partial<NotifConfig>) {
+    put("notifications", { ...notifCfg, ...partial });
+  }
+
+  function togglePrayerDone(idx: number) {
+    const prevAll = s.daily_activity || {};
+    const prevPrayers = prevAll.prayers || {};
+    const nextDay = { ...dailyLog, [idx]: !dailyLog[idx] };
+    put("daily_activity", {
+      ...prevAll,
+      prayers: { ...prevPrayers, [date]: nextDay },
+    });
+  }
+
   async function bell() {
-    if (s.notifications) return put("notifications", false);
+    if (notifCfg.enabled) {
+      updateNotif({ enabled: false });
+      toast("تم إيقاف تنبيهات الصلاة");
+      return;
+    }
     if (
       !("Notification" in window) ||
       (await Notification.requestPermission().catch(() => null)) !== "granted"
     )
       return toast("التنبيهات غير مدعومة أو لم يُمنح الإذن");
-    put("notifications", true);
+    updateNotif({ enabled: true });
     toast("تم تفعيل التنبيهات أثناء فتح التطبيق");
   }
 
@@ -330,7 +449,7 @@ export function Prayer({ home = false }: { home?: boolean }) {
                     title="تنبيهات الصلاة أثناء فتح التطبيق"
                     onClick={bell}
                   >
-                    {s.notifications ? <BellRing /> : <Bell />}
+                    {notifCfg.enabled ? <BellRing /> : <Bell />}
                   </button>
                 </div>
                 <div className="next">
@@ -442,10 +561,18 @@ export function Prayer({ home = false }: { home?: boolean }) {
               </select>
             </label>
           </div>
-          <div className="tools">
+          <div className="tools" style={{ flexWrap: "wrap" }}>
             <button className="primary" onClick={bell}>
               <Bell size={17} />
-              {s.notifications ? "إيقاف" : "تفعيل"} التنبيهات
+              {notifCfg.enabled ? "إيقاف" : "تفعيل"} التنبيهات
+            </button>
+            <button
+              onClick={() => {
+                playAdhanChime();
+                toast("معاينة نغمة تنبيه الأذان");
+              }}
+            >
+              <Volume2 size={16} /> تجربة النغمة
             </button>
             <button disabled={apiBusy} onClick={checkAlAdhan}>
               <RefreshCw size={16} className={apiBusy ? "spin" : ""} />
@@ -458,6 +585,85 @@ export function Prayer({ home = false }: { home?: boolean }) {
               <CalendarDays size={16} /> التقويم الهجري
             </button>
           </div>
+
+          <div className="panel stack">
+            <h3>إعدادات التنبيه والتذكير قبل الأذان</h3>
+            <div className="tools" style={{ flexWrap: "wrap" }}>
+              <label style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <small>التذكير قبل الأذان:</small>
+                <select
+                  value={notifCfg.preMinutes}
+                  onChange={(e) =>
+                    updateNotif({ preMinutes: Number(e.target.value) })
+                  }
+                >
+                  <option value={0}>بدون</option>
+                  <option value={5}>5 دقائق</option>
+                  <option value={10}>10 دقائق</option>
+                  <option value={15}>15 دقيقة</option>
+                  <option value={20}>20 دقيقة</option>
+                </select>
+              </label>
+              <button
+                className={notifCfg.sound ? "chipBtn activeIcon" : "chipBtn"}
+                onClick={() => updateNotif({ sound: !notifCfg.sound })}
+              >
+                <Volume2 size={14} /> نغمة التنبيه:{" "}
+                {notifCfg.sound ? "مفعّلة" : "صامتة"}
+              </button>
+            </div>
+            <div className="tools" style={{ flexWrap: "wrap" }}>
+              {PRAYER_INDICES.map((i) => (
+                <button
+                  key={i}
+                  className={
+                    notifCfg.prayers[i] ? "chipBtn activeIcon" : "chipBtn"
+                  }
+                  onClick={() =>
+                    updateNotif({
+                      prayers: {
+                        ...notifCfg.prayers,
+                        [i]: !notifCfg.prayers[i],
+                      },
+                    })
+                  }
+                >
+                  {notifCfg.prayers[i] && <Check size={13} />} {labels[i]}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="panel stack">
+            <div className="between">
+              <h3>سجل صلوات اليوم ({date})</h3>
+              <span className="pill">
+                {PRAYER_INDICES.filter((i) => dailyLog[i]).length} / 5
+              </span>
+            </div>
+            <div className="tools" style={{ flexWrap: "wrap" }}>
+              {PRAYER_INDICES.map((i) => (
+                <button
+                  key={i}
+                  className={dailyLog[i] ? "primary" : ""}
+                  onClick={() => togglePrayerDone(i)}
+                >
+                  {dailyLog[i] && <Check size={15} />} {labels[i]}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {recentPrayerIdx >= 0 && (
+            <div className="panel between" style={{ flexWrap: "wrap", gap: 8 }}>
+              <strong>
+                دخل وقت صلاة {labels[recentPrayerIdx]} — لا تنسَ أذكار بعد الصلاة
+              </strong>
+              <button className="primary" onClick={() => go("adhkar/4")}>
+                فتح أذكار بعد الصلاة
+              </button>
+            </div>
+          )}
 
           {apiData && (
             <div className="panel stack">
