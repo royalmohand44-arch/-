@@ -480,7 +480,7 @@ class _PrayerScreenState extends State<PrayerScreen> {
                         ),
                         const SizedBox(height: 10),
                         DropdownButtonFormField<String>(
-                          value: settings.cityName,
+                          initialValue: settings.cityName,
                           decoration:
                               const InputDecoration(labelText: 'المدينة'),
                           items: kCities
@@ -507,7 +507,7 @@ class _PrayerScreenState extends State<PrayerScreen> {
                         ),
                         const SizedBox(height: 10),
                         DropdownButtonFormField<String>(
-                          value: settings.calcMethod,
+                          initialValue: settings.calcMethod,
                           decoration:
                               const InputDecoration(labelText: 'طريقة الحساب'),
                           items: kCalcMethods
@@ -527,7 +527,7 @@ class _PrayerScreenState extends State<PrayerScreen> {
                         ),
                         const SizedBox(height: 10),
                         DropdownButtonFormField<String>(
-                          value: settings.madhab,
+                          initialValue: settings.madhab,
                           decoration:
                               const InputDecoration(labelText: 'مذهب العصر'),
                           items: const [

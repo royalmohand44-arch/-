@@ -1,3 +1,9 @@
+int _toInt(dynamic value, [int fallback = 0]) {
+  if (value is int) return value;
+  if (value is double) return value.toInt();
+  return int.tryParse(value?.toString() ?? '') ?? fallback;
+}
+
 class Verse {
   final int id;
   final int surahId;
@@ -19,14 +25,15 @@ class Verse {
 
   factory Verse.fromJson(
       Map<String, dynamic> json, int surahId, String surahName) {
+    final id = _toInt(json['id']);
     return Verse(
-      id: (json['id'] as num).toInt(),
+      id: id,
       surahId: surahId,
       surahName: surahName,
       text: (json['text'] ?? '').toString(),
-      page: (json['page'] as num?)?.toInt() ?? 1,
-      juz: (json['juz'] as num?)?.toInt() ?? 1,
-      num: (json['num'] as num?)?.toInt() ?? (json['id'] as num).toInt(),
+      page: _toInt(json['page'], 1),
+      juz: _toInt(json['juz'], 1),
+      num: _toInt(json['num'], id),
     );
   }
 
