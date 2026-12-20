@@ -386,7 +386,6 @@ export function Adhkar({
         return (
           <article className={`panel stack ${done ? "doneCard" : ""}`} key={k}>
             <div className="naskh">{content}</div>
-            <small>المصدر: {source}</small>
             <div className="between">
               <button
                 className="primary"
@@ -507,11 +506,7 @@ export function Names({ index }: { index?: string }) {
   return (
     <div className="stack">
       {input}
-      <small>
-        تعداد اجتهادي من «القواعد المثلى» لابن عثيمين. المعاني مختصرة بصياغة
-        تحريرية للاستئناس؛ للمراجعة: «تفسير أسماء الله الحسنى» للسعدي و«شأن
-        الدعاء» للخطابي.
-      </small>
+      <small>معانٍ مختصرة للاستئناس والتدبر.</small>
       <div className="gridList">
         {found.map(([n, m]) => (
           <div className="panel centered" key={n}>
@@ -848,7 +843,7 @@ export function GlobalSearch({ verses }: { verses: Verse[] }) {
               !f.data && (
                 <small key={i}>
                   {books[i] || "التفسير الميسر"}:{" "}
-                  {f.error ? "المصدر غير متاح حالياً" : "جارٍ البحث…"}
+                  {f.error ? "غير متاح حالياً" : "جارٍ البحث…"}
                 </small>
               ),
           )}
