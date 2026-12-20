@@ -3,6 +3,7 @@ import '../app_state.dart';
 import '../services/hijri_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/luxury_toggles.dart';
+import '../widgets/photo_card.dart';
 
 class HijriScreen extends StatelessWidget {
   const HijriScreen({super.key});
@@ -48,26 +49,29 @@ class HijriScreen extends StatelessWidget {
               28 + MediaQuery.viewPaddingOf(context).bottom,
             ),
             children: [
-              // Today hero card
-              Container(
+              // Today hero card (traditional lantern & minaret)
+              TaaaPhotoBackdrop(
+                assetPath: TaaaPhotos.lanternEvents,
+                fallbackIcon: Icons.calendar_month_rounded,
+                alignment: const Alignment(0.0, 0.22),
+                borderRadius: 24,
                 padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(24),
-                  gradient: LinearGradient(
-                    begin: Alignment.topRight,
-                    end: Alignment.bottomLeft,
-                    colors: c.isDark
-                        ? [const Color(0xFF0E4A3B), const Color(0xFF0B241E)]
-                        : [const Color(0xFF04735B), const Color(0xFF075246)],
+                scrimColors: c.isDark
+                    ? [
+                        const Color(0xFF0A392E).withValues(alpha: 0.74),
+                        const Color(0xFF071A15).withValues(alpha: 0.90),
+                      ]
+                    : [
+                        const Color(0xFF046E57).withValues(alpha: 0.64),
+                        const Color(0xFF053B32).withValues(alpha: 0.86),
+                      ],
+                boxShadow: [
+                  BoxShadow(
+                    color: c.main.withValues(alpha: 0.22),
+                    blurRadius: 16,
+                    offset: const Offset(0, 6),
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: c.main.withValues(alpha: 0.22),
-                      blurRadius: 16,
-                      offset: const Offset(0, 6),
-                    ),
-                  ],
-                ),
+                ],
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
