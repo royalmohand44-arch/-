@@ -62,6 +62,8 @@ import {
 import { Alerts, Compass, Prayer } from "./Prayer";
 import { Reader, Index, Save, Share, Status } from "./Reader";
 import { AuthGate } from "./components/AuthGate";
+import { OnboardingModal } from "./components/OnboardingModal";
+import { App as CapApp } from "@capacitor/app";
 
 const PersistentAudioBar = lazy(() =>
   import("./components/AudioPlayer").then((m) => ({
@@ -391,42 +393,45 @@ function Quick({ all = false }: { all?: boolean }) {
           جميع الأقسام <ArrowLeft size={17} />
         </button>
       </div>
-      <div className="shortcuts">
-        {[0, 1, 2, 3, 4, 5, 6, 8].map((i) => (
+      <div className="shortcutsHome">
+        {[0, 2, 4, 1].map((i) => (
           <button
             className="panel shortcut"
             key={i}
             onClick={() => go(paths[i])}
           >
             <img src={`/${i}.webp`} alt="" />
-            {i === 5 ? "المكتبة" : descriptions[i]}
-          </button>
-        ))}
-      </div>
-      <div className="featureRibbon">
-        {(
-          [
-            ["audio", "التلاوات", Headphones],
-            ["khatma", "الختمة", Award],
-            ["hifz", "الحفظ", BookOpenText],
-            ["tajweed", "التجويد", GraduationCap],
-            ["calendar", "التقويم الهجري", CalendarDays],
-            ["zakat", "الزكاة", Calculator],
-            ["hajj", "الحج والعمرة", CompassIcon],
-            ["assistant", "المساعد البحثي", Sparkles],
-          ] as const
-        ).map(([k, lbl, Icon]) => (
-          <button
-            key={k}
-            className="ribbonChip"
-            onClick={() => go(k)}
-          >
-            <Icon size={16} />
-            <span>{lbl}</span>
+            {descriptions[i]}
           </button>
         ))}
       </div>
     </section>
+  );
+}
+
+function ContinueCard({ verses }: { verses: Verse[] }) {
+  const s = useStore();
+  const lastNum = Number(s.reading_progress || 1);
+  const last = verses[lastNum - 1] || verses[0];
+  if (!last) return null;
+  const dailyWird = Number(s.user_preferences?.dailyWird || 4);
+  return (
+    <button
+      className="panel continueCard"
+      style={{ marginTop: 18 }}
+      onClick={() => go(`read/${last.num}`)}
+    >
+      <span className="continueIcon" aria-hidden="true">
+        <BookOpen size={22} />
+      </span>
+      <span className="moreText">
+        <strong>متابعة من حيث توقفت</strong>
+        <small>
+          سورة {last.name} • صفحة {last.page} • الجزء {last.juz} (وردك: {dailyWird} صفحات)
+        </small>
+      </span>
+      <ChevronLeft size={20} className="moreArrow" />
+    </button>
   );
 }
 
@@ -1642,6 +1647,11 @@ export default function App() {
     [installPrompt, setInstallPrompt] = useState<any>(null),
     [authChecked, setAuthChecked] = useState(() => !db),
     [showAuth, setShowAuth] = useState(false),
+    [showOnboarding, setShowOnboarding] = useState(
+      () =>
+        typeof localStorage !== "undefined" &&
+        localStorage.getItem("taaa_onboarded") !== "1",
+    ),
     s = useStore(),
     [page, a, b, c] = hash.split("/"),
     { data: q, error } = useFile<Surah[]>("/quran.json"),
@@ -1714,8 +1724,46 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (page !== "read") window.scrollTo?.(0, 0);
+    const key = "taaa_scroll_" + hash;
+    const saved = Number(sessionStorage.getItem(key) || 0);
+    if (page !== "read") {
+      if (saved > 0) requestAnimationFrame(() => window.scrollTo?.(0, saved));
+      else window.scrollTo?.(0, 0);
+    }
+    const saveScroll = () => {
+      sessionStorage.setItem(key, String(window.scrollY || 0));
+    };
+    window.addEventListener("scroll", saveScroll, { passive: true });
+    return () => window.removeEventListener("scroll", saveScroll);
   }, [hash, page]);
+
+  // Native Android hardware back button handling (Capacitor)
+  useEffect(() => {
+    let sub: { remove: () => Promise<void> } | null = null;
+    try {
+      CapApp.addListener("backButton", () => {
+        const dismissEvt = new Event("dismiss-overlay", { cancelable: true });
+        const notDismissed = window.dispatchEvent(dismissEvt);
+        if (!notDismissed) return;
+        const cur = current();
+        if (cur !== "home") {
+          if (history.state?.inside) history.back();
+          else go("home");
+        } else {
+          CapApp.exitApp?.();
+        }
+      })
+        .then((handle) => {
+          sub = handle;
+        })
+        .catch(() => {});
+    } catch {
+      // Browser environment without native bridge
+    }
+    return () => {
+      sub?.remove?.().catch(() => {});
+    };
+  }, []);
 
   const title =
     descriptions[paths.indexOf(page)] ||
@@ -1735,6 +1783,7 @@ export default function App() {
         return (
           <>
             <Prayer home />
+            {q && <ContinueCard verses={verses} />}
             <DailyProgressCard q={q} />
             <Quick />
             {q ? <Daily q={q} /> : <Status error={error} />}
@@ -1880,6 +1929,9 @@ export default function App() {
         <div className="toast" role="status">
           {notice}
         </div>
+      )}
+      {showOnboarding && (
+        <OnboardingModal onDone={() => setShowOnboarding(false)} />
       )}
         </>
       )}
