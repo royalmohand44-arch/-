@@ -121,11 +121,10 @@ class _TaaaPressScaleState extends State<TaaaPressScale> {
   @override
   Widget build(BuildContext context) {
     final reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    return GestureDetector(
-      behavior: HitTestBehavior.translucent,
-      onTapDown: (_) => _setPressed(true),
-      onTapUp: (_) => _setPressed(false),
-      onTapCancel: () => _setPressed(false),
+    return Listener(
+      onPointerDown: (_) => _setPressed(true),
+      onPointerUp: (_) => _setPressed(false),
+      onPointerCancel: (_) => _setPressed(false),
       child: AnimatedScale(
         scale: _pressed && !reduceMotion ? widget.pressedScale : 1,
         duration: reduceMotion ? Duration.zero : widget.duration,
