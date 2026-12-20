@@ -131,11 +131,22 @@ class Qcf4MushafService {
         throw StateError('خريطة سطور الصفحة $page غير صالحة.');
       }
 
-      // The official map stores the exact line lengths. The ordered glyphs
-      // themselves come from the official verse-by-verse QCF4 text, exactly
-      // as the official viewer assembles them.
-      final lineLengths = rawLines
-          .map((line) => line is List ? line.length : (line as num).toInt())
+      // Keep the complete expected codepoint sequence for every line.
+      // This is stricter than checking line lengths: a page is rejected if
+      // even one glyph is out of order or comes from a different encoding.
+      final lineCodePoints = rawLines.map((line) {
+        if (line is! List) {
+          throw StateError('بيانات أحد سطور الصفحة $page غير صالحة.');
+        }
+        return line.map((value) {
+          if (value is! num) {
+            throw StateError('رمز غير رقمي في خريطة الصفحة $page.');
+          }
+          return value.toInt();
+        }).toList(growable: false);
+      }).toList(growable: false);
+      final lineLengths = lineCodePoints
+          .map((line) => line.length)
           .toList(growable: false);
 
       final verseLookup = <String, Verse>{
@@ -209,7 +220,9 @@ class Qcf4MushafService {
       var verseIndex = 0;
       var tokenOffset = 0;
 
-      for (final lineLength in lineLengths) {
+      for (var lineIndex = 0; lineIndex < lineCodePoints.length; lineIndex++) {
+        final expectedLine = lineCodePoints[lineIndex];
+        final lineLength = lineLengths[lineIndex];
         while (verseIndex < verseGlyphs.length &&
             verseGlyphs[verseIndex].codePoints.isEmpty) {
           verseIndex++;
@@ -236,9 +249,20 @@ class Qcf4MushafService {
           final take = min(remaining, available);
 
           for (var i = 0; i < take; i++) {
+            final codePoint = source.codePoints[tokenOffset + i];
+            final expectedCodePoint = expectedLine[lineGlyphs.length];
+            if (codePoint != expectedCodePoint) {
+              throw StateError(
+                'عدم تطابق رمز الصفحة $page في السطر ' +
+                    (lineIndex + 1).toString() +
+                    '، الموضع ' +
+                    (lineGlyphs.length + 1).toString() +
+                    '.',
+              );
+            }
             lineGlyphs.add(
               Qcf4PageGlyph(
-                codePoint: source.codePoints[tokenOffset + i],
+                codePoint: codePoint,
                 verse: source.verse,
               ),
             );
