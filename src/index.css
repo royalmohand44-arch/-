@@ -94,6 +94,96 @@ footer span,
   --soft: #21453c;
   --gold: #efc87b;
 }
+.app.theme-royal {
+  --main: #1d4e89;
+  --soft: #e6eff9;
+  --gold: #c29b38;
+}
+.app.dark.theme-royal {
+  --main: #7cb6f5;
+  --soft: #1a3352;
+  --gold: #f0cf7b;
+}
+.app.theme-amber {
+  --main: #9a5b13;
+  --soft: #fbf1e2;
+  --gold: #b88837;
+}
+.app.dark.theme-amber {
+  --main: #f0b86c;
+  --soft: #3c2b17;
+  --gold: #efc87b;
+}
+.app.theme-plum {
+  --main: #6a3d7a;
+  --soft: #f2eaf5;
+  --gold: #b88837;
+}
+.app.dark.theme-plum {
+  --main: #d1a3e2;
+  --soft: #36223e;
+  --gold: #efc87b;
+}
+.app.ui-sm {
+  font-size: 14.5px;
+}
+.app.ui-lg {
+  font-size: 18px;
+}
+.app.reduce-motion *,
+.app.reduce-motion *:before,
+.app.reduce-motion *:after {
+  transition: none !important;
+  animation: none !important;
+}
+.settingsTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.settingsRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.settingsRow:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  font-size: 14px;
+  font-weight: 700;
+}
+.swatch.active {
+  border-color: var(--main);
+  background: var(--soft);
+  color: var(--main);
+}
+.swatch i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.dangerBtn {
+  border-color: #d9534f55;
+  color: #b42318;
+}
+.dark .dangerBtn {
+  color: #fda29b;
+  border-color: #fda29b55;
+}
 .wrap {
   width: min(89%, 1200px);
   margin: auto;

@@ -339,8 +339,12 @@ export function Alerts() {
   return null;
 }
 
-function dates(day: Date) {
-  const { hijri, gregorian } = CalendarService.formatDualDate(day);
+function dates(day: Date, hijriOffset = 0) {
+  const hijriDate = hijriOffset
+    ? new Date(day.getTime() + hijriOffset * 86_400_000)
+    : day;
+  const { hijri } = CalendarService.formatDualDate(hijriDate);
+  const { gregorian } = CalendarService.formatDualDate(day);
   return (
     <div className="date">
       <CalendarDays size={17} />
@@ -416,11 +420,11 @@ export function Prayer({ home = false }: { home?: boolean }) {
     );
     setApiBusy(false);
     if (!res) {
-      toast("تعذر الاتصال بـ AlAdhan API حالياً — يستمر الحساب المحلي.");
+      toast("تعذر التحقق المباشر حالياً — يستمر الحساب المحلي.");
       return;
     }
     setApiData(res);
-    toast("تم تحديث المقارنة عبر AlAdhan API");
+    toast("تم تحديث المقارنة المباشرة للمواقيت");
   }
 
   return (
@@ -431,7 +435,7 @@ export function Prayer({ home = false }: { home?: boolean }) {
             <h1>
               السلام عليكم ورحمة الله <SunMedium className="sun" />
             </h1>
-            {dates(day)}
+            {dates(day, Number(s.user_preferences?.hijriOffset || 0))}
           </div>
           <Place />
         </div>
@@ -498,7 +502,7 @@ export function Prayer({ home = false }: { home?: boolean }) {
         <section className="panel stack" id="options">
           <div className="between">
             <Place />
-            {dates(day)}
+            {dates(day, Number(s.user_preferences?.hijriOffset || 0))}
           </div>
           <div className="tools">
             <label>
@@ -576,7 +580,7 @@ export function Prayer({ home = false }: { home?: boolean }) {
             </button>
             <button disabled={apiBusy} onClick={checkAlAdhan}>
               <RefreshCw size={16} className={apiBusy ? "spin" : ""} />
-              مقارنة عبر AlAdhan API
+              التحقق المباشر من المواقيت
             </button>
             <button onClick={() => go("qibla")}>
               <Navigation size={16} /> اتجاه القبلة
@@ -668,7 +672,7 @@ export function Prayer({ home = false }: { home?: boolean }) {
           {apiData && (
             <div className="panel stack">
               <strong>
-                مواقيت AlAdhan API ({apiData.hijriLabel || "مباشر"})
+                مقارنة المواقيت المباشرة ({apiData.hijriLabel || "محدّث"})
               </strong>
               <div className="tools">
                 {apiData.times.map((t, idx) => (
@@ -677,14 +681,12 @@ export function Prayer({ home = false }: { home?: boolean }) {
                   </span>
                 ))}
               </div>
-              <small>المصدر: AlAdhan API</small>
             </div>
           )}
 
           <p className="muted">
-            المصدر الأساسي يعمل دون إنترنت عبر Adhan JS (مع تقويم أم القرى) ويمكن
-            التحقق عبر AlAdhan API عند الاتصال. التنبيهات تعمل أثناء فتح التطبيق
-            فقط. الشروق ليس صلاة.
+            تُحسب المواقيت محلياً وفق تقويم أم القرى ويمكن مقارنتها مباشرةً عند
+            توفر الاتصال. التنبيهات تعمل أثناء فتح التطبيق. الشروق ليس صلاة.
           </p>
         </section>
       )}

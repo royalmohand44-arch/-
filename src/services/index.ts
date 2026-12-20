@@ -31,6 +31,7 @@ export {
 export {
   AudioService,
   AYAH_RECITERS,
+  OFFLINE_AUDIO_CACHE,
   useAudioState,
   type MP3Reciter,
   type AudioTrack,
