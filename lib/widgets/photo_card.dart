@@ -8,6 +8,8 @@ abstract final class TaaaPhotos {
   static const String cairoMosque = 'assets/images/cairo_mosque.webp';
   static const String quranCard = 'assets/images/quran_card.webp';
   static const String adhkarTasbih = 'assets/images/adhkar_tasbih.webp';
+  static const String morningAdhkar = 'assets/images/dawn.jpg';
+  static const String eveningAdhkar = 'assets/images/adhan_night.jpg';
   static const String kaabaQibla = 'assets/images/kaaba_qibla.webp';
   static const String prayerInterior = 'assets/images/prayer_interior.webp';
   static const String lanternEvents = 'assets/images/lantern_events.webp';
