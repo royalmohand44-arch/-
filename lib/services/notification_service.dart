@@ -31,7 +31,7 @@ class NotificationService {
       FlutterLocalNotificationsPlugin();
 
   bool _initialized = false;
-  Future<void>? _legacyCleanupInFlight;
+  Future<bool>? _legacyCleanupInFlight;
 
   Future<void> init() async {
     if (_initialized) return;
@@ -122,10 +122,11 @@ class NotificationService {
 
   /// One-time cleanup of legacy AndroidAlarmManager prayer alarms (2000..2005)
   /// scheduled by older app versions. Serialized to prevent concurrent runs.
-  /// Persists [kLegacyAlarmManagerCleanupKey] ONLY when every cancel succeeds
-  /// without exceptions so partial failures remain safely retryable.
-  Future<void> _cleanupLegacyAlarmManagerAlarms() {
-    if (!Platform.isAndroid) return Future.value();
+  /// Returns `true` only when cleanup is already complete or every cancel
+  /// succeeds without exceptions; otherwise leaves [kLegacyAlarmManagerCleanupKey]
+  /// unset and returns `false` so callers abort new scheduling and retry later.
+  Future<bool> _cleanupLegacyAlarmManagerAlarms() {
+    if (!Platform.isAndroid) return Future.value(true);
     final inFlight = _legacyCleanupInFlight;
     if (inFlight != null) return inFlight;
 
@@ -138,10 +139,10 @@ class NotificationService {
     });
   }
 
-  Future<void> _runLegacyAlarmManagerCleanup() async {
+  Future<bool> _runLegacyAlarmManagerCleanup() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      if (prefs.getBool(kLegacyAlarmManagerCleanupKey) == true) return;
+      if (prefs.getBool(kLegacyAlarmManagerCleanupKey) == true) return true;
 
       var allSucceeded = true;
 
@@ -171,9 +172,12 @@ class NotificationService {
 
       if (allSucceeded) {
         await prefs.setBool(kLegacyAlarmManagerCleanupKey, true);
+        return true;
       }
+      return false;
     } catch (_) {
       // Leave migration flag unset so it will retry on next scheduling pass.
+      return false;
     }
   }
 
@@ -183,7 +187,9 @@ class NotificationService {
   }) async {
     await init();
     // Run legacy AndroidAlarmManager cleanup BEFORE scheduling any new alarms.
-    await _cleanupLegacyAlarmManagerAlarms();
+    // Abort new scheduling if cleanup fails so the migration remains retryable.
+    final legacyCleanupOk = await _cleanupLegacyAlarmManagerAlarms();
+    if (!legacyCleanupOk) return;
     await _plugin.cancelAll();
 
     const overlayCh = MethodChannel('app.mr1.taaa/overlay');
