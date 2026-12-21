@@ -785,101 +785,63 @@ class _AdhkarChapterScreenState extends State<AdhkarChapterScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.title),
+        automaticallyImplyLeading: false,
+        leading: IconButton(
+          tooltip: 'رجوع',
+          icon: Icon(Icons.arrow_forward_rounded, color: c.text),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        title: Text(
+          widget.title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+        ),
         actions: [
+          Center(
+            child: Padding(
+              padding: const EdgeInsetsDirectional.only(end: 6),
+              child: Text(
+                '${_done.length}/$total',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w800,
+                  color: progress >= 1.0 ? c.gold : c.main,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ),
+          ),
           if (_done.isNotEmpty)
             IconButton(
               tooltip: 'إعادة العد',
               onPressed: _resetAll,
-              icon: const Icon(Icons.refresh_rounded),
+              icon: const Icon(Icons.refresh_rounded, size: 21),
             ),
         ],
-      ),
-      body: Column(
-        children: [
-          if (widget.heroAsset != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
-              child: TaaaPhotoBackdrop(
-                assetPath: widget.heroAsset!,
-                fallbackIcon: widget.heroIcon,
-                alignment: widget.heroAlignment,
-                borderRadius: 18,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                scrimColors: [
-                  const Color(0xFF06251D).withValues(alpha: 0.45),
-                  const Color(0xFF041510).withValues(alpha: 0.88),
-                ],
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(widget.heroIcon,
-                            color: const Color(0xFFEFC87B), size: 20),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            'التقدم: ${_done.length} / $total',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w800,
-                              fontSize: 14.5,
-                            ),
-                          ),
-                        ),
-                        Text(
-                          '${(progress * 100).round()}%',
-                          style: const TextStyle(
-                            color: Color(0xFFEFC87B),
-                            fontWeight: FontWeight.w800,
-                            fontSize: 13.5,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: LinearProgressIndicator(
-                        value: progress,
-                        minHeight: 6,
-                        backgroundColor: Colors.white.withValues(alpha: 0.22),
-                        valueColor: const AlwaysStoppedAnimation(
-                          Color(0xFFEFC87B),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            )
-          else
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: LinearProgressIndicator(
-                  value: progress,
-                  minHeight: 5,
-                  backgroundColor: c.soft,
-                  valueColor: AlwaysStoppedAnimation(c.main),
-                ),
-              ),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(3.5),
+          child: LinearProgressIndicator(
+            value: progress,
+            minHeight: 3.5,
+            backgroundColor: c.soft,
+            valueColor: AlwaysStoppedAnimation(
+              progress >= 1.0 ? c.gold : c.main,
             ),
-          Expanded(
-            child: ListView.separated(
-              controller: _scroll,
-              padding: EdgeInsets.fromLTRB(
-                16,
-                6,
-                16,
-                28 + MediaQuery.viewPaddingOf(context).bottom,
-              ),
-              itemCount: widget.items.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 10),
-              itemBuilder: (context, i) {
+          ),
+        ),
+      ),
+      body: ListView.separated(
+        controller: _scroll,
+        padding: EdgeInsets.fromLTRB(
+          14,
+          12,
+          14,
+          28 + MediaQuery.viewPaddingOf(context).bottom,
+        ),
+        itemCount: widget.items.length,
+        separatorBuilder: (_, __) => const SizedBox(height: 10),
+        itemBuilder: (context, i) {
                 final item = widget.items[i];
                 final target = item.count <= 0 ? 1 : item.count;
                 final left = _left[i] ?? target;
@@ -999,10 +961,7 @@ class _AdhkarChapterScreenState extends State<AdhkarChapterScreen> {
                     ),
                   ),
                 );
-              },
-            ),
-          ),
-        ],
+        },
       ),
     );
   }
