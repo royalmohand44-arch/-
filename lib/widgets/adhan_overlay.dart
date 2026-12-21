@@ -66,7 +66,8 @@ class _AdhanOverlayScreenState extends State<AdhanOverlayScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final services = AppServices.of(context);
-      services.audio.playAdhan(services.settings.adhanVoice);
+      services.audio
+          .playAdhan(services.settings.adhanVoiceForPrayer(widget.prayerIndex));
     });
   }
 
@@ -86,7 +87,9 @@ class _AdhanOverlayScreenState extends State<AdhanOverlayScreen>
   @override
   Widget build(BuildContext context) {
     final services = AppServices.of(context);
-    final voice = findAdhanVoice(services.settings.adhanVoice);
+    final effectiveVoiceId =
+        services.settings.adhanVoiceForPrayer(widget.prayerIndex);
+    final voice = findAdhanVoice(effectiveVoiceId);
     final bgAsset = widget.isNight
         ? 'assets/images/adhan_night.jpg'
         : 'assets/images/adhan_day.jpg';
@@ -294,10 +297,11 @@ class _AdhanOverlayScreenState extends State<AdhanOverlayScreen>
                     'حَيَّ عَلَى الصَّلَاةِ • حَيَّ عَلَى الْفَلَاحِ',
                     textAlign: TextAlign.center,
                     style: TextStyle(
+                      fontFamily: 'UthmanicHafs',
                       color: Color(0xFFEFC87B),
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.4,
+                      fontSize: 19,
+                      height: 1.4,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
 
@@ -432,9 +436,10 @@ class _AdhanOverlayScreenState extends State<AdhanOverlayScreen>
                           'اللَّهُمَّ رَبَّ هَٰذِهِ الدَّعْوَةِ التَّامَّةِ، وَالصَّلَاةِ الْقَائِمَةِ، آتِ مُحَمَّدًا الْوَسِيلَةَ وَالْفَضِيلَةَ، وَابْعَثْهُ مَقَامًا مَحْمُودًا الَّذِي وَعَدْتَهُ',
                           textAlign: TextAlign.center,
                           style: TextStyle(
+                            fontFamily: 'UthmanicHafs',
                             color: Colors.white,
-                            fontSize: 14.5,
-                            height: 1.85,
+                            fontSize: 17.5,
+                            height: 1.9,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -523,8 +528,8 @@ class _AdhanOverlayScreenState extends State<AdhanOverlayScreen>
                                         if (playing) {
                                           services.audio.stop();
                                         } else {
-                                          services.audio.playAdhan(
-                                              services.settings.adhanVoice);
+                                          services.audio
+                                              .playAdhan(effectiveVoiceId);
                                         }
                                       },
                                       icon: Icon(

@@ -14,6 +14,59 @@ import 'settings_screen.dart';
 import 'stats_screen.dart';
 import 'tasbih_screen.dart';
 
+class _FeaturedMoreCard {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final String assetPath;
+  final Alignment alignment;
+  final Widget destination;
+
+  const _FeaturedMoreCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.assetPath,
+    required this.alignment,
+    required this.destination,
+  });
+}
+
+const List<_FeaturedMoreCard> _kTopFour = [
+  _FeaturedMoreCard(
+    icon: Icons.headphones_rounded,
+    title: 'التلاوات والإذاعات',
+    subtitle: 'بث مباشر وتنزيل أوفلاين',
+    assetPath: TaaaPhotos.audioRecitation,
+    alignment: Alignment(0.0, -0.2),
+    destination: AudioScreen(),
+  ),
+  _FeaturedMoreCard(
+    icon: Icons.menu_book_outlined,
+    title: 'مكتبة الحديث',
+    subtitle: 'البخاري ومسلم',
+    assetPath: TaaaPhotos.hadithLibrary,
+    alignment: Alignment(0.0, 0.0),
+    destination: HadithScreen(),
+  ),
+  _FeaturedMoreCard(
+    icon: Icons.fingerprint_rounded,
+    title: 'السبحة الإلكترونية',
+    subtitle: 'خرز حي وعداد لكل ذكر',
+    assetPath: TaaaPhotos.tasbihWooden,
+    alignment: Alignment(0.0, 0.0),
+    destination: TasbihScreen(),
+  ),
+  _FeaturedMoreCard(
+    icon: Icons.track_changes_rounded,
+    title: 'خطة الختمة',
+    subtitle: 'تابع وردك اليومي',
+    assetPath: TaaaPhotos.khatmaSunlight,
+    alignment: Alignment(0.0, 0.1),
+    destination: KhatmaScreen(),
+  ),
+];
+
 class MoreScreen extends StatelessWidget {
   const MoreScreen({super.key});
 
@@ -21,7 +74,8 @@ class MoreScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.appColors;
     final audio = AppServices.of(context).audio;
-    final items = [
+
+    final photoRows = [
       (
         Icons.explore_rounded,
         'القبلة',
@@ -29,38 +83,6 @@ class MoreScreen extends StatelessWidget {
         const QiblaScreen(),
         TaaaPhotos.kaabaQibla,
         const Alignment(0.0, 0.35),
-      ),
-      (
-        Icons.headphones_rounded,
-        'التلاوات والإذاعات',
-        'بث مباشر وتنزيل السور للاستماع بدون إنترنت ومؤقت نوم',
-        const AudioScreen(),
-        TaaaPhotos.audioRecitation,
-        const Alignment(0.0, -0.2),
-      ),
-      (
-        Icons.menu_book_outlined,
-        'مكتبة الحديث الشريف',
-        'صحيح البخاري وصحيح مسلم (تعمل بالإنترنت)',
-        const HadithScreen(),
-        TaaaPhotos.hadithLibrary,
-        const Alignment(0.0, 0.0),
-      ),
-      (
-        Icons.calendar_month_rounded,
-        'التقويم الهجري والأيام المباركة',
-        'الأيام البيض، الاثنين والخميس، وتنبيهات الصيام',
-        const HijriScreen(),
-        TaaaPhotos.lanternEvents,
-        const Alignment(0.0, 0.22),
-      ),
-      (
-        Icons.fingerprint_rounded,
-        'السبحة الإلكترونية',
-        'عداد أذكار مع اهتزاز خفيف وأهداف يومية',
-        const TasbihScreen(),
-        TaaaPhotos.tasbihWooden,
-        const Alignment(0.0, 0.0),
       ),
       (
         Icons.auto_awesome_rounded,
@@ -71,36 +93,33 @@ class MoreScreen extends StatelessWidget {
         const Alignment(0.0, -0.1),
       ),
       (
+        Icons.calendar_month_rounded,
+        'التقويم الهجري والأيام المباركة',
+        'الأيام البيض، الاثنين والخميس، وتنبيهات الصيام',
+        const HijriScreen(),
+        TaaaPhotos.lanternEvents,
+        const Alignment(0.0, 0.22),
+      ),
+    ];
+
+    final utilityRows = [
+      (
         Icons.insights_rounded,
         'سجل الطاعة الأسبوعي',
         'سلسلة الأيام المتصلة وإحصاءاتك اليومية محلياً',
         const StatsScreen(),
-        null,
-        Alignment.center,
-      ),
-      (
-        Icons.track_changes_rounded,
-        'خطة الختمة',
-        'متابعة وردك اليومي حتى إتمام المصحف',
-        const KhatmaScreen(),
-        TaaaPhotos.khatmaSunlight,
-        const Alignment(0.0, 0.1),
       ),
       (
         Icons.bookmark_rounded,
         'المحفوظات',
-        'الآيات والعلامات المحفوظة للرجوع السريع',
+        'الآيات والملاحظات المحفوظة للرجوع السريع',
         const SavedScreen(),
-        null,
-        Alignment.center,
       ),
       (
         Icons.settings_rounded,
         'الإعدادات وحول التطبيق',
-        'المظهر، القراءة، الصلاة، وتفضيلاتك',
+        'المظهر، القراءة، الصلاة، النسخ الاحتياطي وتفضيلاتك',
         const SettingsScreen(),
-        null,
-        Alignment.center,
       ),
     ];
 
@@ -111,35 +130,84 @@ class MoreScreen extends StatelessWidget {
         final bottomPad =
             navBottomClearance(context, hasAudio: audio.currentTitle != null);
 
-        return ListView(
-          padding: EdgeInsets.fromLTRB(16, topPad, 16, bottomPad),
-          children: [
-            Text(
-              'المزيد',
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
-                color: c.text,
+        return CustomScrollView(
+          slivers: [
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(16, topPad, 16, 12),
+              sliver: SliverToBoxAdapter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'المزيد',
+                      style: TextStyle(
+                        fontSize: 23,
+                        fontWeight: FontWeight.w800,
+                        color: c.text,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'أهم الأدوات والخدمات الإيمانية',
+                      style: TextStyle(fontSize: 12.5, color: c.muted),
+                    ),
+                  ],
+                ),
               ),
             ),
-            const SizedBox(height: 12),
-            ...List.generate(items.length, (i) {
-              final it = items[i];
-              return TweenAnimationBuilder<double>(
-                key: ValueKey('more_$i'),
-                tween: Tween(begin: 0.0, end: 1.0),
-                duration: Duration(milliseconds: 220 + i * 35),
-                curve: Curves.easeOutCubic,
-                builder: (context, v, child) => Opacity(
-                  opacity: v,
-                  child: Transform.translate(
-                    offset: Offset(0, (1 - v) * 14),
-                    child: child,
-                  ),
+
+            // Top 4 most important features as prominent 2×2 Photo Cards
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              sliver: SliverGrid(
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  mainAxisSpacing: 11,
+                  crossAxisSpacing: 11,
+                  childAspectRatio: 1.24,
                 ),
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Card(
+                delegate: SliverChildBuilderDelegate(
+                  (context, i) {
+                    final item = _kTopFour[i];
+                    return _MorePhotoGridCard(item: item);
+                  },
+                  childCount: _kTopFour.length,
+                ),
+              ),
+            ),
+
+            // Photo-backed wide cards for remaining visual sections
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+              sliver: SliverList.separated(
+                itemCount: photoRows.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 10),
+                itemBuilder: (context, i) {
+                  final it = photoRows[i];
+                  return _MoreWidePhotoCard(
+                    icon: it.$1,
+                    title: it.$2,
+                    subtitle: it.$3,
+                    assetPath: it.$5,
+                    alignment: it.$6,
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => it.$4),
+                    ),
+                  );
+                },
+              ),
+            ),
+
+            // Utility rows
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(16, 4, 16, bottomPad),
+              sliver: SliverList.separated(
+                itemCount: utilityRows.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 8),
+                itemBuilder: (context, i) {
+                  final it = utilityRows[i];
+                  return Card(
+                    margin: EdgeInsets.zero,
                     child: ListTile(
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(20),
@@ -147,21 +215,12 @@ class MoreScreen extends StatelessWidget {
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(builder: (_) => it.$4),
                       ),
-                      leading: it.$5 != null
-                          ? TaaaPhotoThumb(
-                              assetPath: it.$5!,
-                              fallbackIcon: it.$1,
-                              width: 44,
-                              height: 44,
-                              borderRadius: 13,
-                              alignment: it.$6,
-                            )
-                          : CircleAvatar(
-                              radius: 22,
-                              backgroundColor: c.soft,
-                              foregroundColor: c.main,
-                              child: Icon(it.$1, size: 20),
-                            ),
+                      leading: CircleAvatar(
+                        radius: 21,
+                        backgroundColor: c.soft,
+                        foregroundColor: c.main,
+                        child: Icon(it.$1, size: 20),
+                      ),
                       title: Text(
                         it.$2,
                         style: TextStyle(
@@ -179,13 +238,210 @@ class MoreScreen extends StatelessWidget {
                         color: c.muted,
                       ),
                     ),
-                  ),
-                ),
-              );
-            }),
+                  );
+                },
+              ),
+            ),
           ],
         );
       },
+    );
+  }
+}
+
+class _MorePhotoGridCard extends StatelessWidget {
+  final _FeaturedMoreCard item;
+  const _MorePhotoGridCard({required this.item});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.appColors;
+    final radius = BorderRadius.circular(20);
+    return Material(
+      color: Colors.transparent,
+      borderRadius: radius,
+      child: InkWell(
+        borderRadius: radius,
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => item.destination),
+        ),
+        child: TaaaPhotoBackdrop(
+          assetPath: item.assetPath,
+          fallbackIcon: item.icon,
+          alignment: item.alignment,
+          borderRadius: 20,
+          padding: const EdgeInsets.all(13),
+          border: Border.all(
+            color: c.isDark
+                ? Colors.white.withValues(alpha: 0.14)
+                : c.main.withValues(alpha: 0.14),
+            width: 0.9,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: c.isDark ? 0.30 : 0.12),
+              blurRadius: 12,
+              offset: const Offset(0, 5),
+            ),
+          ],
+          scrimColors: [
+            const Color(0xFF061E18).withValues(alpha: 0.24),
+            const Color(0xFF041410).withValues(alpha: 0.88),
+          ],
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.38),
+                  borderRadius: BorderRadius.circular(11),
+                  border: Border.all(
+                    color: const Color(0xFFEFC87B).withValues(alpha: 0.50),
+                    width: 0.8,
+                  ),
+                ),
+                child: Icon(
+                  item.icon,
+                  size: 18,
+                  color: const Color(0xFFEFC87B),
+                ),
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    item.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      shadows: [
+                        Shadow(
+                          color: Colors.black54,
+                          blurRadius: 6,
+                          offset: Offset(0, 1),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 1),
+                  Text(
+                    item.subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.84),
+                      fontSize: 10.8,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MoreWidePhotoCard extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final String assetPath;
+  final Alignment alignment;
+  final VoidCallback onTap;
+
+  const _MoreWidePhotoCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.assetPath,
+    required this.alignment,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.appColors;
+    final radius = BorderRadius.circular(20);
+    return Material(
+      color: Colors.transparent,
+      borderRadius: radius,
+      child: InkWell(
+        borderRadius: radius,
+        onTap: onTap,
+        child: TaaaPhotoBackdrop(
+          assetPath: assetPath,
+          fallbackIcon: icon,
+          alignment: alignment,
+          borderRadius: 20,
+          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 15),
+          border: Border.all(
+            color: c.isDark
+                ? Colors.white.withValues(alpha: 0.14)
+                : c.main.withValues(alpha: 0.12),
+            width: 0.9,
+          ),
+          scrimColors: [
+            const Color(0xFF06251D).withValues(alpha: 0.42),
+            const Color(0xFF041410).withValues(alpha: 0.88),
+          ],
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.36),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: const Color(0xFFEFC87B).withValues(alpha: 0.45),
+                  ),
+                ),
+                child: Icon(icon, size: 20, color: const Color(0xFFEFC87B)),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.80),
+                        fontSize: 11.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.arrow_back_ios_new_rounded,
+                size: 14,
+                color: Colors.white.withValues(alpha: 0.82),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

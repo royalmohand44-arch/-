@@ -90,6 +90,150 @@ class _PrayerScreenState extends State<PrayerScreen>
     } catch (_) {}
   }
 
+  void _showPerPrayerVoiceSheet(
+    BuildContext context,
+    AppServices services,
+    int prayerIndex,
+    String prayerName,
+  ) {
+    final settings = services.settings;
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: context.appColors.card,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      builder: (sheetCtx) {
+        final c = context.appColors;
+        final maxH = MediaQuery.sizeOf(sheetCtx).height * 0.72;
+        return ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: maxH),
+          child: ListenableBuilder(
+            listenable: settings,
+            builder: (_, __) {
+              final customId = settings.prayerAdhanVoices[prayerIndex];
+              final defaultVoice = findAdhanVoice(settings.adhanVoice);
+              return SafeArea(
+                top: false,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'اختيار مؤذن لصلاة $prayerName',
+                            style: TextStyle(
+                              fontSize: 16.5,
+                              fontWeight: FontWeight.w800,
+                              color: c.text,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            'يمكنك تعيين أذان خاص بهذه الصلاة أو استخدام المؤذن الافتراضي.',
+                            style: TextStyle(fontSize: 12, color: c.muted),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Divider(height: 1),
+                    Flexible(
+                      child: ListView(
+                        shrinkWrap: true,
+                        padding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
+                        children: [
+                          ListTile(
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            selected: customId == null,
+                            selectedTileColor: c.soft,
+                            leading: Icon(
+                              customId == null
+                                  ? Icons.check_circle_rounded
+                                  : Icons.circle_outlined,
+                              color: customId == null ? c.main : c.muted,
+                            ),
+                            title: const Text(
+                              'المؤذن الافتراضي للتطبيق',
+                              style: TextStyle(fontWeight: FontWeight.w700),
+                            ),
+                            subtitle: Text(defaultVoice.name,
+                                style:
+                                    TextStyle(fontSize: 12, color: c.muted)),
+                            onTap: () async {
+                              await settings.setPrayerAdhanVoice(
+                                  prayerIndex, null);
+                              if (sheetCtx.mounted) Navigator.pop(sheetCtx);
+                            },
+                          ),
+                          const SizedBox(height: 4),
+                          ...kAdhanVoices.map((v) {
+                            final selected = customId == v.id;
+                            return ListTile(
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              selected: selected,
+                              selectedTileColor: c.soft,
+                              leading: Icon(
+                                selected
+                                    ? Icons.check_circle_rounded
+                                    : Icons.volume_up_outlined,
+                                color: selected ? c.main : c.muted,
+                                size: 21,
+                              ),
+                              title: Text(
+                                v.name,
+                                style: TextStyle(
+                                  fontWeight: selected
+                                      ? FontWeight.w800
+                                      : FontWeight.w600,
+                                  color: selected ? c.main : c.text,
+                                ),
+                              ),
+                              subtitle: Text(
+                                v.bundled
+                                    ? 'مدمج ويعمل بدون إنترنت'
+                                    : (v.fajr
+                                        ? 'موصى به للفجر • ${v.sizeLabel}'
+                                        : v.sizeLabel),
+                                style:
+                                    TextStyle(fontSize: 11.5, color: c.muted),
+                              ),
+                              trailing: IconButton(
+                                visualDensity: VisualDensity.compact,
+                                tooltip: 'معاينة الصوت',
+                                icon: Icon(Icons.play_circle_outline_rounded,
+                                    color: c.gold),
+                                onPressed: () =>
+                                    services.audio.playAdhan(v.id),
+                              ),
+                              onTap: () async {
+                                await settings.setPrayerAdhanVoice(
+                                    prayerIndex, v.id);
+                                if (sheetCtx.mounted) Navigator.pop(sheetCtx);
+                              },
+                            );
+                          }),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        );
+      },
+    );
+  }
+
   void _showOffsetsSheet(BuildContext context, AppServices services) {
     final names = ['الفجر', 'الشروق', 'الظهر', 'العصر', 'المغرب', 'العشاء'];
     showModalBottomSheet(
@@ -344,17 +488,54 @@ class _PrayerScreenState extends State<PrayerScreen>
                           ),
                           const SizedBox(width: 10),
                           Expanded(
-                            child: Text(
-                              p.name,
-                              style: TextStyle(
-                                fontWeight: isNext
-                                    ? FontWeight.w800
-                                    : FontWeight.w700,
-                                color: isNext ? c.main : c.text,
-                                fontSize: 15,
-                              ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  p.name,
+                                  style: TextStyle(
+                                    fontWeight: isNext
+                                        ? FontWeight.w800
+                                        : FontWeight.w700,
+                                    color: isNext ? c.main : c.text,
+                                    fontSize: 15,
+                                  ),
+                                ),
+                                if (p.isPrayer &&
+                                    settings.prayerAdhanVoices[p.index] != null)
+                                  Text(
+                                    'مؤذن: ${findAdhanVoice(settings.prayerAdhanVoices[p.index]!).name}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      color: c.gold,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                              ],
                             ),
                           ),
+                          if (p.isPrayer)
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              tooltip: 'تعيين مؤذن خاص بصلاة ${p.name}',
+                              onPressed: () => _showPerPrayerVoiceSheet(
+                                context,
+                                services,
+                                p.index,
+                                p.name,
+                              ),
+                              icon: Icon(
+                                Icons.record_voice_over_rounded,
+                                size: 18,
+                                color:
+                                    settings.prayerAdhanVoices[p.index] != null
+                                        ? c.gold
+                                        : c.muted,
+                              ),
+                            ),
                           if (p.isPrayer)
                             IconButton(
                               visualDensity: VisualDensity.compact,

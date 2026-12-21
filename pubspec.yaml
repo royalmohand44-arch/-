@@ -1,7 +1,7 @@
 name: taaa
 description: "طاعة — رفيق المسلم اليومي (القرآن الكريم، مواقيت الصلاة، الأذان، القبلة، الأذكار، والتلاوات)"
 publish_to: "none"
-version: 2.10.0+16
+version: 2.11.0+17
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -94,3 +94,9 @@ flutter:
     - family: Elgharib5Prayers
       fonts:
         - asset: assets/fonts/Elgharib-5 Prayers.ttf
+    - family: ElgharibQCF4SurahNames
+      fonts:
+        - asset: assets/fonts/Elgharib-QCF4 SurahNames (1).ttf
+    - family: ElgharibAlBasmala
+      fonts:
+        - asset: assets/fonts/Elgharib-Al-Basmala.ttf

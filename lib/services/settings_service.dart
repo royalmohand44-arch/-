@@ -40,6 +40,7 @@ class SettingsService extends ChangeNotifier {
   static const _kPrayerOffsets = 'taaa_prayer_offsets';
   static const _kTasbihByPhrase = 'taaa_tasbih_by_phrase';
   static const _kTasbihPhraseIdx = 'taaa_tasbih_phrase_idx';
+  static const _kPrayerAdhanVoices = 'taaa_prayer_adhan_voices';
 
   late SharedPreferences _prefs;
 
@@ -79,6 +80,8 @@ class SettingsService extends ChangeNotifier {
   /// Independent tasbih count per dhikr phrase index.
   Map<int, int> tasbihCountsByPhrase = {};
   int tasbihSelectedPhrase = 0;
+  /// Optional per-prayer custom Adhan voice override (0=Fajr, 2=Dhuhr, 3=Asr, 4=Maghrib, 5=Isha).
+  Map<int, String> prayerAdhanVoices = {};
 
   Future<void> init() async {
     _prefs = await SharedPreferences.getInstance();
@@ -171,6 +174,39 @@ class SettingsService extends ChangeNotifier {
     if (rawKhatma != null) {
       khatmaPages = rawKhatma.map((e) => int.tryParse(e) ?? 0).where((e) => e > 0).toSet();
     }
+
+    final rawAdhanMap = _prefs.getString(_kPrayerAdhanVoices);
+    if (rawAdhanMap != null) {
+      try {
+        final decoded = jsonDecode(rawAdhanMap) as Map<String, dynamic>;
+        prayerAdhanVoices = decoded.map(
+          (k, v) => MapEntry(int.tryParse(k) ?? 0, v.toString()),
+        );
+      } catch (_) {}
+    }
+  }
+
+  /// Returns the effective Adhan voice id for [prayerIndex], falling back to
+  /// the global default [adhanVoice] when no custom voice is assigned.
+  String adhanVoiceForPrayer(int prayerIndex) {
+    final custom = prayerAdhanVoices[prayerIndex];
+    if (custom != null && custom.isNotEmpty) return custom;
+    return adhanVoice;
+  }
+
+  /// Assigns a custom Adhan voice for [prayerIndex], or clears the override
+  /// when [voiceId] is null/empty.
+  Future<void> setPrayerAdhanVoice(int prayerIndex, String? voiceId) async {
+    if (voiceId == null || voiceId.isEmpty) {
+      prayerAdhanVoices.remove(prayerIndex);
+    } else {
+      prayerAdhanVoices[prayerIndex] = voiceId;
+    }
+    await _prefs.setString(
+      _kPrayerAdhanVoices,
+      jsonEncode(prayerAdhanVoices.map((k, v) => MapEntry('$k', v))),
+    );
+    notifyListeners();
   }
 
   String _todayKey() {

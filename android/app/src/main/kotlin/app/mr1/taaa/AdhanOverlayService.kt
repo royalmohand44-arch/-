@@ -160,6 +160,14 @@ class AdhanOverlayService : Service() {
         }
     }
 
+    private fun loadUthmanicTypeface(): Typeface? {
+        return try {
+            Typeface.createFromAsset(assets, "fonts/uthmanic_hafs.otf")
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     private fun cancelAnimators() {
         animators.forEach {
             try {
@@ -202,6 +210,7 @@ class AdhanOverlayService : Service() {
         val night = isNightPrayer(prayerName)
         val glyph = prayerGlyph(prayerName)
         val calligraphyTf = loadPrayerTypeface()
+        val uthmanicTf = loadUthmanicTypeface()
         val timeText = SimpleDateFormat("hh:mm a", Locale("ar")).format(Date())
 
         val root = FrameLayout(this).apply {
@@ -336,12 +345,12 @@ class AdhanOverlayService : Service() {
             }
         }
 
-        // Subtitle: حي على الصلاة
+        // Subtitle: حي على الصلاة (UthmanicHafs calligraphy)
         val hayya = TextView(this).apply {
             text = "حَيَّ عَلَى الصَّلَاةِ • حَيَّ عَلَى الْفَلَاحِ"
             setTextColor(Color.parseColor("#EFC87B"))
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f)
-            typeface = Typeface.DEFAULT_BOLD
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 19f)
+            typeface = uthmanicTf ?: Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
             setPadding(0, dp(16), 0, dp(8))
         }
@@ -419,12 +428,13 @@ class AdhanOverlayService : Service() {
         }
         content.addView(waveRow)
 
-        // Adhan Duaa glass card
+        // Adhan Duaa glass card (UthmanicHafs calligraphy)
         val duaa = TextView(this).apply {
             text = "اللَّهُمَّ رَبَّ هَٰذِهِ الدَّعْوَةِ التَّامَّةِ، وَالصَّلَاةِ الْقَائِمَةِ، آتِ مُحَمَّدًا الْوَسِيلَةَ وَالْفَضِيلَةَ، وَابْعَثْهُ مَقَامًا مَحْمُودًا الَّذِي وَعَدْتَهُ"
             setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-            setLineSpacing(0f, 1.45f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
+            typeface = uthmanicTf ?: Typeface.DEFAULT
+            setLineSpacing(0f, 1.5f)
             gravity = Gravity.CENTER
             setPadding(dp(18), dp(14), dp(18), dp(14))
             background = GradientDrawable().apply {
