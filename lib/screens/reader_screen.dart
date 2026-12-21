@@ -883,7 +883,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
         inkColor: ink,
         goldColor: ornament,
         paperColor: paper,
-        height: 44,
+        height: 52,
       ),
     );
   }
@@ -1038,7 +1038,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 18),
                   child: BasmalaCalligraphy(
                     color: ink,
-                    fontSize: baseFontSize * 1.55,
+                    fontSize: baseFontSize * 1.78,
                   ),
                 ),
               ),
@@ -1173,18 +1173,18 @@ class _ReaderScreenState extends State<ReaderScreen> {
                             inkColor: ink,
                             goldColor: ornament,
                             paperColor: paper,
-                            height: 44,
+                            height: 58,
                           ),
                         ),
                       );
                       if (v.surahId != 1 && v.surahId != 9) {
                         widgets.add(
                           Padding(
-                            padding: const EdgeInsets.only(bottom: 8),
+                            padding: const EdgeInsets.only(bottom: 10),
                             child: Center(
                               child: BasmalaCalligraphy(
                                 color: ink,
-                                fontSize: 34 * fontScale,
+                                fontSize: 40 * fontScale,
                               ),
                             ),
                           ),

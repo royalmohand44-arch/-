@@ -2,8 +2,8 @@
 abstract final class AppInfo {
   static const String appName = 'طاعة';
   static const String appNameEn = "TAA'A";
-  static const String version = '2.12.0';
-  static const int buildNumber = 18;
+  static const String version = '2.13.0';
+  static const int buildNumber = 19;
   static const String developer = 'MR1 | مهند';
   static const String developerInstagramHandle = '@iammuhannd';
   static const String developerInstagramUrl =
