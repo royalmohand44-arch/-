@@ -351,19 +351,20 @@ class _QuranScreenState extends State<QuranScreen> {
                               ),
                               title: Align(
                                 alignment: AlignmentDirectional.centerStart,
-                                child: Text(
-                                  QuranCalligraphy.surahLigature(s.id),
-                                  textDirection: TextDirection.ltr,
-                                  style: TextStyle(
-                                    fontFamily: QuranCalligraphy.surahNamesFont,
-                                    fontSize: 27,
-                                    height: 1.05,
-                                    color: c.text,
-                                    fontWeight: FontWeight.normal,
-                                    fontFeatures: const [
-                                      FontFeature.enable('liga'),
-                                      FontFeature.enable('calt'),
-                                    ],
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: AlignmentDirectional.centerStart,
+                                  child: Text(
+                                    QuranCalligraphy.surahLigature(s.id),
+                                    textDirection: TextDirection.ltr,
+                                    style: TextStyle(
+                                      fontFamily:
+                                          QuranCalligraphy.surahNamesFont,
+                                      fontSize: s.id == 1 ? 31 : 29,
+                                      height: 1.05,
+                                      color: c.text,
+                                      fontWeight: FontWeight.normal,
+                                    ),
                                   ),
                                 ),
                               ),
