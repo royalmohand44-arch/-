@@ -1,0 +1,98 @@
+name: Shorebird OTA Patch (Android)
+
+# Manual dispatch ONLY — target an exact existing Shorebird baseline release.
+on:
+  workflow_dispatch:
+    inputs:
+      release_version:
+        description: "Exact baseline release version+build (e.g. 2.13.0+19)"
+        required: true
+      track:
+        description: "Shorebird track (stable, beta, staging)"
+        required: false
+        default: "stable"
+      allow_native_override:
+        description: "Proceed even if diff touches android/ or assets/fonts/ (not recommended)"
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  shorebird-ota-patch:
+    name: Validate & Publish Shorebird OTA Patch
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout source repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Shorebird CLI
+        uses: shorebirdtech/setup-shorebird@v1
+        with:
+          cache: true
+
+      - name: Validate Shorebird secrets & config
+        env:
+          SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+        run: |
+          if [ -z "$SHOREBIRD_TOKEN" ]; then
+            echo "::error::SHOREBIRD_TOKEN secret is missing."
+            exit 1
+          fi
+          if grep -q "REPLACE_WITH_YOUR_SHOREBIRD_APP_ID" shorebird.yaml; then
+            echo "::error::shorebird.yaml still contains placeholder app_id. Run 'shorebird init' first."
+            exit 1
+          fi
+
+      - name: Guard against incompatible native/font/manifest changes
+        env:
+          ALLOW_OVERRIDE: ${{ inputs.allow_native_override }}
+        run: |
+          CHANGED="$(git diff --name-only HEAD~1 HEAD 2>/dev/null || true)"
+          echo "Changed files in latest commit:"
+          echo "$CHANGED"
+          if echo "$CHANGED" | grep -qE '^(android/|assets/fonts/|ios/|pubspec\.yaml)'; then
+            echo "::warning::Detected changes under android/, ios/, assets/fonts/, or pubspec.yaml. Native code, permissions, manifest, new font families, or plugin changes require a FULL APK RELEASE instead of an OTA patch!"
+            if [ "$ALLOW_OVERRIDE" != "true" ]; then
+              echo "::error::Aborting OTA patch to protect users. Use 'Shorebird Full Release' workflow instead, or explicitly tick allow_native_override if you verified only Dart-safe changes occurred."
+              exit 1
+            fi
+          fi
+
+      - name: Analyze & run tests
+        run: |
+          shorebird flutter pub get
+          shorebird flutter analyze --no-fatal-infos --no-fatal-warnings
+          shorebird flutter test
+
+      - name: Create & publish Shorebird Android Patch
+        env:
+          SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+          REL_VER: ${{ inputs.release_version }}
+          TRACK: ${{ inputs.track }}
+        run: |
+          echo "Publishing patch for release-version=${REL_VER} on track=${TRACK}..."
+          shorebird patch android \
+            --release-version="$REL_VER" \
+            --track="$TRACK" \
+            -- --no-tree-shake-icons | tee /tmp/patch_output.txt
+          {
+            echo "### Shorebird OTA Patch Result"
+            echo "- **Target release:** \`${REL_VER}\`"
+            echo "- **Track:** \`${TRACK}\`"
+            echo "\`\`\`"
+            tail -n 30 /tmp/patch_output.txt
+            echo "\`\`\`"
+          } >> "$GITHUB_STEP_SUMMARY"

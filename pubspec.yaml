@@ -41,6 +41,9 @@ dependencies:
   url_launcher: ^6.3.1
   wakelock_plus: ^1.2.10
 
+  # Shorebird Code Push (OTA Dart patch updates)
+  shorebird_code_push: ^2.0.7
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -50,6 +53,7 @@ flutter:
   uses-material-design: true
 
   assets:
+    - shorebird.yaml
     - assets/audio/azan.mp3
     - assets/audio/bead_click.wav
     - assets/data/quran.json

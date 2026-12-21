@@ -1,0 +1,160 @@
+name: Shorebird Full Release (Android APK & AAB -> TAAA-APK)
+
+# Manual dispatch ONLY — never publishes automatically without owner approval.
+on:
+  workflow_dispatch:
+    inputs:
+      flutter_version:
+        description: "Optional Shorebird Flutter version (leave empty for default)"
+        required: false
+        default: ""
+      release_notes:
+        description: "Release notes shown on TAAA-APK GitHub Release"
+        required: false
+        default: "إصدار كامل متوافق مع تحديثات Shorebird OTA."
+      publish_to_taaa_apk:
+        description: "Publish APK & AAB to royalmohand44-arch/TAAA-APK"
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  shorebird-full-release:
+    name: Build & Verify Shorebird Baseline Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      - name: Checkout source repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Shorebird CLI
+        uses: shorebirdtech/setup-shorebird@v1
+        with:
+          cache: true
+
+      - name: Validate Shorebird configuration
+        env:
+          SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+        run: |
+          if [ -z "$SHOREBIRD_TOKEN" ]; then
+            echo "::error::SHOREBIRD_TOKEN secret is missing. Create an API key in Shorebird Console and add it as a GitHub Secret."
+            exit 1
+          fi
+          if grep -q "REPLACE_WITH_YOUR_SHOREBIRD_APP_ID" shorebird.yaml; then
+            echo "::error::shorebird.yaml still contains placeholder app_id. Run 'shorebird init' locally and commit the real app_id first."
+            exit 1
+          fi
+
+      - name: Verify signing keystore secret exists (NEVER use debug key for distribution)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "::error::Release signing secrets (KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD) must all be configured. Refusing to sign a distribution release with a debug key."
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 --decode > "${{ runner.temp }}/release.jks"
+          echo "KEYSTORE_FILE=${{ runner.temp }}/release.jks" >> "$GITHUB_ENV"
+
+      - name: Ensure Gradle wrapper exists
+        run: |
+          if [ ! -f android/gradlew ] || [ ! -f android/gradle/wrapper/gradle-wrapper.jar ]; then
+            shorebird flutter create --platforms=android --org app.mr1 --project-name taaa /tmp/taaa_gen
+            cp -n /tmp/taaa_gen/android/gradlew android/gradlew
+            mkdir -p android/gradle/wrapper
+            cp -n /tmp/taaa_gen/android/gradle/wrapper/* android/gradle/wrapper/
+            chmod +x android/gradlew
+            rm -rf /tmp/taaa_gen
+          fi
+
+      - name: Install dependencies, analyze & test
+        run: |
+          shorebird flutter pub get
+          shorebird flutter analyze --no-fatal-infos --no-fatal-warnings
+          shorebird flutter test
+
+      - name: Build Shorebird Android Release (APK + AAB)
+        env:
+          SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          FLUTTER_VER: ${{ inputs.flutter_version }}
+        run: |
+          VER_FLAG=""
+          if [ -n "$FLUTTER_VER" ]; then
+            VER_FLAG="--flutter-version=$FLUTTER_VER"
+          fi
+          # Build AAB (creates the Shorebird baseline release on Shorebird servers)
+          shorebird release android --artifact=apk -- --no-tree-shake-icons $VER_FLAG
+          shorebird release android --artifact=aab -- --no-tree-shake-icons $VER_FLAG || true
+
+      - name: Prepare & verify release artifacts
+        id: meta
+        run: |
+          mkdir -p out
+          cp build/app/outputs/flutter-apk/app-release.apk out/MR1-TAAA.apk
+          cp build/app/outputs/flutter-apk/app-release.apk out/app-release.apk
+          if [ -f build/app/outputs/bundle/release/app-release.aab ]; then
+            cp build/app/outputs/bundle/release/app-release.aab out/app-release.aab
+          fi
+          VERSION="$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d'+' -f1)"
+          BUILD="$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d'+' -f2)"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "build=$BUILD" >> "$GITHUB_OUTPUT"
+
+          BUILD_TOOLS="$(ls -d "$ANDROID_HOME/build-tools/"* | sort -V | tail -n 1)"
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs out/MR1-TAAA.apk
+          "$BUILD_TOOLS/aapt2" dump badging out/MR1-TAAA.apk | grep -E "^(package:|targetSdkVersion:|native-code:|application-label:)"
+
+      - name: Upload verified artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: MR1-TAAA-Shorebird-Release-${{ steps.meta.outputs.version }}
+          path: out/
+          retention-days: 90
+
+      - name: Publish Release to royalmohand44-arch/TAAA-APK (optional)
+        if: ${{ inputs.publish_to_taaa_apk == true }}
+        env:
+          GH_TOKEN: ${{ secrets.TAAA_APK_REPO_TOKEN }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          BUILD: ${{ steps.meta.outputs.build }}
+          NOTES: ${{ inputs.release_notes }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::TAAA_APK_REPO_TOKEN secret (scoped fine-grained PAT with Contents write on TAAA-APK only) is required to publish."
+            exit 1
+          fi
+          TAG="v${VERSION}"
+          BODY=$(cat <<EOF
+          - **طاعة | TAA'A v${VERSION} (Build ${BUILD})** — إصدار كامل متوافق مع **Shorebird OTA**
+          - ${NOTES}
+          - تطوير وتصميم: **MR1 | مهند**
+          EOF
+          )
+          ASSETS="out/MR1-TAAA.apk out/app-release.apk"
+          [ -f out/app-release.aab ] && ASSETS="$ASSETS out/app-release.aab"
+          if gh release view "$TAG" --repo royalmohand44-arch/TAAA-APK >/dev/null 2>&1; then
+            gh release upload "$TAG" $ASSETS --repo royalmohand44-arch/TAAA-APK --clobber
+            gh release edit "$TAG" --repo royalmohand44-arch/TAAA-APK --title "طاعة | TAA'A v${VERSION}" --notes "$BODY" --latest
+          else
+            gh release create "$TAG" $ASSETS \
+              --repo royalmohand44-arch/TAAA-APK \
+              --title "طاعة | TAA'A v${VERSION}" \
+              --notes "$BODY" \
+              --latest
+          fi

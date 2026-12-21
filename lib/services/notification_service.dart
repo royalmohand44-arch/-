@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
+import '../data/adhan_voices.dart';
 import 'hijri_service.dart';
 import 'prayer_service.dart';
 import 'settings_service.dart';
@@ -133,8 +134,20 @@ class NotificationService {
 
     if (!settings.notifEnabled) return;
 
+    // Check whether the native full-screen Adhan overlay is allowed on Android.
+    // When allowed, AdhanOverlayReceiver is the SOLE authoritative trigger for
+    // prayer times (prevents duplicate notifications and double audio).
+    var useExclusiveOverlay = false;
+    const overlayCh = MethodChannel('app.mr1.taaa/overlay');
+    if (Platform.isAndroid) {
+      try {
+        useExclusiveOverlay =
+            await overlayCh.invokeMethod<bool>('canDrawOverlays') ?? false;
+      } catch (_) {}
+    }
+
     final now = DateTime.now();
-    // Schedule today + tomorrow prayers for reliable background Azan
+    // Schedule today + tomorrow prayers
     for (var dayOffset = 0; dayOffset < 2; dayOffset++) {
       final targetDate = now.add(Duration(days: dayOffset));
       final entries = prayerService.calculateForDate(targetDate);
@@ -149,69 +162,58 @@ class NotificationService {
         final id = 1000 + dayOffset * 10 + p.index;
         final scheduled = tz.TZDateTime.from(fireTime, tz.local);
 
-        final details = NotificationDetails(
-          android: AndroidNotificationDetails(
-            settings.notifSound ? kAzanChannelId : kAzanSilentChannelId,
-            settings.notifSound ? kAzanChannelName : 'تنبيهات الصلاة (صامت)',
-            importance: Importance.max,
-            priority: Priority.max,
-            playSound: settings.notifSound,
-            sound: settings.notifSound
-                ? const RawResourceAndroidNotificationSound('azan')
-                : null,
-            enableVibration: true,
-            category: AndroidNotificationCategory.alarm,
-          ),
-          iOS: DarwinNotificationDetails(
-            presentAlert: true,
-            presentBadge: true,
-            presentBanner: true,
-            presentList: true,
-            presentSound: settings.notifSound,
-            sound: settings.notifSound ? 'azan.caf' : null,
-          ),
-        );
-
-        try {
-          await _plugin.zonedSchedule(
-            id,
-            'حان وقت صلاة ${p.name}',
-            'حَيَّ عَلَى الصَّلَاةِ — حي على الفلاح',
-            scheduled,
-            details,
-            androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-            uiLocalNotificationDateInterpretation:
-                UILocalNotificationDateInterpretation.absoluteTime,
+        // Skip competing local notification at exact prayer time when the
+        // full-screen native Adhan overlay owns that moment on Android.
+        if (!useExclusiveOverlay) {
+          final details = NotificationDetails(
+            android: AndroidNotificationDetails(
+              settings.notifSound ? kAzanChannelId : kAzanSilentChannelId,
+              settings.notifSound ? kAzanChannelName : 'تنبيهات الصلاة (صامت)',
+              importance: Importance.max,
+              priority: Priority.max,
+              playSound: settings.notifSound,
+              sound: settings.notifSound
+                  ? const RawResourceAndroidNotificationSound('azan')
+                  : null,
+              enableVibration: true,
+              fullScreenIntent: true,
+              category: AndroidNotificationCategory.alarm,
+            ),
+            iOS: DarwinNotificationDetails(
+              presentAlert: true,
+              presentBadge: true,
+              presentBanner: true,
+              presentList: true,
+              presentSound: settings.notifSound,
+              sound: settings.notifSound ? 'azan.caf' : null,
+            ),
           );
-        } catch (_) {
-          // Fallback if exact alarms permission not yet granted
+
           try {
             await _plugin.zonedSchedule(
               id,
               'حان وقت صلاة ${p.name}',
-              'حَيَّ عَلَى الصَّلَاةِ — حي على الفلاح',
+              'حَيَّ عَلَى الصَّلَاةِ • حَيَّ عَلَى الْفَلَاحِ',
               scheduled,
               details,
-              androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+              androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
               uiLocalNotificationDateInterpretation:
                   UILocalNotificationDateInterpretation.absoluteTime,
             );
-          } catch (_) {}
-        }
-
-        // Also register an exact Android AlarmManager wake-up for Azan
-        if (Platform.isAndroid && settings.notifSound && dayOffset == 0) {
-          try {
-            await AndroidAlarmManager.oneShotAt(
-              fireTime,
-              2000 + p.index,
-              azanBackgroundAlarmCallback,
-              exact: true,
-              wakeup: true,
-              rescheduleOnReboot: true,
-              allowWhileIdle: true,
-            );
-          } catch (_) {}
+          } catch (_) {
+            try {
+              await _plugin.zonedSchedule(
+                id,
+                'حان وقت صلاة ${p.name}',
+                'حَيَّ عَلَى الصَّلَاةِ • حَيَّ عَلَى الْفَلَاحِ',
+                scheduled,
+                details,
+                androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+                uiLocalNotificationDateInterpretation:
+                    UILocalNotificationDateInterpretation.absoluteTime,
+              );
+            } catch (_) {}
+          }
         }
 
         // Optional pre-prayer reminder
@@ -308,10 +310,9 @@ class NotificationService {
 
     // Schedule native SYSTEM_ALERT_WINDOW Adhan overlay alarms on Android
     if (Platform.isAndroid) {
-      const ch = MethodChannel('app.mr1.taaa/overlay');
       try {
         if (!settings.notifEnabled) {
-          await ch.invokeMethod('cancelOverlayAlarms');
+          await overlayCh.invokeMethod('cancelOverlayAlarms');
         } else {
           final items = <Map<String, dynamic>>[];
           for (var dayOffset = 0; dayOffset < 2; dayOffset++) {
@@ -321,15 +322,19 @@ class NotificationService {
               if (!p.isPrayer) continue;
               if (settings.prayerToggles[p.index] == false) continue;
               if (p.time.isAfter(now.add(const Duration(seconds: 10)))) {
+                final voice =
+                    findAdhanVoice(settings.adhanVoiceForPrayer(p.index));
                 items.add({
                   'timestampMs': p.time.millisecondsSinceEpoch,
                   'prayerName': p.name,
+                  'prayerIndex': p.index,
                   'playSound': settings.notifSound,
+                  'voiceName': voice.name,
                 });
               }
             }
           }
-          await ch.invokeMethod('scheduleOverlayAlarms', {'items': items});
+          await overlayCh.invokeMethod('scheduleOverlayAlarms', {'items': items});
         }
       } catch (_) {}
     }

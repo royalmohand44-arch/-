@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../app_state.dart';
+import '../services/prayer_service.dart';
+import '../services/update_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/adhan_overlay.dart';
 import '../widgets/floating_pill_nav.dart';
 import '../widgets/mini_audio_bar.dart';
 import 'adhkar_screen.dart';
@@ -17,6 +22,38 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   int _index = 0;
+  bool _checkedPendingAdhan = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_checkedPendingAdhan) {
+      _checkedPendingAdhan = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _openPendingAdhan());
+    }
+  }
+
+  Future<void> _openPendingAdhan() async {
+    try {
+      const ch = MethodChannel('app.mr1.taaa/overlay');
+      final data =
+          await ch.invokeMapMethod<String, dynamic>('consumePendingAdhan');
+      if (!mounted || data == null) return;
+      final name = (data['prayerName'] as String?) ?? 'الصلاة';
+      final idx = (data['prayerIndex'] as int?) ?? -1;
+      final now = DateTime.now();
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          fullscreenDialog: true,
+          builder: (_) => AdhanOverlayScreen(
+            prayerName: name,
+            prayerIndex: idx,
+            timeLabel: PrayerService.formatTime(now),
+          ),
+        ),
+      );
+    } catch (_) {}
+  }
 
   static const _navItems = [
     NavItemData(
@@ -194,6 +231,7 @@ class _MainShellState extends State<MainShell> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                _UpdateReadyBanner(updates: AppServices.of(context).updates),
                 const MiniAudioBar(),
                 FloatingPillNav(
                   currentIndex: _index,
@@ -205,6 +243,70 @@ class _MainShellState extends State<MainShell> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Subtle, dismissible one-time banner shown when a Shorebird OTA patch has
+/// finished downloading and awaits an app restart to take effect.
+class _UpdateReadyBanner extends StatelessWidget {
+  final UpdateService updates;
+  const _UpdateReadyBanner({required this.updates});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.appColors;
+    return ListenableBuilder(
+      listenable: updates,
+      builder: (context, _) {
+        if (!updates.shouldShowRestartBanner) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+          child: Material(
+            color: c.card,
+            elevation: 6,
+            borderRadius: BorderRadius.circular(18),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: c.gold.withValues(alpha: 0.55)),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.system_update_rounded, color: c.gold, size: 22),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'تحديث جاهز للتطبيق',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                            color: c.text,
+                          ),
+                        ),
+                        Text(
+                          'أعد فتح التطبيق لتفعيل أحدث التحسينات.',
+                          style: TextStyle(fontSize: 11.5, color: c.muted),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    icon: Icon(Icons.close_rounded, color: c.muted, size: 19),
+                    onPressed: updates.dismissRestartBanner,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }
