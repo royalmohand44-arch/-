@@ -246,12 +246,13 @@ jobs:
           # Move placeholder shorebird.yaml aside so shorebird init creates a clean one
           [ -f shorebird.yaml ] && cp shorebird.yaml /tmp/shorebird.yaml.bak && rm shorebird.yaml
 
-          # Ensure Gradle wrapper and runner-local android/local.properties exist
-          # so init's Android project check succeeds cleanly.
+          # Ensure Gradle wrapper, runner-local android/local.properties, and minimal
+          # iOS Xcode template skeleton exist so init's product-flavor detection succeeds.
           # Use Shorebird's installed Flutter SDK executable directly (never pass
           # flutter create flags like --platforms through `shorebird flutter`).
-          # Never overwrite existing Gradle files or track/upload local.properties.
-          if [ ! -f android/gradlew ] || [ ! -f android/gradle/wrapper/gradle-wrapper.jar ] || [ ! -f android/local.properties ]; then
+          # Never overwrite existing Android/iOS files, never run Xcode builds on Linux,
+          # and never track/upload local.properties or generated template files.
+          if [ ! -f android/gradlew ] || [ ! -f android/gradle/wrapper/gradle-wrapper.jar ] || [ ! -f android/local.properties ] || [ ! -f ios/Runner.xcodeproj/project.pbxproj ]; then
             resolve_shorebird_flutter_bin() {
               local raw="" rc=0 candidate=""
               set +e
@@ -346,7 +347,7 @@ jobs:
             fi
 
             echo "Using Shorebird Flutter executable: ${FLUTTER_BIN}"
-            "$FLUTTER_BIN" create --platforms=android --org app.mr1 --project-name taaa /tmp/taaa_gen
+            "$FLUTTER_BIN" create --platforms=android,ios --org app.mr1 --project-name taaa /tmp/taaa_gen
 
             # Copy missing Gradle wrapper files without overwriting existing ones
             if [ ! -f android/gradlew ] && [ -f /tmp/taaa_gen/android/gradlew ]; then
@@ -437,7 +438,41 @@ jobs:
               print("Generated local.properties did not include sdk.dir (optional if ANDROID_HOME/ANDROID_SDK_ROOT is set).")
           PY
 
+            # Complete missing iOS template files without overwriting any existing customizations
+            if [ ! -f ios/Runner.xcodeproj/project.pbxproj ]; then
+              if [ ! -d /tmp/taaa_gen/ios ]; then
+                echo "::error::Generated temp project is missing /tmp/taaa_gen/ios; cannot restore missing iOS Xcode project skeleton."
+                exit 1
+              fi
+              IOS_COPIED=0
+              IOS_SKIPPED=0
+              while IFS= read -r -d '' src; do
+                rel="${src#/tmp/taaa_gen/ios/}"
+                dst="ios/${rel}"
+                if [ -e "$dst" ]; then
+                  IOS_SKIPPED=$((IOS_SKIPPED + 1))
+                  continue
+                fi
+                mkdir -p "$(dirname "$dst")"
+                cp -p "$src" "$dst"
+                IOS_COPIED=$((IOS_COPIED + 1))
+              done < <(find /tmp/taaa_gen/ios -type f -print0)
+              echo "iOS template completion: copied ${IOS_COPIED} missing file(s), preserved ${IOS_SKIPPED} existing file(s)."
+            fi
+
+            if [ ! -s ios/Runner.xcodeproj/project.pbxproj ]; then
+              echo "::error::ios/Runner.xcodeproj/project.pbxproj is missing or empty after template completion. Aborting shorebird init."
+              exit 1
+            fi
+            echo "Verified ios/Runner.xcodeproj/project.pbxproj exists."
+
             rm -rf /tmp/taaa_gen
+          fi
+
+          # Final pre-init guard: never invoke shorebird init without the Xcode project file
+          if [ ! -s ios/Runner.xcodeproj/project.pbxproj ]; then
+            echo "::error::ios/Runner.xcodeproj/project.pbxproj is missing or empty before running shorebird init."
+            exit 1
           fi
 
           ARGS=(init --display-name="$DISPLAY_NAME")
