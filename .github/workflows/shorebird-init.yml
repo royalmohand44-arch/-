@@ -246,10 +246,12 @@ jobs:
           # Move placeholder shorebird.yaml aside so shorebird init creates a clean one
           [ -f shorebird.yaml ] && cp shorebird.yaml /tmp/shorebird.yaml.bak && rm shorebird.yaml
 
-          # Ensure Gradle wrapper exists so init's Android project check succeeds cleanly.
+          # Ensure Gradle wrapper and runner-local android/local.properties exist
+          # so init's Android project check succeeds cleanly.
           # Use Shorebird's installed Flutter SDK executable directly (never pass
           # flutter create flags like --platforms through `shorebird flutter`).
-          if [ ! -f android/gradlew ] || [ ! -f android/gradle/wrapper/gradle-wrapper.jar ]; then
+          # Never overwrite existing Gradle files or track/upload local.properties.
+          if [ ! -f android/gradlew ] || [ ! -f android/gradle/wrapper/gradle-wrapper.jar ] || [ ! -f android/local.properties ]; then
             resolve_shorebird_flutter_bin() {
               local raw="" rc=0 candidate=""
               set +e
@@ -345,10 +347,96 @@ jobs:
 
             echo "Using Shorebird Flutter executable: ${FLUTTER_BIN}"
             "$FLUTTER_BIN" create --platforms=android --org app.mr1 --project-name taaa /tmp/taaa_gen
-            cp -n /tmp/taaa_gen/android/gradlew android/gradlew
-            mkdir -p android/gradle/wrapper
-            cp -n /tmp/taaa_gen/android/gradle/wrapper/* android/gradle/wrapper/
-            chmod +x android/gradlew
+
+            # Copy missing Gradle wrapper files without overwriting existing ones
+            if [ ! -f android/gradlew ] && [ -f /tmp/taaa_gen/android/gradlew ]; then
+              cp -n /tmp/taaa_gen/android/gradlew android/gradlew
+              chmod +x android/gradlew
+            fi
+            if [ -d /tmp/taaa_gen/android/gradle/wrapper ]; then
+              mkdir -p android/gradle/wrapper
+              cp -n /tmp/taaa_gen/android/gradle/wrapper/* android/gradle/wrapper/
+            fi
+
+            # Copy runner-local android/local.properties before removing /tmp/taaa_gen
+            GEN_LOCAL_PROPS="/tmp/taaa_gen/android/local.properties"
+            if [ ! -f android/local.properties ]; then
+              if [ ! -f "$GEN_LOCAL_PROPS" ]; then
+                echo "::error::Generated temp project is missing ${GEN_LOCAL_PROPS}; cannot provide flutter.sdk for Gradle."
+                exit 1
+              fi
+              cp -n "$GEN_LOCAL_PROPS" android/local.properties
+            fi
+
+            # Validate android/local.properties (flutter.sdk required; sdk.dir validated if generated)
+            python3 - <<'PY' android/local.properties "$GEN_LOCAL_PROPS"
+          import os, pathlib, sys
+
+          target_path = pathlib.Path(sys.argv[1])
+          gen_path = pathlib.Path(sys.argv[2])
+
+          def parse_props(path: pathlib.Path) -> dict:
+              props = {}
+              if not path.is_file():
+                  return props
+              for raw in path.read_text(encoding="utf-8", errors="replace").splitlines():
+                  line = raw.strip()
+                  if not line or line.startswith("#") or line.startswith("!"):
+                      continue
+                  if "=" in line:
+                      k, v = line.split("=", 1)
+                  elif ":" in line:
+                      k, v = line.split(":", 1)
+                  else:
+                      continue
+                  k = k.strip()
+                  v = v.strip()
+                  # Unescape common Java .properties sequences (\:, \=, \ , \\)
+                  out = []
+                  i = 0
+                  while i < len(v):
+                      if v[i] == "\\" and i + 1 < len(v):
+                          out.append(v[i + 1])
+                          i += 2
+                      else:
+                          out.append(v[i])
+                          i += 1
+                  props[k] = "".join(out)
+              return props
+
+          if not target_path.is_file():
+              print(f"::error::{target_path} does not exist after copy.", file=sys.stderr)
+              sys.exit(1)
+
+          props = parse_props(target_path)
+          gen_props = parse_props(gen_path)
+
+          flutter_sdk = props.get("flutter.sdk", "").strip()
+          if not flutter_sdk:
+              print(f"::error::'flutter.sdk' is missing or empty in {target_path}.", file=sys.stderr)
+              sys.exit(1)
+          if not os.path.isdir(flutter_sdk):
+              print(f"::error::'flutter.sdk' in {target_path} does not point to an existing directory: {flutter_sdk}", file=sys.stderr)
+              sys.exit(1)
+          gradle_plugin_dir = os.path.join(flutter_sdk, "packages", "flutter_tools", "gradle")
+          if not os.path.isdir(gradle_plugin_dir):
+              print(f"::error::Expected Flutter Gradle tooling directory not found: {gradle_plugin_dir}", file=sys.stderr)
+              sys.exit(1)
+          print(f"Verified android/local.properties flutter.sdk={flutter_sdk}")
+
+          if "sdk.dir" in gen_props:
+              sdk_dir = props.get("sdk.dir", "").strip()
+              if not sdk_dir:
+                  print(f"::error::Generated local.properties contained 'sdk.dir', but it is missing or empty in {target_path}.", file=sys.stderr)
+                  sys.exit(1)
+              if not os.path.isdir(sdk_dir):
+                  print(f"::error::'sdk.dir' in {target_path} does not point to an existing directory: {sdk_dir}", file=sys.stderr)
+                  sys.exit(1)
+              print(f"Verified android/local.properties sdk.dir={sdk_dir}")
+          else:
+              print("Generated local.properties did not include sdk.dir (optional if ANDROID_HOME/ANDROID_SDK_ROOT is set).")
+          PY
+
             rm -rf /tmp/taaa_gen
           fi
 
