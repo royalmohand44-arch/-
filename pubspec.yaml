@@ -74,3 +74,12 @@ flutter:
     - family: UthmanicHafs
       fonts:
         - asset: assets/fonts/UthmanicHafs.otf
+    - family: ElgharibSurahNames
+      fonts:
+        - asset: "assets/fonts/Elgharib-QCF4 SurahNames (1).ttf"
+    - family: ElgharibBasmala
+      fonts:
+        - asset: assets/fonts/Elgharib-Al-Basmala.ttf
+    - family: QuranManuscripts
+      fonts:
+        - asset: "assets/fonts/مخطوطات القرآن الكريم @ALADWAT.ttf"
