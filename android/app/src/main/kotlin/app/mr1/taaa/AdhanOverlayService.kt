@@ -50,7 +50,7 @@ import kotlin.random.Random
  * - Vector golden mosque dome emblem inside 3 breathing radial aura rings
  * - Royal `Elgharib-5 Prayers` Thuluth calligraphy with golden glow
  * - Authentic `UthmanicHafs` calligraphy for Hayya ala al-Salah & Adhan Duaa
- * - Live animated equalizer bars + assigned Muezzin name
+ * - Live animated equalizer bars + honest bundled audio label (plays R.raw.azan)
  * - Silent low-importance foreground channel + cancels competing notifications
  *   so NO other notification banners or double sounds interrupt the Adhan
  */
@@ -513,7 +513,9 @@ class AdhanOverlayService : Service() {
                 animators.add(this)
             }
         }
-        val voiceLabel = if (voiceName.isNotBlank()) "  بصوت: $voiceName" else "  الأذان الكامل"
+        // Native overlay currently plays the bundled R.raw.azan (Nasser Al-Qatami).
+        // Never display another Muezzin's name unless that exact audio file is played.
+        val voiceLabel = "  بصوت: ناصر القطامي (الأذان المدمج)"
         metaRow.addView(TextView(this).apply {
             text = voiceLabel
             setTextColor(Color.parseColor("#C7FFFFFF"))

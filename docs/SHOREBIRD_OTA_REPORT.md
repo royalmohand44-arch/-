@@ -39,8 +39,8 @@
 - `lib/screens/settings_screen.dart` — بطاقة **التحديثات الذكية (OTA)** تعرض الإصدار الحالي ورقم الـ Patch وزر فحص يدوي.
 - `lib/services/notification_service.dart` — منع تكرار صوت/إشعار الأذان عند تفعيل شاشة الأذان الكاملة، وتمرير `prayerIndex` و `voiceName`.
 - `lib/screens/prayer_screen.dart` — تمرير `prayerIndex` و `voiceName` المخصص في معاينة الـ overlay الأصلي.
-- `android/app/src/main/kotlin/app/mr1/taaa/AdhanOverlayReceiver.kt` — إلغاء أي إشعارات أذان متنافسة قبل فتح `AdhanOverlayService`، مع إبقاء إشعار fallback وحيد فقط عند غياب إذن العرض فوق التطبيقات.
-- `android/app/src/main/kotlin/app/mr1/taaa/AdhanOverlayService.kt` — مطابقة كاملة لشاشة المعاينة (`AdhanOverlayScreen`): خلفية Ken Burns، نجوم/ذرات نور متحركة، شعار مسجد vector ذهبي بدل الإيموجي، 3 حلقات نبض ذهبية، خط `Elgharib5Prayers` بتوهج ذهبي، خط `UthmanicHafs` للنداء والدعاء، اسم المؤذن المخصص، زر إعادة الأذان/كتم الصوت، وقناة foreground صامتة `IMPORTANCE_LOW`.
+- `android/app/src/main/kotlin/app/mr1/taaa/AdhanOverlayReceiver.kt` — حفظ منبهات الـ Overlay وإعادة جدولتها بعد `BOOT_COMPLETED` / `MY_PACKAGE_REPLACED` مع منع التكرار، احترام المنطقة الزمنية وصلاحية Overlay وكتم الصوت في مسار `!canOverlay`، دون المساس بالمنبهات المحلية.
+- `android/app/src/main/kotlin/app/mr1/taaa/AdhanOverlayService.kt` — مطابقة كاملة لشاشة المعاينة (`AdhanOverlayScreen`): خلفية Ken Burns، نجوم/ذرات نور متحركة، شعار مسجد vector ذهبي بدل الإيموجي، 3 حلقات نبض ذهبية، خط `Elgharib5Prayers` بتوهج ذهبي، خط `UthmanicHafs` للنداء والدعاء، عرض اسم الأذان المدمج الفعلي (`R.raw.azan` — ناصر القطامي) بصدق، زر إعادة الأذان/كتم الصوت، وقناة foreground صامتة `IMPORTANCE_LOW`.
 - `android/app/src/main/kotlin/app/mr1/taaa/MainActivity.kt` — دعم `prayerIndex` و `voiceName` و `consumePendingAdhan`.
 
 ---

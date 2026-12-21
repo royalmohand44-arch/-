@@ -125,6 +125,21 @@ class NotificationService {
     return true;
   }
 
+  /// UTC-normalized calendar day index so notification IDs stay stable
+  /// across midnight and match AdhanOverlayReceiver.prayerNotificationId.
+  static int _epochDay(DateTime date) =>
+      DateTime.utc(date.year, date.month, date.day)
+          .difference(DateTime.utc(1970, 1, 1))
+          .inDays;
+
+  /// Exact-prayer notification IDs: strictly 1000..1069 (7 days x 10 slots).
+  static int _prayerNotificationId(int epochDay, int prayerIndex) =>
+      1000 + (((epochDay % 7) + 7) % 7) * 10 + prayerIndex;
+
+  /// Pre-prayer reminder IDs: strictly 3000..3069 (never collide with exact prayers).
+  static int _prePrayerNotificationId(int epochDay, int prayerIndex) =>
+      3000 + (((epochDay % 7) + 7) % 7) * 10 + prayerIndex;
+
   Future<void> scheduleDailyPrayers({
     required SettingsService settings,
     required PrayerService prayerService,
@@ -132,13 +147,21 @@ class NotificationService {
     await init();
     await _plugin.cancelAll();
 
-    if (!settings.notifEnabled) return;
+    const overlayCh = MethodChannel('app.mr1.taaa/overlay');
+    if (!settings.notifEnabled) {
+      if (Platform.isAndroid) {
+        try {
+          await overlayCh.invokeMethod('cancelOverlayAlarms');
+        } catch (_) {}
+      }
+      return;
+    }
 
     // Check whether the native full-screen Adhan overlay is allowed on Android.
-    // When allowed, AdhanOverlayReceiver is the SOLE authoritative trigger for
-    // prayer times (prevents duplicate notifications and double audio).
+    // Single source of truth for exact prayer alerts:
+    // - When allowed: AdhanOverlayReceiver owns exact prayers (zonedSchedule skipped).
+    // - When NOT allowed: zonedSchedule owns exact prayers (overlay alarms cancelled).
     var useExclusiveOverlay = false;
-    const overlayCh = MethodChannel('app.mr1.taaa/overlay');
     if (Platform.isAndroid) {
       try {
         useExclusiveOverlay =
@@ -150,6 +173,7 @@ class NotificationService {
     // Schedule today + tomorrow prayers
     for (var dayOffset = 0; dayOffset < 2; dayOffset++) {
       final targetDate = now.add(Duration(days: dayOffset));
+      final epochDay = _epochDay(targetDate);
       final entries = prayerService.calculateForDate(targetDate);
 
       for (final p in entries) {
@@ -159,7 +183,7 @@ class NotificationService {
         final fireTime = p.time;
         if (fireTime.isBefore(now.add(const Duration(seconds: 10)))) continue;
 
-        final id = 1000 + dayOffset * 10 + p.index;
+        final id = _prayerNotificationId(epochDay, p.index);
         final scheduled = tz.TZDateTime.from(fireTime, tz.local);
 
         // Skip competing local notification at exact prayer time when the
@@ -216,14 +240,14 @@ class NotificationService {
           }
         }
 
-        // Optional pre-prayer reminder
+        // Optional pre-prayer reminder (separate 3000..3069 range)
         if (settings.preMinutes > 0) {
           final preTime =
               fireTime.subtract(Duration(minutes: settings.preMinutes));
           if (preTime.isAfter(now.add(const Duration(seconds: 10)))) {
             try {
               await _plugin.zonedSchedule(
-                3000 + dayOffset * 10 + p.index,
+                _prePrayerNotificationId(epochDay, p.index),
                 'تذكير قبل صلاة ${p.name}',
                 'متبقٍ ${settings.preMinutes} دقائق على أذان ${p.name}',
                 tz.TZDateTime.from(preTime, tz.local),
@@ -308,15 +332,18 @@ class NotificationService {
       prayerService: prayerService,
     );
 
-    // Schedule native SYSTEM_ALERT_WINDOW Adhan overlay alarms on Android
+    // Schedule native SYSTEM_ALERT_WINDOW Adhan overlay alarms on Android ONLY
+    // when overlay permission is granted; otherwise cancel overlay alarms so
+    // zonedSchedule remains the sole source of exact-prayer notifications.
     if (Platform.isAndroid) {
       try {
-        if (!settings.notifEnabled) {
+        if (!useExclusiveOverlay) {
           await overlayCh.invokeMethod('cancelOverlayAlarms');
         } else {
           final items = <Map<String, dynamic>>[];
           for (var dayOffset = 0; dayOffset < 2; dayOffset++) {
             final targetDate = now.add(Duration(days: dayOffset));
+            final epochDay = _epochDay(targetDate);
             final entries = prayerService.calculateForDate(targetDate);
             for (final p in entries) {
               if (!p.isPrayer) continue;
@@ -328,6 +355,7 @@ class NotificationService {
                   'timestampMs': p.time.millisecondsSinceEpoch,
                   'prayerName': p.name,
                   'prayerIndex': p.index,
+                  'epochDay': epochDay,
                   'playSound': settings.notifSound,
                   'voiceName': voice.name,
                 });
