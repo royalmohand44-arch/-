@@ -7,6 +7,7 @@ import '../data/cities.dart';
 import '../services/backup_service.dart';
 import '../services/settings_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/instagram_icon.dart';
 import '../widgets/luxury_toggles.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -522,50 +523,80 @@ class SettingsScreen extends StatelessWidget {
                         color: Colors.white.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(14),
                       ),
-                      child: const Row(
+                      child: Row(
                         children: [
-                          Icon(Icons.code_rounded,
+                          const Icon(Icons.code_rounded,
                               color: Color(0xFFEFC87B), size: 18),
-                          SizedBox(width: 8),
-                          Text(
-                            'تطوير وتصميم:',
-                            style: TextStyle(
-                              color: Colors.white70,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
+                          const SizedBox(width: 8),
+                          const Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'تطوير وتصميم',
+                                  style: TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                Text(
+                                  AppInfo.developer,
+                                  style: TextStyle(
+                                    color: Color(0xFFEFC87B),
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                          SizedBox(width: 6),
-                          Text(
-                            AppInfo.developer,
-                            style: TextStyle(
-                              color: Color(0xFFEFC87B),
-                              fontSize: 14,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
+                          const InstagramProfileButton(onDarkSurface: true),
                         ],
                       ),
                     ),
                     const SizedBox(height: 12),
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton.icon(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          foregroundColor: const Color(0xFF04735B),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: FilledButton.icon(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: Colors.white,
+                              foregroundColor: const Color(0xFF04735B),
+                            ),
+                            onPressed: () => shareTaaaApp(context),
+                            icon: const Icon(Icons.share_rounded, size: 18),
+                            label: const Text(
+                              'مشاركة التطبيق بالرابط',
+                              style: TextStyle(fontWeight: FontWeight.w800),
+                            ),
+                          ),
                         ),
-                        onPressed: () {
-                          Share.share(
-                            'تطبيق طاعة | TAA\'A — رفيق المسلم اليومي للقرآن الكريم ومواقيت الصلاة والأذان والقبلة والأذكار.\nتطوير: ${AppInfo.developer}',
-                          );
-                        },
-                        icon: const Icon(Icons.share_rounded, size: 18),
-                        label: const Text(
-                          'مشاركة تطبيق طاعة',
-                          style: TextStyle(fontWeight: FontWeight.w800),
+                        const SizedBox(width: 8),
+                        IconButton.filledTonal(
+                          tooltip: 'نسخ رابط التحميل المباشر',
+                          style: IconButton.styleFrom(
+                            backgroundColor:
+                                Colors.white.withValues(alpha: 0.18),
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.all(12),
+                          ),
+                          onPressed: () async {
+                            await Clipboard.setData(
+                              const ClipboardData(
+                                  text: AppInfo.latestApkDownloadUrl),
+                            );
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('تم نسخ رابط تحميل التطبيق'),
+                                ),
+                              );
+                            }
+                          },
+                          icon: const Icon(Icons.link_rounded, size: 20),
                         ),
-                      ),
+                      ],
                     ),
                   ],
                 ),

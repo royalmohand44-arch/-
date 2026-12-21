@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import '../app_info.dart';
 import '../app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/floating_pill_nav.dart';
+import '../widgets/instagram_icon.dart';
 import '../widgets/photo_card.dart';
 import 'audio_screen.dart';
 import 'hadith_screen.dart';
@@ -200,7 +202,7 @@ class MoreScreen extends StatelessWidget {
 
             // Utility rows
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(16, 4, 16, bottomPad),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
               sliver: SliverList.separated(
                 itemCount: utilityRows.length,
                 separatorBuilder: (_, __) => const SizedBox(height: 8),
@@ -240,6 +242,136 @@ class MoreScreen extends StatelessWidget {
                     ),
                   );
                 },
+              ),
+            ),
+
+            // Developer credit card + Instagram icon + ready Share button
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(16, 0, 16, bottomPad),
+              sliver: SliverToBoxAdapter(
+                child: Container(
+                  padding: const EdgeInsets.all(15),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(22),
+                    gradient: LinearGradient(
+                      begin: Alignment.topRight,
+                      end: Alignment.bottomLeft,
+                      colors: c.isDark
+                          ? const [Color(0xFF0E3C31), Color(0xFF081A16)]
+                          : const [Color(0xFF04735B), Color(0xFF054236)],
+                    ),
+                    border: Border.all(
+                      color: const Color(0xFFEFC87B).withValues(alpha: 0.28),
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: c.main.withValues(alpha: 0.16),
+                        blurRadius: 14,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: const Color(0xFFEFC87B)
+                                  .withValues(alpha: 0.18),
+                              border: Border.all(
+                                color: const Color(0xFFEFC87B)
+                                    .withValues(alpha: 0.50),
+                              ),
+                            ),
+                            child: const Icon(
+                              Icons.code_rounded,
+                              color: Color(0xFFEFC87B),
+                              size: 20,
+                            ),
+                          ),
+                          const SizedBox(width: 11),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'تطوير ${AppInfo.developer}',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                Text(
+                                  '${AppInfo.appName} • الإصدار ${AppInfo.version}',
+                                  style: TextStyle(
+                                    color: Colors.white.withValues(alpha: 0.78),
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const InstagramProfileButton(
+                            onDarkSurface: true,
+                            compact: true,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: FilledButton.icon(
+                              style: FilledButton.styleFrom(
+                                backgroundColor: Colors.white,
+                                foregroundColor: const Color(0xFF04735B),
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 10),
+                              ),
+                              onPressed: () => shareTaaaApp(context),
+                              icon: const Icon(Icons.share_rounded, size: 17),
+                              label: const Text(
+                                'مشاركة التطبيق',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: Colors.white,
+                                side: BorderSide(
+                                  color: Colors.white.withValues(alpha: 0.34),
+                                ),
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 10),
+                              ),
+                              onPressed: () => openDeveloperInstagram(context),
+                              icon: const InstagramGlyph(size: 17),
+                              label: const Text(
+                                'حساب المطور',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
           ],
