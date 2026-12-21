@@ -1,7 +1,8 @@
 name: Shorebird Init (One-Time App Setup)
 
-# Manual dispatch ONLY — never runs automatically, never builds APK/AAB,
-# never publishes releases/patches, and never modifies main directly.
+# Manual dispatch ONLY — read-only repository permissions.
+# Never builds APK/AAB, never publishes releases/patches, never pushes branches,
+# never opens/merges PRs, and never modifies main.
 on:
   workflow_dispatch:
     inputs:
@@ -22,15 +23,11 @@ permissions: {}
 
 jobs:
   shorebird-init:
-    name: Initialize Shorebird App ID (No Build / No Release)
+    name: Initialize Shorebird App ID (Artifact Only / Read-Only)
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # Least-privilege permissions scoped strictly to this job:
-    # - contents: write      -> push branch chore/shorebird-app-id ONLY
-    # - pull-requests: write -> open a Draft PR ONLY (never merge)
     permissions:
-      contents: write
-      pull-requests: write
+      contents: read
 
     steps:
       - name: Checkout repository
@@ -163,7 +160,7 @@ jobs:
 
           REAL_APP_ID="$(grep -E '^app_id:' shorebird.yaml | awk '{print $2}' | tr -d '"' | tr -d "'" || true)"
           if [ -z "$REAL_APP_ID" ] || [ "$REAL_APP_ID" = "REPLACE_WITH_YOUR_SHOREBIRD_APP_ID" ]; then
-            echo "::error::Could not extract a valid app_id from generated shorebird.yaml. Aborting without committing."
+            echo "::error::Could not extract a valid app_id from generated shorebird.yaml. Aborting."
             exit 1
           fi
 
@@ -180,52 +177,13 @@ jobs:
             echo "- **App ID:** \`${REAL_APP_ID}\`"
             echo "- **Display Name:** \`${DISPLAY_NAME}\`"
             echo "- **auto_update:** \`false\` (managed by \`lib/services/update_service.dart\`)"
-            echo "- No APK/AAB was built, no release or patch was published, and \`main\` was not modified."
+            echo "- **Artifact:** \`shorebird-generated-config\` (\`shorebird.yaml\`)"
+            echo "- No branch or PR was created, no APK/AAB was built, no release or patch was published, and \`main\` was not modified."
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload generated shorebird.yaml artifact (backup)
+      - name: Upload generated shorebird.yaml artifact
         uses: actions/upload-artifact@v4
         with:
           name: shorebird-generated-config
           path: shorebird.yaml
           retention-days: 30
-
-      - name: Open separate Draft PR with real app_id (never touches main, never merges)
-        env:
-          GH_TOKEN: ${{ github.token }}
-          APP_ID: ${{ steps.init.outputs.app_id }}
-        run: |
-          set -euo pipefail
-          BRANCH="chore/shorebird-app-id"
-          cp shorebird.yaml /tmp/shorebird.yaml.final
-
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-          # Branch directly off origin/main so the Draft PR contains ONLY shorebird.yaml
-          AUTH_HEADER="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
-          git -c http.extraheader="$AUTH_HEADER" fetch origin main --depth=1
-          git checkout -B "$BRANCH" origin/main
-          cp /tmp/shorebird.yaml.final shorebird.yaml
-          rm -f /tmp/shorebird.yaml.final
-
-          git add shorebird.yaml
-          git commit -m "chore(shorebird): configure real app_id from shorebird init"
-          if git -c http.extraheader="$AUTH_HEADER" ls-remote --exit-code --heads origin "$BRANCH" >/dev/null 2>&1; then
-            git -c http.extraheader="$AUTH_HEADER" fetch origin "$BRANCH" --depth=1
-            git -c http.extraheader="$AUTH_HEADER" push --force-with-lease origin "$BRANCH"
-          else
-            git -c http.extraheader="$AUTH_HEADER" push origin "$BRANCH"
-          fi
-
-          if gh pr view "$BRANCH" >/dev/null 2>&1; then
-            echo "Draft PR already exists for $BRANCH; updated with latest shorebird.yaml."
-          else
-            gh pr create \
-              --base main \
-              --head "$BRANCH" \
-              --draft \
-              --title "chore(shorebird): configure real app_id" \
-              --body "Automated one-time initialization via \`.github/workflows/shorebird-init.yml\`.\n\n- Updates \`shorebird.yaml\` with real \`app_id: ${APP_ID}\` and \`auto_update: false\`.\n- Based directly on \`main\` so it changes \`shorebird.yaml\` ONLY.\n- No APK/AAB built, no release/patch published, and NOT merged.\n- Please review before merging." \
-              || echo "::warning::Could not open PR automatically (enable 'Allow GitHub Actions to create and approve pull requests' in repository Settings -> Actions -> General). The branch '${BRANCH}' and artifact 'shorebird-generated-config' are ready."
-          fi
