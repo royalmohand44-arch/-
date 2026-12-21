@@ -75,9 +75,16 @@ class _PrayerScreenState extends State<PrayerScreen>
   Future<void> _testNativeOverlay() async {
     if (!Platform.isAndroid) return;
     try {
+      final services = AppServices.of(context);
+      final voice = findAdhanVoice(services.settings.adhanVoiceForPrayer(3));
       final ok = await _overlayChannel.invokeMethod<bool>(
         'testOverlayNow',
-        {'prayerName': 'العصر', 'playSound': true},
+        {
+          'prayerName': 'العصر',
+          'prayerIndex': 3,
+          'playSound': true,
+          'voiceName': voice.name,
+        },
       );
       if (!mounted) return;
       if (ok != true) {

@@ -1,61 +1,171 @@
 package app.mr1.taaa
 
 import android.app.AlarmManager
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.media.AudioAttributes
+import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import androidx.core.app.NotificationCompat
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.Calendar
+import java.util.TimeZone
 
 /**
- * Fires at exact prayer timestamps to start AdhanOverlayService over other apps.
+ * Single authoritative receiver at exact prayer timestamps when the native
+ * full-screen overlay is active:
+ * - Persists scheduled overlay alarms (without touching flutter_local_notifications)
+ *   in SharedPreferences so BOOT_COMPLETED / MY_PACKAGE_REPLACED can reschedule
+ *   future alarms cleanly while respecting timezone & overlay permission state.
+ * - Deduplicates repeated broadcasts and prevents duplicate AlarmManager entries.
+ * - When "Display over other apps" is granted: cancels competing exact-prayer
+ *   notifications only (999, 1000..1099, 2000..2099 — never pre-prayer 3000+ or
+ *   fasting 4000+) and launches [AdhanOverlayService] exclusively.
+ * - When overlay permission is NOT granted at fire time (e.g. revoked after
+ *   scheduling): posts a single fallback notification using a deterministic
+ *   (epochDay, prayerIndex) ID and strictly respects [EXTRA_PLAY_SOUND] by
+ *   routing muted alerts to the silent channel.
  */
 class AdhanOverlayReceiver : BroadcastReceiver() {
     companion object {
+        const val ACTION_OVERLAY_ALARM = "app.mr1.taaa.ACTION_ADHAN_OVERLAY_ALARM"
+        const val EXTRA_EPOCH_DAY = "epoch_day"
+
         private const val REQ_BASE = 8100
         private const val MAX_ALARMS = 16
+        private const val DEDUP_WINDOW_MS = 90_000L
 
+        private const val FALLBACK_SOUND_CHANNEL_ID = "taaa_azan_channel_v2"
+        private const val FALLBACK_SILENT_CHANNEL_ID = "taaa_azan_silent_v2"
+        private const val FALLBACK_SOUND_CHANNEL_NAME = "تنبيهات الأذان"
+        private const val FALLBACK_SILENT_CHANNEL_NAME = "تنبيهات الصلاة (صامت)"
+
+        private const val PREFS_NAME = "taaa_overlay_alarms"
+        private const val KEY_ALERTS_ENABLED = "alerts_enabled"
+        private const val KEY_OVERLAY_ACTIVE = "overlay_active"
+        private const val KEY_ALARMS_JSON = "alarms_json"
+        private const val KEY_TZ_ID = "tz_id"
+        private const val KEY_TZ_OFFSET_MS = "tz_offset_ms"
+        private const val KEY_LAST_FIRED_MAP = "last_fired_map"
+
+        private const val ACTION_QUICKBOOT = "android.intent.action.QUICKBOOT_POWERON"
+        private const val ACTION_HTC_QUICKBOOT = "com.htc.intent.action.QUICKBOOT_POWERON"
+
+        private data class PersistedAlarm(
+            val timestampMs: Long,
+            val prayerName: String,
+            val prayerIndex: Int,
+            val epochDay: Long,
+            val playSound: Boolean,
+            val voiceName: String
+        )
+
+        /** Exact deterministic ID shared with lib/services/notification_service.dart (1000..1069). */
+        fun prayerNotificationId(epochDay: Long, prayerIndex: Int): Int {
+            val safeDay = (((epochDay % 7L) + 7L) % 7L).toInt()
+            val safePrayer = if (prayerIndex in 0..9) prayerIndex else 0
+            return 1000 + safeDay * 10 + safePrayer
+        }
+
+        private fun localEpochDay(timestampMs: Long): Long {
+            val cal = Calendar.getInstance().apply { timeInMillis = timestampMs }
+            val utc = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+                clear()
+                set(cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH))
+            }
+            return utc.timeInMillis / 86_400_000L
+        }
+
+        private fun canDrawOverlays(context: Context): Boolean =
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(context)
+
+        private fun prefs(context: Context) =
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+        /**
+         * Replaces all AlarmManager entries owned by [AdhanOverlayReceiver] and persists
+         * the deduplicated future alarm set for reboot/update recovery.
+         * Never touches flutter_local_notifications alarms or notifications.
+         */
         fun scheduleAlarms(
             context: Context,
             items: List<Map<String, Any>>
         ) {
-            cancelAll(context)
-            val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            cancelPendingIntentsOnly(context)
             val now = System.currentTimeMillis()
+            val canOverlay = canDrawOverlays(context)
 
-            items.take(MAX_ALARMS).forEachIndexed { idx, item ->
-                val triggerAt = (item["timestampMs"] as? Number)?.toLong() ?: return@forEachIndexed
-                if (triggerAt <= now + 5000L) return@forEachIndexed
+            val seenKeys = mutableSetOf<String>()
+            val cleaned = mutableListOf<PersistedAlarm>()
+            for (item in items) {
+                val triggerAt = (item["timestampMs"] as? Number)?.toLong() ?: continue
+                if (triggerAt <= now + 5_000L) continue
                 val prayerName = (item["prayerName"] as? String) ?: "الصلاة"
+                val prayerIndex = (item["prayerIndex"] as? Number)?.toInt() ?: -1
+                val epochDay = (item["epochDay"] as? Number)?.toLong() ?: localEpochDay(triggerAt)
                 val playSound = (item["playSound"] as? Boolean) ?: true
+                val voiceName = (item["voiceName"] as? String) ?: ""
 
-                val intent = Intent(context, AdhanOverlayReceiver::class.java).apply {
-                    putExtra(AdhanOverlayService.EXTRA_PRAYER_NAME, prayerName)
-                    putExtra(AdhanOverlayService.EXTRA_PLAY_SOUND, playSound)
-                }
-                val pi = PendingIntent.getBroadcast(
-                    context,
-                    REQ_BASE + idx,
-                    intent,
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                val key = "${epochDay}_${prayerIndex}"
+                if (!seenKeys.add(key)) continue
+                cleaned.add(
+                    PersistedAlarm(
+                        timestampMs = triggerAt,
+                        prayerName = prayerName,
+                        prayerIndex = prayerIndex,
+                        epochDay = epochDay,
+                        playSound = playSound,
+                        voiceName = voiceName
+                    )
                 )
-                try {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !am.canScheduleExactAlarms()) {
-                        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi)
-                    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                        am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi)
-                    } else {
-                        am.setExact(AlarmManager.RTC_WAKEUP, triggerAt, pi)
-                    }
-                } catch (_: Exception) {}
             }
+
+            cleaned.sortBy { it.timestampMs }
+            val limited = cleaned.take(MAX_ALARMS)
+
+            val tz = TimeZone.getDefault()
+            val json = serializeAlarms(limited)
+            prefs(context).edit()
+                .putBoolean(KEY_ALERTS_ENABLED, true)
+                .putBoolean(KEY_OVERLAY_ACTIVE, canOverlay && limited.isNotEmpty())
+                .putString(KEY_ALARMS_JSON, json)
+                .putString(KEY_TZ_ID, tz.id)
+                .putInt(KEY_TZ_OFFSET_MS, tz.getOffset(now))
+                .apply()
+
+            if (!canOverlay || limited.isEmpty()) {
+                return
+            }
+
+            registerAlarms(context, limited)
         }
 
+        /**
+         * Cancels all AlarmManager entries owned by [AdhanOverlayReceiver] and clears
+         * persisted overlay alarm data. Never affects local notifications.
+         */
         fun cancelAll(context: Context) {
+            cancelPendingIntentsOnly(context)
+            prefs(context).edit()
+                .putBoolean(KEY_OVERLAY_ACTIVE, false)
+                .remove(KEY_ALARMS_JSON)
+                .remove(KEY_TZ_ID)
+                .remove(KEY_TZ_OFFSET_MS)
+                .apply()
+        }
+
+        private fun cancelPendingIntentsOnly(context: Context) {
             val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
             for (idx in 0 until MAX_ALARMS) {
-                val intent = Intent(context, AdhanOverlayReceiver::class.java)
+                val intent = Intent(context, AdhanOverlayReceiver::class.java).apply {
+                    action = ACTION_OVERLAY_ALARM
+                }
                 val pi = PendingIntent.getBroadcast(
                     context,
                     REQ_BASE + idx,
@@ -66,20 +176,314 @@ class AdhanOverlayReceiver : BroadcastReceiver() {
                     am.cancel(pi)
                     pi.cancel()
                 }
+                // Also clean up any legacy intent created without explicit action
+                val legacyIntent = Intent(context, AdhanOverlayReceiver::class.java)
+                val legacyPi = PendingIntent.getBroadcast(
+                    context,
+                    REQ_BASE + idx,
+                    legacyIntent,
+                    PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+                )
+                if (legacyPi != null) {
+                    am.cancel(legacyPi)
+                    legacyPi.cancel()
+                }
             }
+        }
+
+        private fun registerAlarms(context: Context, alarms: List<PersistedAlarm>) {
+            val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            val now = System.currentTimeMillis()
+            alarms.take(MAX_ALARMS).forEachIndexed { idx, alarm ->
+                if (alarm.timestampMs <= now + 5_000L) return@forEachIndexed
+                val intent = Intent(context, AdhanOverlayReceiver::class.java).apply {
+                    action = ACTION_OVERLAY_ALARM
+                    putExtra(AdhanOverlayService.EXTRA_PRAYER_NAME, alarm.prayerName)
+                    putExtra(AdhanOverlayService.EXTRA_PRAYER_INDEX, alarm.prayerIndex)
+                    putExtra(EXTRA_EPOCH_DAY, alarm.epochDay)
+                    putExtra(AdhanOverlayService.EXTRA_PLAY_SOUND, alarm.playSound)
+                    putExtra(AdhanOverlayService.EXTRA_VOICE_NAME, alarm.voiceName)
+                }
+                val pi = PendingIntent.getBroadcast(
+                    context,
+                    REQ_BASE + idx,
+                    intent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+                try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !am.canScheduleExactAlarms()) {
+                        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, alarm.timestampMs, pi)
+                    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                        am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, alarm.timestampMs, pi)
+                    } else {
+                        am.setExact(AlarmManager.RTC_WAKEUP, alarm.timestampMs, pi)
+                    }
+                } catch (_: Exception) {}
+            }
+        }
+
+        private fun reschedulePersistedAlarms(context: Context, isTimezoneChanged: Boolean) {
+            val p = prefs(context)
+            val alertsEnabled = p.getBoolean(KEY_ALERTS_ENABLED, false)
+            val overlayActive = p.getBoolean(KEY_OVERLAY_ACTIVE, false)
+            if (!alertsEnabled || !overlayActive) {
+                cancelPendingIntentsOnly(context)
+                return
+            }
+
+            // Respect current overlay permission state after reboot/update.
+            // Never touch local notifications scheduled by flutter_local_notifications.
+            if (!canDrawOverlays(context)) {
+                cancelPendingIntentsOnly(context)
+                return
+            }
+
+            val now = System.currentTimeMillis()
+            val tz = TimeZone.getDefault()
+            val savedTzId = p.getString(KEY_TZ_ID, null)
+            val savedTzOffset = p.getInt(KEY_TZ_OFFSET_MS, Int.MIN_VALUE)
+            val timezoneMismatch =
+                (savedTzId != null && savedTzId != tz.id) ||
+                (savedTzOffset != Int.MIN_VALUE && savedTzOffset != tz.getOffset(now))
+
+            if (isTimezoneChanged || timezoneMismatch) {
+                // Timezone changed while app was closed: avoid ringing at stale local clock.
+                // Fresh prayer times will be recalculated and rescheduled on next app open.
+                cancelAll(context)
+                return
+            }
+
+            val rawJson = p.getString(KEY_ALARMS_JSON, null) ?: return
+            val all = deserializeAlarms(rawJson)
+            val seenKeys = mutableSetOf<String>()
+            val future = all
+                .filter { it.timestampMs > now + 5_000L }
+                .sortedBy { it.timestampMs }
+                .filter { seenKeys.add("${it.epochDay}_${it.prayerIndex}") }
+                .take(MAX_ALARMS)
+
+            cancelPendingIntentsOnly(context)
+            if (future.isEmpty()) {
+                p.edit()
+                    .putBoolean(KEY_OVERLAY_ACTIVE, false)
+                    .remove(KEY_ALARMS_JSON)
+                    .apply()
+                return
+            }
+
+            // Persist pruned future-only set
+            p.edit()
+                .putString(KEY_ALARMS_JSON, serializeAlarms(future))
+                .apply()
+
+            registerAlarms(context, future)
+        }
+
+        private fun serializeAlarms(alarms: List<PersistedAlarm>): String {
+            val arr = JSONArray()
+            for (a in alarms) {
+                arr.put(
+                    JSONObject().apply {
+                        put("timestampMs", a.timestampMs)
+                        put("prayerName", a.prayerName)
+                        put("prayerIndex", a.prayerIndex)
+                        put("epochDay", a.epochDay)
+                        put("playSound", a.playSound)
+                        put("voiceName", a.voiceName)
+                    }
+                )
+            }
+            return arr.toString()
+        }
+
+        private fun deserializeAlarms(raw: String): List<PersistedAlarm> {
+            val out = mutableListOf<PersistedAlarm>()
+            try {
+                val arr = JSONArray(raw)
+                for (i in 0 until arr.length()) {
+                    val obj = arr.optJSONObject(i) ?: continue
+                    val ts = obj.optLong("timestampMs", -1L)
+                    if (ts <= 0L) continue
+                    val pIdx = obj.optInt("prayerIndex", -1)
+                    val epDay = if (obj.has("epochDay")) obj.optLong("epochDay") else localEpochDay(ts)
+                    out.add(
+                        PersistedAlarm(
+                            timestampMs = ts,
+                            prayerName = obj.optString("prayerName", "الصلاة"),
+                            prayerIndex = pIdx,
+                            epochDay = epDay,
+                            playSound = obj.optBoolean("playSound", true),
+                            voiceName = obj.optString("voiceName", "")
+                        )
+                    )
+                }
+            } catch (_: Exception) {}
+            return out
+        }
+
+        /** Returns true if this exact (epochDay, prayerIndex) already fired very recently. */
+        private fun shouldSuppressDuplicateFire(
+            context: Context,
+            epochDay: Long,
+            prayerIndex: Int,
+            now: Long
+        ): Boolean {
+            val p = prefs(context)
+            val raw = p.getString(KEY_LAST_FIRED_MAP, "{}") ?: "{}"
+            val map = try {
+                JSONObject(raw)
+            } catch (_: Exception) {
+                JSONObject()
+            }
+
+            val dedupKey = "${epochDay}_${prayerIndex}"
+            val lastTs = map.optLong(dedupKey, 0L)
+            if (lastTs > 0L && (now - lastTs) in 0L..DEDUP_WINDOW_MS) {
+                return true
+            }
+
+            // Record fire time and prune entries older than 3 days
+            val pruned = JSONObject()
+            val keys = map.keys()
+            while (keys.hasNext()) {
+                val k = keys.next()
+                val v = map.optLong(k, 0L)
+                if (now - v < 3L * 86_400_000L) {
+                    pruned.put(k, v)
+                }
+            }
+            pruned.put(dedupKey, now)
+            p.edit().putString(KEY_LAST_FIRED_MAP, pruned.toString()).apply()
+            return false
+        }
+
+        /** Clears only competing exact-prayer notifications (never pre-prayer 3000+ or fasting 4000+). */
+        fun cancelCompetingPrayerNotifications(context: Context) {
+            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            nm.cancel(999)
+            for (id in 1000..1099) nm.cancel(id)
+            for (id in 2000..2099) nm.cancel(id)
+        }
+
+        private fun ensureFallbackChannel(context: Context, playSound: Boolean): String {
+            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            val channelId = if (playSound) FALLBACK_SOUND_CHANNEL_ID else FALLBACK_SILENT_CHANNEL_ID
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && nm.getNotificationChannel(channelId) == null) {
+                val channel = if (playSound) {
+                    val soundUri = Uri.parse("android.resource://${context.packageName}/raw/azan")
+                    val audioAttrs = AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_ALARM)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build()
+                    NotificationChannel(
+                        FALLBACK_SOUND_CHANNEL_ID,
+                        FALLBACK_SOUND_CHANNEL_NAME,
+                        NotificationManager.IMPORTANCE_MAX
+                    ).apply {
+                        description = "تنبيهات مواقيت الصلاة بصوت الأذان"
+                        setSound(soundUri, audioAttrs)
+                        enableVibration(true)
+                    }
+                } else {
+                    NotificationChannel(
+                        FALLBACK_SILENT_CHANNEL_ID,
+                        FALLBACK_SILENT_CHANNEL_NAME,
+                        NotificationManager.IMPORTANCE_HIGH
+                    ).apply {
+                        description = "تنبيهات مواقيت الصلاة بدون صوت"
+                        setSound(null, null)
+                        enableVibration(true)
+                    }
+                }
+                nm.createNotificationChannel(channel)
+            }
+            return channelId
         }
     }
 
     override fun onReceive(context: Context, intent: Intent) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(context)) {
+        val action = intent.action
+        when (action) {
+            Intent.ACTION_BOOT_COMPLETED,
+            Intent.ACTION_MY_PACKAGE_REPLACED,
+            ACTION_QUICKBOOT,
+            ACTION_HTC_QUICKBOOT -> {
+                reschedulePersistedAlarms(context, isTimezoneChanged = false)
+                return
+            }
+            Intent.ACTION_TIMEZONE_CHANGED -> {
+                reschedulePersistedAlarms(context, isTimezoneChanged = true)
+                return
+            }
+            Intent.ACTION_TIME_CHANGED -> {
+                // Keep future alarms aligned after NTP/clock adjustment; clear if TZ offset drifted.
+                reschedulePersistedAlarms(context, isTimezoneChanged = false)
+                return
+            }
+        }
+
+        val now = System.currentTimeMillis()
+        val prayerName = intent.getStringExtra(AdhanOverlayService.EXTRA_PRAYER_NAME) ?: "الصلاة"
+        val prayerIndex = intent.getIntExtra(AdhanOverlayService.EXTRA_PRAYER_INDEX, -1)
+        val epochDay = if (intent.hasExtra(EXTRA_EPOCH_DAY)) {
+            intent.getLongExtra(EXTRA_EPOCH_DAY, localEpochDay(now))
+        } else {
+            localEpochDay(now)
+        }
+        val playSound = intent.getBooleanExtra(AdhanOverlayService.EXTRA_PLAY_SOUND, true)
+        val voiceName = intent.getStringExtra(AdhanOverlayService.EXTRA_VOICE_NAME) ?: ""
+
+        // Ignore duplicate broadcasts for the same prayer within 90 seconds
+        if (shouldSuppressDuplicateFire(context, epochDay, prayerIndex, now)) {
             return
         }
-        val prayerName = intent.getStringExtra(AdhanOverlayService.EXTRA_PRAYER_NAME) ?: "الصلاة"
-        val playSound = intent.getBooleanExtra(AdhanOverlayService.EXTRA_PLAY_SOUND, true)
+
+        if (!canDrawOverlays(context)) {
+            // Safety net when overlay permission was revoked after overlay alarms were scheduled:
+            // emit ONE notification with deterministic ID and strictly respect playSound.
+            val channelId = ensureFallbackChannel(context, playSound)
+            val notifId = prayerNotificationId(epochDay, prayerIndex)
+
+            val openApp = Intent(context, MainActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                putExtra("open_adhan", true)
+                putExtra("prayer_name", prayerName)
+                putExtra("prayer_index", prayerIndex)
+            }
+            val pi = PendingIntent.getActivity(
+                context,
+                notifId,
+                openApp,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            val builder = NotificationCompat.Builder(context, channelId)
+                .setSmallIcon(R.mipmap.ic_launcher)
+                .setContentTitle("حان وقت صلاة $prayerName")
+                .setContentText("حَيَّ عَلَى الصَّلَاةِ • حَيَّ عَلَى الْفَلَاحِ")
+                .setContentIntent(pi)
+                .setPriority(if (playSound) NotificationCompat.PRIORITY_MAX else NotificationCompat.PRIORITY_HIGH)
+                .setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setAutoCancel(true)
+
+            if (!playSound) {
+                builder.setSilent(true).setSound(null)
+            }
+
+            nm.cancel(notifId)
+            nm.notify(notifId, builder.build())
+            return
+        }
+
+        // Exclusive overlay path: clear competing exact-prayer notifications only
+        cancelCompetingPrayerNotifications(context)
+
         val serviceIntent = Intent(context, AdhanOverlayService::class.java).apply {
-            action = AdhanOverlayService.ACTION_SHOW
+            this.action = AdhanOverlayService.ACTION_SHOW
             putExtra(AdhanOverlayService.EXTRA_PRAYER_NAME, prayerName)
+            putExtra(AdhanOverlayService.EXTRA_PRAYER_INDEX, prayerIndex)
             putExtra(AdhanOverlayService.EXTRA_PLAY_SOUND, playSound)
+            putExtra(AdhanOverlayService.EXTRA_VOICE_NAME, voiceName)
         }
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

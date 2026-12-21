@@ -1,0 +1,13 @@
+# Shorebird configuration for TAA'A (طاعة).
+#
+# SETUP REQUIRED BEFORE PUBLISHING RELEASES/PATCHES:
+# Run `shorebird init` locally once authenticated with your Shorebird account
+# (https://console.shorebird.dev) and replace the placeholder below with your
+# real generated `app_id`.
+#
+# Do NOT commit secrets or SHOREBIRD_TOKEN into this file.
+app_id: REPLACE_WITH_YOUR_SHOREBIRD_APP_ID
+
+# Automatic background updates are managed cleanly by lib/services/update_service.dart
+# so the app can report download progress & restart readiness without duplicate checks.
+auto_update: false

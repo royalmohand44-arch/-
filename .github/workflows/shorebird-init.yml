@@ -1,0 +1,231 @@
+name: Shorebird Init (One-Time App Setup)
+
+# Manual dispatch ONLY — read-only repository permissions.
+# Never builds APK/AAB, never publishes releases/patches, never pushes branches,
+# never opens/merges PRs, and never modifies main.
+on:
+  workflow_dispatch:
+    inputs:
+      display_name:
+        description: "App display name in Shorebird Console"
+        required: false
+        default: "طاعة - TAA'A"
+      org_id:
+        description: "Optional Shorebird Organization ID (leave empty if you have only 1 org)"
+        required: false
+        default: ""
+
+concurrency:
+  group: shorebird-init-once
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  shorebird-init:
+    name: Initialize Shorebird App ID (Artifact Only / Read-Only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Java 17 (needed by Shorebird doctor/gradle check)
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Shorebird CLI & Flutter
+        uses: shorebirdtech/setup-shorebird@v1
+        with:
+          cache: true
+
+      - name: Verify Shorebird CLI & Flutter versions
+        run: |
+          shorebird --version
+          shorebird flutter --version
+
+      - name: Check SHOREBIRD_TOKEN secret (without printing its value)
+        env:
+          SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+        run: |
+          if [ -z "$SHOREBIRD_TOKEN" ]; then
+            echo "::error::SHOREBIRD_TOKEN secret is not set in repository Actions secrets."
+            exit 1
+          fi
+          echo "SHOREBIRD_TOKEN is configured (value hidden)."
+
+      - name: Refuse to overwrite an existing real app_id
+        run: |
+          if [ -f shorebird.yaml ]; then
+            CURRENT_ID="$(grep -E '^app_id:' shorebird.yaml | awk '{print $2}' | tr -d '"' | tr -d "'" || true)"
+            if [ -n "$CURRENT_ID" ] && [ "$CURRENT_ID" != "REPLACE_WITH_YOUR_SHOREBIRD_APP_ID" ]; then
+              echo "::error::shorebird.yaml already contains a real app_id (${CURRENT_ID}). Aborting to prevent creating a duplicate Shorebird app."
+              exit 1
+            fi
+          fi
+          echo "Safe to initialize: shorebird.yaml only holds placeholder or does not exist."
+
+      - name: Resolve Shorebird Organization non-interactively
+        id: org
+        env:
+          SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+          INPUT_ORG_ID: ${{ inputs.org_id }}
+        run: |
+          set -euo pipefail
+          TRIMMED_ORG_ID="$(printf '%s' "$INPUT_ORG_ID" | tr -d '[:space:]')"
+          if [ -n "$TRIMMED_ORG_ID" ]; then
+            echo "Using user-supplied organization ID: ${TRIMMED_ORG_ID}"
+            echo "org_id=${TRIMMED_ORG_ID}" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # Query organizations non-interactively (Shorebird CLI >= 1.6.135).
+          # Fail closed if the command fails, returns invalid JSON, or cannot
+          # unambiguously resolve exactly one organization with a valid id.
+          set +e
+          ORGS_JSON="$(shorebird orgs list --json 2>/tmp/orgs_err.txt)"
+          ORGS_RC=$?
+          set -e
+
+          if [ $ORGS_RC -ne 0 ]; then
+            echo "::error::'shorebird orgs list --json' failed (exit=${ORGS_RC}). Refusing to continue without a verified org_id."
+            if [ -s /tmp/orgs_err.txt ]; then
+              cat /tmp/orgs_err.txt
+            fi
+            exit 1
+          fi
+
+          if [ -z "$ORGS_JSON" ]; then
+            echo "::error::'shorebird orgs list --json' returned empty output. Refusing to continue without a verified org_id."
+            if [ -s /tmp/orgs_err.txt ]; then
+              cat /tmp/orgs_err.txt
+            fi
+            exit 1
+          fi
+
+          python3 - <<'PY' "$ORGS_JSON" >> "$GITHUB_OUTPUT"
+          import json, sys
+          raw = sys.argv[1]
+          try:
+              data = json.loads(raw)
+          except Exception as exc:
+              print(f"::error::Invalid JSON returned by 'shorebird orgs list --json': {exc}", file=sys.stderr)
+              sys.exit(1)
+
+          if isinstance(data, dict) and (data.get("ok") is False or data.get("error")):
+              print(f"::error::Shorebird CLI reported an error listing organizations: {data.get('error', data)}", file=sys.stderr)
+              sys.exit(1)
+
+          # Handle both {"data": [...]} and {"data": {"organizations": [...]}} shapes
+          if isinstance(data, dict):
+              orgs = data.get("data", data)
+              if isinstance(orgs, dict):
+                  orgs = orgs.get("organizations", orgs.get("orgs"))
+          else:
+              orgs = data
+
+          if not isinstance(orgs, list):
+              print("::error::Unexpected JSON shape from 'shorebird orgs list --json'; expected a list of organizations. Re-run with org_id specified explicitly.", file=sys.stderr)
+              sys.exit(1)
+
+          if len(orgs) == 0:
+              print("::error::No Shorebird organizations found for this SHOREBIRD_TOKEN. Create an organization in Shorebird Console or verify token permissions, then re-run with org_id if needed.", file=sys.stderr)
+              sys.exit(1)
+
+          if len(orgs) == 1:
+              org = orgs[0]
+              if not isinstance(org, dict):
+                  print("::error::Malformed organization entry returned by 'shorebird orgs list --json'.", file=sys.stderr)
+                  sys.exit(1)
+              oid = org.get("id")
+              if oid is None or str(oid).strip() == "":
+                  oid = org.get("organizationId")
+              if oid is None or str(oid).strip() == "":
+                  print("::error::The single organization returned by 'shorebird orgs list --json' is missing an id. Re-run and enter org_id manually.", file=sys.stderr)
+                  sys.exit(1)
+              oid_str = str(oid).strip()
+              print(f"org_id={oid_str}")
+              print(f"::notice::Auto-selected single organization: {org.get('name', 'unknown')} (id={oid_str})", file=sys.stderr)
+              sys.exit(0)
+
+          print("::error::Multiple Shorebird organizations found! Re-run this workflow and enter org_id manually:", file=sys.stderr)
+          for o in orgs:
+              if isinstance(o, dict):
+                  print(f"  - id={o.get('id')} name={o.get('name')}", file=sys.stderr)
+          sys.exit(1)
+          PY
+
+      - name: Run shorebird init (non-interactive)
+        id: init
+        env:
+          SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+          DISPLAY_NAME: ${{ inputs.display_name }}
+          ORG_ID: ${{ steps.org.outputs.org_id }}
+        run: |
+          set -euo pipefail
+          # Move placeholder shorebird.yaml aside so shorebird init creates a clean one
+          [ -f shorebird.yaml ] && cp shorebird.yaml /tmp/shorebird.yaml.bak && rm shorebird.yaml
+
+          # Ensure Gradle wrapper exists so init's Android project check succeeds cleanly
+          if [ ! -f android/gradlew ] || [ ! -f android/gradle/wrapper/gradle-wrapper.jar ]; then
+            shorebird flutter create --platforms=android --org app.mr1 --project-name taaa /tmp/taaa_gen
+            cp -n /tmp/taaa_gen/android/gradlew android/gradlew
+            mkdir -p android/gradle/wrapper
+            cp -n /tmp/taaa_gen/android/gradle/wrapper/* android/gradle/wrapper/
+            chmod +x android/gradlew
+            rm -rf /tmp/taaa_gen
+          fi
+
+          ARGS=(init --display-name="$DISPLAY_NAME")
+          if [ -n "$ORG_ID" ]; then
+            ARGS+=(--org-id="$ORG_ID")
+          fi
+
+          set +e
+          shorebird "${ARGS[@]}" > /tmp/init_out.txt 2>&1
+          RC=$?
+          set -e
+          cat /tmp/init_out.txt
+
+          if [ $RC -ne 0 ] || [ ! -f shorebird.yaml ]; then
+            echo "::error::shorebird init did not complete cleanly (exit=$RC). Verify SHOREBIRD_TOKEN has 'App Manager' role and that your organization exists in Shorebird Console. No fake app_id was written."
+            [ -f /tmp/shorebird.yaml.bak ] && cp /tmp/shorebird.yaml.bak shorebird.yaml
+            exit 1
+          fi
+
+          REAL_APP_ID="$(grep -E '^app_id:' shorebird.yaml | awk '{print $2}' | tr -d '"' | tr -d "'" || true)"
+          if [ -z "$REAL_APP_ID" ] || [ "$REAL_APP_ID" = "REPLACE_WITH_YOUR_SHOREBIRD_APP_ID" ]; then
+            echo "::error::Could not extract a valid app_id from generated shorebird.yaml. Aborting."
+            exit 1
+          fi
+
+          # Preserve auto_update: false so UpdateService manages UX cleanly
+          if grep -q '^auto_update:' shorebird.yaml; then
+            sed -i 's/^auto_update:.*/auto_update: false/' shorebird.yaml
+          else
+            printf '\nauto_update: false\n' >> shorebird.yaml
+          fi
+
+          echo "app_id=${REAL_APP_ID}" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Shorebird Init Succeeded"
+            echo "- **App ID:** \`${REAL_APP_ID}\`"
+            echo "- **Display Name:** \`${DISPLAY_NAME}\`"
+            echo "- **auto_update:** \`false\` (managed by \`lib/services/update_service.dart\`)"
+            echo "- **Artifact:** \`shorebird-generated-config\` (\`shorebird.yaml\`)"
+            echo "- No branch or PR was created, no APK/AAB was built, no release or patch was published, and \`main\` was not modified."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload generated shorebird.yaml artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: shorebird-generated-config
+          path: shorebird.yaml
+          retention-days: 30

@@ -1,0 +1,149 @@
+name: Shorebird OTA Patch (Android)
+
+# Manual dispatch ONLY — targets an exact existing Shorebird baseline release.
+# Enforces a strict, non-overridable guard across ALL commits since baseline_ref.
+on:
+  workflow_dispatch:
+    inputs:
+      release_version:
+        description: "Exact baseline release version+build (e.g. 2.13.0+19)"
+        required: true
+      baseline_ref:
+        description: "Exact git tag or commit SHA of the baseline release (e.g. v2.13.0 or 40-char SHA)"
+        required: true
+      track:
+        description: "Shorebird track (stable, beta, staging)"
+        required: false
+        default: "stable"
+
+concurrency:
+  group: shorebird-ota-patch
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  shorebird-ota-patch:
+    name: Validate & Publish Shorebird OTA Patch
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout source repository (full history for cumulative baseline diff)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Shorebird CLI
+        uses: shorebirdtech/setup-shorebird@v1
+        with:
+          cache: true
+
+      - name: Validate Shorebird secrets, config & inputs
+        env:
+          SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+          REL_VER: ${{ inputs.release_version }}
+          TRACK: ${{ inputs.track }}
+          BASELINE_REF: ${{ inputs.baseline_ref }}
+        run: |
+          set -euo pipefail
+          if [ -z "$SHOREBIRD_TOKEN" ]; then
+            echo "::error::SHOREBIRD_TOKEN secret is missing."
+            exit 1
+          fi
+          if grep -q "REPLACE_WITH_YOUR_SHOREBIRD_APP_ID" shorebird.yaml; then
+            echo "::error::shorebird.yaml still contains placeholder app_id. Configure the real app_id first."
+            exit 1
+          fi
+          if ! [[ "$REL_VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+\+[0-9]+$ ]]; then
+            echo "::error::Invalid release_version '${REL_VER}'. Expected exact format MAJOR.MINOR.PATCH+BUILD (e.g. 2.13.0+19)."
+            exit 1
+          fi
+          case "$TRACK" in
+            stable|beta|staging) ;;
+            *)
+              echo "::error::Invalid track '${TRACK}'. Allowed values: stable, beta, staging."
+              exit 1
+              ;;
+          esac
+          if [ -z "$BASELINE_REF" ]; then
+            echo "::error::baseline_ref is required so the guard diffs ALL commits since the baseline release."
+            exit 1
+          fi
+
+      - name: Guard against incompatible native, font, asset, manifest, or dependency changes since baseline
+        env:
+          BASELINE_REF: ${{ inputs.baseline_ref }}
+        run: |
+          set -euo pipefail
+          if ! BASELINE_COMMIT="$(git rev-parse --verify "${BASELINE_REF}^{commit}" 2>/dev/null)"; then
+            echo "::error::Could not resolve baseline_ref '${BASELINE_REF}' to a git commit. Verify the tag or commit SHA exists in this repository."
+            exit 1
+          fi
+
+          if ! git merge-base --is-ancestor "$BASELINE_COMMIT" HEAD; then
+            echo "::error::baseline_ref '${BASELINE_REF}' (${BASELINE_COMMIT}) is not an ancestor of HEAD. Refusing to publish an OTA patch against an unrelated history."
+            exit 1
+          fi
+
+          echo "Comparing full cumulative diff: ${BASELINE_COMMIT}..HEAD"
+          CHANGED="$(git diff --name-only --diff-filter=ACDMRTUXB "$BASELINE_COMMIT" HEAD)"
+          if [ -z "$CHANGED" ]; then
+            echo "::error::No file changes found between ${BASELINE_REF} and HEAD. Nothing to patch."
+            exit 1
+          fi
+
+          echo "All changed files since ${BASELINE_REF}:"
+          echo "$CHANGED"
+
+          # Strict, non-overridable blocklist for changes incompatible with Dart-only OTA patches:
+          # native platforms, AndroidManifest/Gradle, fonts, assets, pubspec/dependencies, shorebird config.
+          BLOCKED="$(echo "$CHANGED" | grep -E '^(android/|ios/|macos/|linux/|windows/|web/|assets/|pubspec\.yaml$|pubspec\.lock$|shorebird\.yaml$)' || true)"
+          if [ -n "$BLOCKED" ]; then
+            echo "::error::Incompatible changes detected since baseline '${BASELINE_REF}':"
+            echo "$BLOCKED"
+            echo "::error::Native code, AndroidManifest/Gradle, plugins/dependencies, fonts, assets, or shorebird.yaml changes require a FULL APK/AAB RELEASE via 'Shorebird Full Release'. This guard cannot be overridden."
+            exit 1
+          fi
+
+          echo "Cumulative diff check passed: only Dart-layer / non-native files changed since ${BASELINE_REF}."
+
+      - name: Analyze & run tests
+        run: |
+          set -euo pipefail
+          shorebird flutter pub get
+          shorebird flutter analyze --no-fatal-infos --no-fatal-warnings
+          shorebird flutter test
+
+      - name: Create & publish Shorebird Android Patch
+        env:
+          SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+          REL_VER: ${{ inputs.release_version }}
+          TRACK: ${{ inputs.track }}
+          BASELINE_REF: ${{ inputs.baseline_ref }}
+        run: |
+          set -euo pipefail
+          echo "Publishing patch for release-version=${REL_VER} on track=${TRACK}..."
+          # Do NOT pass --allow-native-diffs, --allow-asset-diffs, or --allow-build-flag-diffs.
+          shorebird patch android \
+            --release-version="$REL_VER" \
+            --track="$TRACK" \
+            -- --no-tree-shake-icons | tee /tmp/patch_output.txt
+          {
+            echo "### Shorebird OTA Patch Result"
+            echo "- **Target release:** \`${REL_VER}\`"
+            echo "- **Baseline ref:** \`${BASELINE_REF}\`"
+            echo "- **Track:** \`${TRACK}\`"
+            echo "\`\`\`"
+            tail -n 30 /tmp/patch_output.txt
+            echo "\`\`\`"
+          } >> "$GITHUB_STEP_SUMMARY"

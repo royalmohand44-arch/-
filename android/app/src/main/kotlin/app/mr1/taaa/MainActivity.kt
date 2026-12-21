@@ -100,11 +100,15 @@ class MainActivity : FlutterActivity() {
                     }
                     "testOverlayNow" -> {
                         val prayerName = call.argument<String>("prayerName") ?: "العصر"
+                        val prayerIndex = call.argument<Int>("prayerIndex") ?: -1
                         val playSound = call.argument<Boolean>("playSound") ?: true
+                        val voiceName = call.argument<String>("voiceName") ?: ""
                         val svc = Intent(applicationContext, AdhanOverlayService::class.java).apply {
                             action = AdhanOverlayService.ACTION_SHOW
                             putExtra(AdhanOverlayService.EXTRA_PRAYER_NAME, prayerName)
+                            putExtra(AdhanOverlayService.EXTRA_PRAYER_INDEX, prayerIndex)
                             putExtra(AdhanOverlayService.EXTRA_PLAY_SOUND, playSound)
+                            putExtra(AdhanOverlayService.EXTRA_VOICE_NAME, voiceName)
                         }
                         try {
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -115,6 +119,17 @@ class MainActivity : FlutterActivity() {
                             result.success(true)
                         } catch (_: Exception) {
                             result.success(false)
+                        }
+                    }
+                    "consumePendingAdhan" -> {
+                        val open = intent?.getBooleanExtra("open_adhan", false) ?: false
+                        if (open) {
+                            val name = intent?.getStringExtra("prayer_name") ?: "الصلاة"
+                            val idx = intent?.getIntExtra("prayer_index", -1) ?: -1
+                            intent?.removeExtra("open_adhan")
+                            result.success(mapOf("prayerName" to name, "prayerIndex" to idx))
+                        } else {
+                            result.success(null)
                         }
                     }
                     "isIgnoringBatteryOptimizations" -> {

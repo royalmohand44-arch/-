@@ -6,6 +6,7 @@ import 'services/notification_service.dart';
 import 'services/prayer_service.dart';
 import 'services/qibla_service.dart';
 import 'services/settings_service.dart';
+import 'services/update_service.dart';
 
 class AppServices {
   final SettingsService settings;
@@ -15,6 +16,7 @@ class AppServices {
   final NotificationService notifications;
   final AudioService audio;
   final QiblaService qibla;
+  final UpdateService updates;
 
   AppServices({
     required this.settings,
@@ -24,6 +26,7 @@ class AppServices {
     required this.notifications,
     required this.audio,
     required this.qibla,
+    required this.updates,
   });
 
   static AppServices of(BuildContext context) {

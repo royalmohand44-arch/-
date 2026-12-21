@@ -10,6 +10,7 @@ import 'services/notification_service.dart';
 import 'services/prayer_service.dart';
 import 'services/qibla_service.dart';
 import 'services/settings_service.dart';
+import 'services/update_service.dart';
 import 'services/widget_service.dart';
 import 'theme/app_theme.dart';
 
@@ -42,6 +43,7 @@ Future<void> main() async {
   await audio.init();
 
   final qibla = QiblaService();
+  final updates = UpdateService();
 
   // Schedule prayer notifications & refresh native home screen widget without blocking startup
   notifications.scheduleDailyPrayers(
@@ -52,6 +54,8 @@ Future<void> main() async {
     settings: settings,
     prayerService: prayer,
   );
+  // Check & download compatible Shorebird OTA patches in background (non-blocking)
+  updates.checkAndDownloadInBackground();
 
   final services = AppServices(
     settings: settings,
@@ -61,6 +65,7 @@ Future<void> main() async {
     notifications: notifications,
     audio: audio,
     qibla: qibla,
+    updates: updates,
   );
 
   runApp(AppScope(services: services, child: const TaaaApp()));

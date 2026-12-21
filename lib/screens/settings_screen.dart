@@ -6,6 +6,7 @@ import '../app_state.dart';
 import '../data/cities.dart';
 import '../services/backup_service.dart';
 import '../services/settings_service.dart';
+import '../services/update_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/instagram_icon.dart';
 import '../widgets/luxury_toggles.dart';
@@ -445,6 +446,82 @@ class SettingsScreen extends StatelessWidget {
                     label: const Text('إعادة ضبط المظهر وخيارات القراءة'),
                   ),
                 ],
+              ),
+              const SizedBox(height: 12),
+
+              // 5.5. Smart OTA Updates (Shorebird Code Push)
+              ListenableBuilder(
+                listenable: services.updates,
+                builder: (context, _) {
+                  final upd = services.updates;
+                  final isChecking = upd.state == AppUpdateState.checking ||
+                      upd.state == AppUpdateState.downloading;
+                  final isReady = upd.state == AppUpdateState.restartRequired;
+                  return _sectionCard(
+                    c: c,
+                    icon: Icons.system_update_rounded,
+                    title: 'التحديثات الذكية (OTA)',
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  upd.versionLabel,
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: c.text,
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  upd.statusMessage ??
+                                      (upd.isShorebirdAvailable
+                                          ? 'يتم تنزيل التحسينات الصغيرة تلقائياً وتطبيقها عند إعادة فتح التطبيق.'
+                                          : 'هذه النسخة تعتمد حالياً على التحديث الكامل عبر APK حتى اكتمال ربط Shorebird.'),
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: isReady ? c.gold : c.muted,
+                                    fontWeight: isReady
+                                        ? FontWeight.w700
+                                        : FontWeight.w500,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton.tonalIcon(
+                          onPressed: isChecking ? null : upd.checkManually,
+                          icon: isChecking
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(Icons.refresh_rounded, size: 18),
+                          label: Text(
+                            isChecking
+                                ? 'جاري الفحص…'
+                                : (isReady
+                                    ? 'تحديث جاهز — أعد فتح التطبيق'
+                                    : 'فحص التحديثات الآن'),
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
               const SizedBox(height: 12),
 
