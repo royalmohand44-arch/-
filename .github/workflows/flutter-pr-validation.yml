@@ -39,7 +39,16 @@ jobs:
         run: flutter pub get
 
       - name: Analyze
-        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+        run: |
+          set -o pipefail
+          flutter analyze --no-fatal-infos --no-fatal-warnings > /tmp/analyze.txt 2>&1 || {
+            grep -E 'error •' /tmp/analyze.txt | head -n 10 | while IFS= read -r line; do
+              echo "::error::$line"
+            done
+            cat /tmp/analyze.txt
+            exit 1
+          }
+          cat /tmp/analyze.txt
 
       - name: Build Android debug APK
         run: flutter build apk --debug --no-pub
