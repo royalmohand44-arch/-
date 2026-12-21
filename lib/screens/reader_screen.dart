@@ -282,24 +282,27 @@ class _ReaderScreenState extends State<ReaderScreen> {
   }) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
-        decoration: BoxDecoration(
-          border: Border(
-            top: BorderSide(color: ornament.withValues(alpha: 0.75), width: 1),
-            bottom: BorderSide(color: ornament.withValues(alpha: 0.75), width: 1),
-          ),
+      child: CustomPaint(
+        painter: _SurahCartouchePainter(
+          color: ornament.withValues(alpha: 0.82),
         ),
-        child: Text(
-          'سُورَةُ ' + name,
-          textAlign: TextAlign.center,
-          textDirection: TextDirection.rtl,
-          style: TextStyle(
-            color: ink,
-            fontFamily: 'UthmanicHafs',
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 2),
+          alignment: Alignment.center,
+          child: Text(
+            'سُورَةُ ' + name,
+            textAlign: TextAlign.center,
+            textDirection: TextDirection.rtl,
+            maxLines: 1,
+            softWrap: false,
+            style: TextStyle(
+              color: ink,
+              fontFamily: 'ElgharibSurahNames',
+              fontSize: 18,
+              height: 1.12,
+              fontWeight: FontWeight.w500,
+            ),
           ),
         ),
       ),
@@ -417,7 +420,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                     'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
                     textDirection: TextDirection.rtl,
                     style: TextStyle(
-                      fontFamily: 'UthmanicHafs',
+                      fontFamily: 'ElgharibBasmala',
                       fontSize: baseFontSize * 0.88,
                       height: 1.2,
                       color: ink,
@@ -859,4 +862,61 @@ class _ReaderScreenState extends State<ReaderScreen> {
       ),
     );
   }
+
+}
+
+class _SurahCartouchePainter extends CustomPainter {
+  final Color color;
+
+  const _SurahCartouchePainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.width <= 12 || size.height <= 8) return;
+
+    final stroke = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0;
+
+    final outer = RRect.fromRectAndRadius(
+      Offset(1, 1) & Size(size.width - 2, size.height - 2),
+      const Radius.circular(8),
+    );
+    final inner = RRect.fromRectAndRadius(
+      Offset(4, 3) & Size(size.width - 8, size.height - 6),
+      const Radius.circular(6),
+    );
+    canvas.drawRRect(outer, stroke);
+    canvas.drawRRect(inner, stroke..strokeWidth = 0.55);
+
+    final ornamentPaint = Paint()
+      ..color = color
+      ..style = PaintingStyle.fill;
+    final centerY = size.height / 2;
+
+    for (final x in <double>[8, size.width - 8]) {
+      final diamond = Path()
+        ..moveTo(x, centerY - 3.2)
+        ..lineTo(x + 2.5, centerY)
+        ..lineTo(x, centerY + 3.2)
+        ..lineTo(x - 2.5, centerY)
+        ..close();
+      canvas.drawPath(diamond, ornamentPaint);
+    }
+
+    final linePaint = Paint()
+      ..color = color.withValues(alpha: 0.72)
+      ..strokeWidth = 0.65;
+    canvas.drawLine(Offset(13, centerY), Offset(19, centerY), linePaint);
+    canvas.drawLine(
+      Offset(size.width - 19, centerY),
+      Offset(size.width - 13, centerY),
+      linePaint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _SurahCartouchePainter oldDelegate) =>
+      oldDelegate.color != color;
 }
