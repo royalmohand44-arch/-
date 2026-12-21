@@ -290,18 +290,21 @@ class _ReaderScreenState extends State<ReaderScreen> {
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 2),
           alignment: Alignment.center,
-          child: Text(
-            'سُورَةُ ' + name,
-            textAlign: TextAlign.center,
-            textDirection: TextDirection.rtl,
-            maxLines: 1,
-            softWrap: false,
-            style: TextStyle(
-              color: ink,
-              fontFamily: 'ElgharibSurahNames',
-              fontSize: 18,
-              height: 1.12,
-              fontWeight: FontWeight.w500,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              'سُورَةُ ' + name,
+              textAlign: TextAlign.center,
+              textDirection: TextDirection.rtl,
+              maxLines: 1,
+              softWrap: false,
+              style: TextStyle(
+                color: ink,
+                fontFamily: 'ElgharibSurahNames',
+                fontSize: 18,
+                height: 1.12,
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ),
         ),
