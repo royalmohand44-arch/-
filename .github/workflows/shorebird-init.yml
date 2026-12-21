@@ -231,14 +231,120 @@ jobs:
           SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
           DISPLAY_NAME: ${{ inputs.display_name }}
           ORG_ID: ${{ steps.org.outputs.org_id }}
+          NO_COLOR: "1"
         run: |
           set -euo pipefail
+          INIT_SUCCEEDED=0
+          cleanup_init() {
+            rm -rf /tmp/taaa_gen /tmp/sb_flutter_path.out /tmp/sb_flutter_path.err /tmp/init_out.txt
+            if [ "$INIT_SUCCEEDED" -ne 1 ] && [ -f /tmp/shorebird.yaml.bak ] && [ ! -f shorebird.yaml ]; then
+              cp /tmp/shorebird.yaml.bak shorebird.yaml
+            fi
+          }
+          trap cleanup_init EXIT
+
           # Move placeholder shorebird.yaml aside so shorebird init creates a clean one
           [ -f shorebird.yaml ] && cp shorebird.yaml /tmp/shorebird.yaml.bak && rm shorebird.yaml
 
-          # Ensure Gradle wrapper exists so init's Android project check succeeds cleanly
+          # Ensure Gradle wrapper exists so init's Android project check succeeds cleanly.
+          # Use Shorebird's installed Flutter SDK executable directly (never pass
+          # flutter create flags like --platforms through `shorebird flutter`).
           if [ ! -f android/gradlew ] || [ ! -f android/gradle/wrapper/gradle-wrapper.jar ]; then
-            shorebird flutter create --platforms=android --org app.mr1 --project-name taaa /tmp/taaa_gen
+            resolve_shorebird_flutter_bin() {
+              local raw="" rc=0 candidate=""
+              set +e
+              raw="$(shorebird --json flutter path 2>/tmp/sb_flutter_path.err)"
+              rc=$?
+              if [ "$rc" -ne 0 ] || [ -z "$(printf '%s' "$raw" | tr -d '[:space:]')" ]; then
+                raw="$(shorebird flutter path 2>/tmp/sb_flutter_path.err)"
+                rc=$?
+              fi
+              set -e
+              printf '%s\n' "$raw" > /tmp/sb_flutter_path.out
+              if [ "$rc" -ne 0 ]; then
+                return "$rc"
+              fi
+
+              candidate="$(python3 - <<'PY' /tmp/sb_flutter_path.out
+          import json, re, sys
+          ansi_re = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
+          text = open(sys.argv[1], encoding="utf-8", errors="replace").read()
+          text = ansi_re.sub("", text).lstrip("\ufeff").strip()
+          if not text:
+              sys.exit(0)
+          try:
+              obj = json.loads(text)
+              if isinstance(obj, dict):
+                  if obj.get("status") not in (None, "success") or obj.get("ok") is False or obj.get("error"):
+                      sys.exit(0)
+                  data = obj.get("data", obj)
+                  if isinstance(data, str):
+                      print(data.strip())
+                      sys.exit(0)
+                  if isinstance(data, dict):
+                      for k in ("path", "flutterPath", "flutter_path", "sdkPath", "sdk_path"):
+                          v = data.get(k)
+                          if isinstance(v, str) and v.strip():
+                              print(v.strip())
+                              sys.exit(0)
+                  sys.exit(0)
+              if isinstance(obj, str):
+                  print(obj.strip())
+                  sys.exit(0)
+          except json.JSONDecodeError:
+              lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+              if lines:
+                  print(lines[-1])
+          PY
+              )"
+
+              if [ -z "$candidate" ]; then
+                return 2
+              fi
+
+              if [ -f "$candidate" ] && [ -x "$candidate" ]; then
+                printf '%s\n' "$candidate"
+                return 0
+              elif [ -f "${candidate}/bin/flutter" ] && [ -x "${candidate}/bin/flutter" ]; then
+                printf '%s\n' "${candidate}/bin/flutter"
+                return 0
+              elif [ -f "${candidate}/flutter" ] && [ -x "${candidate}/flutter" ]; then
+                printf '%s\n' "${candidate}/flutter"
+                return 0
+              fi
+
+              echo "RESOLVED_PATH_INVALID=${candidate}" >&2
+              return 3
+            }
+
+            FLUTTER_BIN=""
+            set +e
+            FLUTTER_BIN="$(resolve_shorebird_flutter_bin)"
+            FB_RC=$?
+            set -e
+
+            if [ "$FB_RC" -ne 0 ] || [ -z "$FLUTTER_BIN" ]; then
+              echo "Shorebird Flutter SDK not yet resolved (rc=${FB_RC}); running 'shorebird flutter precache'..."
+              shorebird flutter precache
+              set +e
+              FLUTTER_BIN="$(resolve_shorebird_flutter_bin)"
+              FB_RC=$?
+              set -e
+            fi
+
+            if [ "$FB_RC" -ne 0 ] || [ -z "$FLUTTER_BIN" ] || [ ! -x "$FLUTTER_BIN" ]; then
+              echo "::error::Could not resolve an executable Flutter binary via 'shorebird flutter path' (rc=${FB_RC})."
+              echo "Shorebird CLI version: $(shorebird --version 2>/dev/null | head -n 1 || echo unknown)"
+              echo "shorebird flutter path stdout:"
+              cat /tmp/sb_flutter_path.out 2>/dev/null || true
+              echo "shorebird flutter path stderr:"
+              cat /tmp/sb_flutter_path.err 2>/dev/null || true
+              echo "Resolved FLUTTER_BIN='${FLUTTER_BIN}'"
+              exit 1
+            fi
+
+            echo "Using Shorebird Flutter executable: ${FLUTTER_BIN}"
+            "$FLUTTER_BIN" create --platforms=android --org app.mr1 --project-name taaa /tmp/taaa_gen
             cp -n /tmp/taaa_gen/android/gradlew android/gradlew
             mkdir -p android/gradle/wrapper
             cp -n /tmp/taaa_gen/android/gradle/wrapper/* android/gradle/wrapper/
@@ -259,7 +365,6 @@ jobs:
 
           if [ $RC -ne 0 ] || [ ! -f shorebird.yaml ]; then
             echo "::error::shorebird init did not complete cleanly (exit=$RC). Verify SHOREBIRD_TOKEN has 'App Manager' role and that your organization exists in Shorebird Console. No fake app_id was written."
-            [ -f /tmp/shorebird.yaml.bak ] && cp /tmp/shorebird.yaml.bak shorebird.yaml
             exit 1
           fi
 
@@ -276,6 +381,7 @@ jobs:
             printf '\nauto_update: false\n' >> shorebird.yaml
           fi
 
+          INIT_SUCCEEDED=1
           echo "app_id=${REAL_APP_ID}" >> "$GITHUB_OUTPUT"
           {
             echo "### Shorebird Init Succeeded"
