@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../app_state.dart';
+import '../data/quran_calligraphy.dart';
 import '../theme/app_theme.dart';
 import '../widgets/floating_pill_nav.dart';
 import '../widgets/photo_card.dart';
@@ -348,12 +349,22 @@ class _QuranScreenState extends State<QuranScreen> {
                                   ),
                                 ),
                               ),
-                              title: Text(
-                                'سورة ${s.name}',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                  color: c.text,
-                                  fontSize: 16,
+                              title: Align(
+                                alignment: AlignmentDirectional.centerStart,
+                                child: Text(
+                                  QuranCalligraphy.surahLigature(s.id),
+                                  textDirection: TextDirection.ltr,
+                                  style: TextStyle(
+                                    fontFamily: QuranCalligraphy.surahNamesFont,
+                                    fontSize: 27,
+                                    height: 1.05,
+                                    color: c.text,
+                                    fontWeight: FontWeight.normal,
+                                    fontFeatures: const [
+                                      FontFeature.enable('liga'),
+                                      FontFeature.enable('calt'),
+                                    ],
+                                  ),
                                 ),
                               ),
                               subtitle: Text(

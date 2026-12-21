@@ -1034,17 +1034,11 @@ class _ReaderScreenState extends State<ReaderScreen> {
             Expanded(
               flex: 70,
               child: Center(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
-                    textDirection: TextDirection.rtl,
-                    style: TextStyle(
-                      fontFamily: 'UthmanicHafs',
-                      fontSize: baseFontSize * 0.88,
-                      height: 1.2,
-                      color: ink,
-                    ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                  child: BasmalaCalligraphy(
+                    color: ink,
+                    fontSize: baseFontSize * 1.55,
                   ),
                 ),
               ),
@@ -1187,13 +1181,10 @@ class _ReaderScreenState extends State<ReaderScreen> {
                         widgets.add(
                           Padding(
                             padding: const EdgeInsets.only(bottom: 8),
-                            child: Text(
-                              'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontFamily: 'UthmanicHafs',
-                                fontSize: 19 * fontScale,
+                            child: Center(
+                              child: BasmalaCalligraphy(
                                 color: ink,
+                                fontSize: 34 * fontScale,
                               ),
                             ),
                           ),

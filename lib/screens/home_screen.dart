@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../app_state.dart';
 import '../data/cities.dart';
+import '../data/prayer_calligraphy.dart';
 import '../services/hijri_service.dart';
 import '../services/prayer_service.dart';
 import '../theme/app_theme.dart';
@@ -164,198 +166,355 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: 16),
 
-              // Next prayer hero card (Cairo mosque courtyard at sunset) with living sky atmosphere
-              Stack(
-                children: [
-                  TaaaPhotoBackdrop(
-                    assetPath: TaaaPhotos.cairoMosque,
-                    fallbackIcon: Icons.mosque_rounded,
-                    alignment: const Alignment(0.0, 0.18),
-                    borderRadius: 26,
-                    padding: const EdgeInsets.all(20),
-                    scrimColors: c.isDark
-                        ? [
-                            const Color(0xFF0A392E).withValues(alpha: 0.78),
-                            const Color(0xFF071B16).withValues(alpha: 0.90),
-                          ]
-                        : [
-                            const Color(0xFF04735B).withValues(alpha: 0.68),
-                            const Color(0xFF053D34).withValues(alpha: 0.86),
-                          ],
-                    boxShadow: [
-                      BoxShadow(
-                        color: c.main.withValues(alpha: 0.22),
-                        blurRadius: 18,
-                        offset: const Offset(0, 8),
+              // Editorial showcase hero card: crisp, bright Cairo mosque photo on
+              // top with a sleek frosted glass prayer deck anchored at the bottom.
+              Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(28),
+                  border: Border.all(
+                    color: const Color(0xFFEFC87B).withValues(alpha: 0.34),
+                    width: 1.0,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black
+                          .withValues(alpha: c.isDark ? 0.40 : 0.16),
+                      blurRadius: 22,
+                      offset: const Offset(0, 10),
+                    ),
+                  ],
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(28),
+                  child: Stack(
+                    children: [
+                      // Bright, prominent Cairo mosque photography
+                      Positioned.fill(
+                        child: Image.asset(
+                          TaaaPhotos.cairoMosque,
+                          fit: BoxFit.cover,
+                          alignment: const Alignment(0.0, 0.25),
+                          errorBuilder: (_, __, ___) => const TaaaPhotoFallback(
+                            icon: Icons.mosque_rounded,
+                            iconSize: 48,
+                          ),
+                        ),
                       ),
-                    ],
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.16),
-                              borderRadius: BorderRadius.circular(20),
+                      // Very light sky vignette on top so the photo shines clearly;
+                      // smooth deep emerald anchor only at the bottom deck
+                      Positioned.fill(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              stops: const [0.0, 0.38, 0.65, 1.0],
+                              colors: [
+                                Colors.black.withValues(alpha: 0.20),
+                                Colors.transparent,
+                                const Color(0xFF04221B).withValues(alpha: 0.72),
+                                const Color(0xFF031712).withValues(alpha: 0.94),
+                              ],
                             ),
+                          ),
+                        ),
+                      ),
+                      // Living atmosphere motes/stars sparkling gently over the sky
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: LivingHeroAtmosphere(now: _now),
+                        ),
+                      ),
+                      // Editorial layout: open scenic top + frosted glass bottom deck
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          // Floating top pills over open mosque skyline
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                             child: Row(
-                              mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(Icons.location_on_rounded,
-                                    color: Colors.white, size: 14),
-                                const SizedBox(width: 4),
-                                Text(
-                                  settings.cityName,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(999),
+                                  child: BackdropFilter(
+                                    filter:
+                                        ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 11, vertical: 5),
+                                      decoration: BoxDecoration(
+                                        color:
+                                            Colors.black.withValues(alpha: 0.34),
+                                        borderRadius:
+                                            BorderRadius.circular(999),
+                                        border: Border.all(
+                                          color: Colors.white
+                                              .withValues(alpha: 0.24),
+                                        ),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          const Icon(Icons.location_on_rounded,
+                                              color: Color(0xFFEFC87B),
+                                              size: 13),
+                                          const SizedBox(width: 4),
+                                          Text(
+                                            settings.cityName,
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 11.5,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const Spacer(),
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(999),
+                                  child: BackdropFilter(
+                                    filter:
+                                        ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 12, vertical: 5),
+                                      decoration: BoxDecoration(
+                                        color:
+                                            Colors.black.withValues(alpha: 0.38),
+                                        borderRadius:
+                                            BorderRadius.circular(999),
+                                        border: Border.all(
+                                          color: const Color(0xFFEFC87B)
+                                              .withValues(alpha: 0.55),
+                                        ),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          TweenAnimationBuilder<double>(
+                                            key: ValueKey(
+                                                'pulse_${_now.second % 2}'),
+                                            tween: Tween(
+                                              begin: _now.second % 2 == 0
+                                                  ? 0.45
+                                                  : 1.0,
+                                              end: _now.second % 2 == 0
+                                                  ? 1.0
+                                                  : 0.45,
+                                            ),
+                                            duration: const Duration(
+                                                milliseconds: 850),
+                                            builder: (_, v, __) => Opacity(
+                                              opacity: v,
+                                              child: Container(
+                                                width: 7,
+                                                height: 7,
+                                                decoration: const BoxDecoration(
+                                                  color: Color(0xFFEFC87B),
+                                                  shape: BoxShape.circle,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 6),
+                                          Text(
+                                            PrayerService.formatCountdown(
+                                                remaining),
+                                            style: const TextStyle(
+                                              color: Color(0xFFEFC87B),
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.w800,
+                                              fontFeatures: [
+                                                FontFeature.tabularFigures()
+                                              ],
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ],
                             ),
                           ),
-                          const Spacer(),
-                          Text(
-                            PrayerService.formatTime(next.time),
-                            style: const TextStyle(
-                              color: Color(0xFFEFC87B),
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
-                      Row(
-                        children: [
-                          TweenAnimationBuilder<double>(
-                            key: ValueKey('pulse_${_now.second % 2}'),
-                            tween: Tween(
-                              begin: _now.second % 2 == 0 ? 0.55 : 1.0,
-                              end: _now.second % 2 == 0 ? 1.0 : 0.55,
-                            ),
-                            duration: const Duration(milliseconds: 900),
-                            builder: (context, v, _) => Opacity(
-                              opacity: v,
-                              child: Container(
-                                width: 9,
-                                height: 9,
-                                decoration: const BoxDecoration(
-                                  color: Color(0xFFEFC87B),
-                                  shape: BoxShape.circle,
+                          // Generous open photographic window showing the mosque!
+                          const SizedBox(height: 82),
+                          // Sleek frosted dark-emerald glass deck anchored at bottom
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(20),
+                              child: BackdropFilter(
+                                filter:
+                                    ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                                child: Container(
+                                  padding:
+                                      const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF041D17)
+                                        .withValues(alpha: 0.68),
+                                    borderRadius: BorderRadius.circular(20),
+                                    border: Border.all(
+                                      color: Colors.white
+                                          .withValues(alpha: 0.14),
+                                    ),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      Row(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.center,
+                                        children: [
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  'الصلاة القادمة',
+                                                  style: TextStyle(
+                                                    color: const Color(
+                                                            0xFFEFC87B)
+                                                        .withValues(
+                                                            alpha: 0.90),
+                                                    fontSize: 10.5,
+                                                    fontWeight: FontWeight.w700,
+                                                  ),
+                                                ),
+                                                if (PrayerCalligraphy
+                                                        .glyphForIndex(
+                                                            next.index) !=
+                                                    null)
+                                                  Text(
+                                                    PrayerCalligraphy
+                                                        .glyphForIndex(
+                                                            next.index)!,
+                                                    style: const TextStyle(
+                                                      fontFamily:
+                                                          PrayerCalligraphy
+                                                              .fontFamily,
+                                                      fontSize: 30,
+                                                      height: 1.05,
+                                                      color: Colors.white,
+                                                    ),
+                                                  )
+                                                else
+                                                  Text(
+                                                    next.name,
+                                                    style: const TextStyle(
+                                                      color: Colors.white,
+                                                      fontSize: 21,
+                                                      fontWeight:
+                                                          FontWeight.w800,
+                                                    ),
+                                                  ),
+                                              ],
+                                            ),
+                                          ),
+                                          Text(
+                                            PrayerService.formatTime(next.time),
+                                            style: const TextStyle(
+                                              color: Color(0xFFEFC87B),
+                                              fontSize: 20,
+                                              fontWeight: FontWeight.w800,
+                                              fontFeatures: [
+                                                FontFeature.tabularFigures()
+                                              ],
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 6),
+                                      LivingCelestialArc(
+                                        now: _now,
+                                        fajr: todayTimes
+                                            .firstWhere((e) => e.index == 0)
+                                            .time,
+                                        maghrib: todayTimes
+                                            .firstWhere((e) => e.index == 4)
+                                            .time,
+                                      ),
+                                      const SizedBox(height: 8),
+                                      Row(
+                                        children:
+                                            kActualPrayerIndices.map((idx) {
+                                          final p = todayTimes.firstWhere(
+                                              (e) => e.index == idx);
+                                          final isNext = p.index == next.index;
+                                          return Expanded(
+                                            child: AnimatedContainer(
+                                              duration: const Duration(
+                                                  milliseconds: 260),
+                                              margin:
+                                                  const EdgeInsets.symmetric(
+                                                      horizontal: 2.5),
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                      vertical: 6,
+                                                      horizontal: 2),
+                                              decoration: BoxDecoration(
+                                                color: isNext
+                                                    ? const Color(0xFFEFC87B)
+                                                    : Colors.white.withValues(
+                                                        alpha: 0.10),
+                                                borderRadius:
+                                                    BorderRadius.circular(12),
+                                              ),
+                                              child: Column(
+                                                children: [
+                                                  Text(
+                                                    p.name,
+                                                    maxLines: 1,
+                                                    style: TextStyle(
+                                                      fontSize: 10,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      color: isNext
+                                                          ? const Color(
+                                                              0xFF04251D)
+                                                          : Colors.white70,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(height: 1),
+                                                  Text(
+                                                    _shortTime(p.time),
+                                                    maxLines: 1,
+                                                    style: TextStyle(
+                                                      fontSize: 10.2,
+                                                      fontWeight:
+                                                          FontWeight.w800,
+                                                      color: isNext
+                                                          ? const Color(
+                                                              0xFF04251D)
+                                                          : Colors.white,
+                                                      fontFeatures: const [
+                                                        FontFeature
+                                                            .tabularFigures()
+                                                      ],
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          );
+                                        }).toList(),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
                           ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              'الصلاة القادمة: ${next.name}',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 22,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ),
                         ],
                       ),
-                      const SizedBox(height: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: Text(
-                          'متبقٍ ${PrayerService.formatCountdown(remaining)}',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                            fontFeatures: [FontFeature.tabularFigures()],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      LivingCelestialArc(
-                        now: _now,
-                        fajr: todayTimes.firstWhere((e) => e.index == 0).time,
-                        maghrib: todayTimes.firstWhere((e) => e.index == 4).time,
-                      ),
-                      const SizedBox(height: 10),
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: kActualPrayerIndices.map((idx) {
-                            final p = todayTimes.firstWhere((e) => e.index == idx);
-                            final isNext = p.index == next.index;
-                            return AnimatedContainer(
-                              duration: const Duration(milliseconds: 280),
-                              curve: Curves.easeOutCubic,
-                              margin: const EdgeInsetsDirectional.only(end: 8),
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 12, vertical: 8),
-                              decoration: BoxDecoration(
-                                color: isNext
-                                    ? Colors.white
-                                    : Colors.white.withValues(alpha: 0.14),
-                                borderRadius: BorderRadius.circular(16),
-                                boxShadow: isNext
-                                    ? [
-                                        BoxShadow(
-                                          color: Colors.black
-                                              .withValues(alpha: 0.16),
-                                          blurRadius: 10,
-                                          offset: const Offset(0, 4),
-                                        ),
-                                      ]
-                                    : null,
-                              ),
-                              child: Column(
-                                children: [
-                                  Text(
-                                    p.name,
-                                    style: TextStyle(
-                                      fontSize: 11.5,
-                                      fontWeight: FontWeight.w700,
-                                      color: isNext
-                                          ? const Color(0xFF04735B)
-                                          : Colors.white70,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    PrayerService.formatTime(p.time),
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w800,
-                                      color: isNext
-                                          ? const Color(0xFF04735B)
-                                          : Colors.white,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            );
-                          }).toList(),
-                        ),
-                      ),
                     ],
-                    ),
                   ),
-                  Positioned.fill(
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(26),
-                      child: LivingHeroAtmosphere(now: _now),
-                    ),
-                  ),
-                ],
+                ),
               ),
               const SizedBox(height: 12),
 
@@ -385,14 +544,14 @@ class _HomeScreenState extends State<HomeScreen> {
               _streakBanner(context, settings, logged),
               const SizedBox(height: 14),
 
-              // Quick access grid
+              // Quick access grid — EVERY card uses its matched real photo backdrop!
               GridView.count(
-                crossAxisCount: isTablet ? 4 : 2,
+                crossAxisCount: isTablet ? 3 : 2,
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 crossAxisSpacing: 10,
                 mainAxisSpacing: 10,
-                childAspectRatio: 2.35,
+                childAspectRatio: 1.72,
                 children: [
                   _quickTile(
                     context,
@@ -403,21 +562,42 @@ class _HomeScreenState extends State<HomeScreen> {
                     photoAsset: TaaaPhotos.kaabaQibla,
                     photoAlignment: const Alignment(0.0, 0.35),
                   ),
-                  _quickTile(context, Icons.headphones_rounded, 'التلاوات',
-                      () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AudioScreen()))),
+                  _quickTile(
+                    context,
+                    Icons.headphones_rounded,
+                    'التلاوات',
+                    () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const AudioScreen())),
+                    photoAsset: TaaaPhotos.audioRecitation,
+                    photoAlignment: const Alignment(0.0, -0.2),
+                  ),
                   _quickTile(
                     context,
                     Icons.fingerprint_rounded,
                     'السبحة',
                     () => Navigator.of(context).push(MaterialPageRoute(
                         builder: (_) => const TasbihScreen())),
-                    photoAsset: TaaaPhotos.adhkarTasbih,
-                    photoAlignment: const Alignment(0.0, 0.12),
+                    photoAsset: TaaaPhotos.tasbihWooden,
+                    photoAlignment: const Alignment(0.0, 0.0),
                   ),
-                  _quickTile(context, Icons.auto_awesome_rounded, 'أسماء الله',
-                      () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NamesScreen()))),
-                  _quickTile(context, Icons.track_changes_rounded, 'الختمة',
-                      () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const KhatmaScreen()))),
+                  _quickTile(
+                    context,
+                    Icons.auto_awesome_rounded,
+                    'أسماء الله',
+                    () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const NamesScreen())),
+                    photoAsset: TaaaPhotos.namesCalligraphy,
+                    photoAlignment: const Alignment(0.0, -0.1),
+                  ),
+                  _quickTile(
+                    context,
+                    Icons.track_changes_rounded,
+                    'الختمة',
+                    () => Navigator.of(context).push(MaterialPageRoute(
+                        builder: (_) => const KhatmaScreen())),
+                    photoAsset: TaaaPhotos.khatmaSunlight,
+                    photoAlignment: const Alignment(0.0, 0.1),
+                  ),
                   _quickTile(
                     context,
                     Icons.menu_book_rounded,
@@ -587,42 +767,93 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _continueCard(BuildContext context, int page) {
     final c = context.appColors;
-    return Card(
+    final radius = BorderRadius.circular(22);
+    return Material(
+      color: Colors.transparent,
+      borderRadius: radius,
       child: InkWell(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: radius,
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => ReaderScreen(initialPage: page)),
         ),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
+        child: TaaaPhotoBackdrop(
+          assetPath: TaaaPhotos.quranCard,
+          fallbackIcon: Icons.menu_book_rounded,
+          alignment: Alignment.center,
+          borderRadius: 22,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+          border: Border.all(
+            color: const Color(0xFFEFC87B).withValues(alpha: 0.30),
+            width: 0.9,
+          ),
+          scrimColors: c.isDark
+              ? [
+                  const Color(0xFF04221B).withValues(alpha: 0.62),
+                  const Color(0xFF031510).withValues(alpha: 0.88),
+                ]
+              : [
+                  const Color(0xFF044437).withValues(alpha: 0.44),
+                  const Color(0xFF032A22).withValues(alpha: 0.82),
+                ],
           child: Row(
             children: [
-              const TaaaPhotoThumb(
-                assetPath: TaaaPhotos.quranCard,
-                fallbackIcon: Icons.menu_book_rounded,
-                width: 60,
-                height: 52,
-                borderRadius: 14,
-                alignment: Alignment.center,
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: const Color(0xFFEFC87B).withValues(alpha: 0.22),
+                  border: Border.all(
+                    color: const Color(0xFFEFC87B).withValues(alpha: 0.60),
+                  ),
+                ),
+                child: const Icon(
+                  Icons.menu_book_rounded,
+                  color: Color(0xFFEFC87B),
+                  size: 21,
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    const Text(
                       'متابعة القراءة',
                       style: TextStyle(
-                          fontWeight: FontWeight.w800, color: c.text),
+                        fontWeight: FontWeight.w800,
+                        fontSize: 15.5,
+                        color: Colors.white,
+                      ),
                     ),
+                    const SizedBox(height: 2),
                     Text(
                       'صفحة $page من 604',
-                      style: TextStyle(fontSize: 12, color: c.muted),
+                      style: TextStyle(
+                        fontSize: 12.2,
+                        color: Colors.white.withValues(alpha: 0.84),
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ],
                 ),
               ),
-              Icon(Icons.arrow_back_ios_new_rounded, size: 16, color: c.muted),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEFC87B),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: const Text(
+                  'اقرأ',
+                  style: TextStyle(
+                    color: Color(0xFF05271F),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
             ],
           ),
         ),
@@ -667,51 +898,76 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  String _shortTime(DateTime t) {
+    final h = t.hour % 12 == 0 ? 12 : t.hour % 12;
+    final m = t.minute.toString().padLeft(2, '0');
+    return '$h:$m';
+  }
+
   Widget _quickTile(
     BuildContext context,
     IconData icon,
     String label,
     VoidCallback onTap, {
-    String? photoAsset,
+    required String photoAsset,
     Alignment photoAlignment = Alignment.center,
   }) {
     final c = context.appColors;
-    return Card(
+    final radius = BorderRadius.circular(18);
+    return Material(
+      color: Colors.transparent,
+      borderRadius: radius,
       child: InkWell(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: radius,
         onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Row(
+        child: TaaaPhotoBackdrop(
+          assetPath: photoAsset,
+          fallbackIcon: icon,
+          alignment: photoAlignment,
+          borderRadius: 18,
+          padding: const EdgeInsets.all(12),
+          border: Border.all(
+            color: c.isDark
+                ? Colors.white.withValues(alpha: 0.14)
+                : c.main.withValues(alpha: 0.14),
+            width: 0.9,
+          ),
+          scrimColors: [
+            const Color(0xFF061E18).withValues(alpha: 0.24),
+            const Color(0xFF041410).withValues(alpha: 0.86),
+          ],
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              if (photoAsset != null)
-                TaaaPhotoThumb(
-                  assetPath: photoAsset,
-                  fallbackIcon: icon,
-                  width: 38,
-                  height: 38,
-                  borderRadius: 12,
-                  alignment: photoAlignment,
-                )
-              else
-                CircleAvatar(
-                  radius: 19,
-                  backgroundColor: c.soft,
-                  foregroundColor: c.main,
-                  child: Icon(icon, size: 18),
-                ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: c.text,
-                    fontSize: 13.5,
+              Icon(icon, size: 19, color: const Color(0xFFEFC87B)),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 14.5,
+                        shadows: [
+                          Shadow(
+                            color: Colors.black54,
+                            blurRadius: 6,
+                            offset: Offset(0, 1),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                ),
+                  Icon(
+                    Icons.arrow_back_ios_new_rounded,
+                    size: 12,
+                    color: Colors.white.withValues(alpha: 0.78),
+                  ),
+                ],
               ),
             ],
           ),

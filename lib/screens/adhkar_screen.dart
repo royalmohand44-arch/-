@@ -751,15 +751,32 @@ class AdhkarChapterScreen extends StatefulWidget {
 class _AdhkarChapterScreenState extends State<AdhkarChapterScreen> {
   final Map<int, int> _left = {};
   late Set<int> _done;
+  late final List<GlobalKey> _itemKeys;
   final ScrollController _scroll = ScrollController();
 
   @override
   void initState() {
     super.initState();
     _done = Set<int>.from(widget.initialDone);
+    _itemKeys = List.generate(widget.items.length, (_) => GlobalKey());
     for (final idx in _done) {
       _left[idx] = 0;
     }
+  }
+
+  void _scrollToItem(int index) {
+    if (index < 0 || index >= _itemKeys.length) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final ctx = _itemKeys[index].currentContext;
+      if (ctx == null) return;
+      Scrollable.ensureVisible(
+        ctx,
+        alignment: 0.04,
+        duration: const Duration(milliseconds: 420),
+        curve: Curves.easeOutCubic,
+      );
+    });
   }
 
   @override
@@ -831,7 +848,7 @@ class _AdhkarChapterScreenState extends State<AdhkarChapterScreen> {
           ),
         ),
       ),
-      body: ListView.separated(
+      body: SingleChildScrollView(
         controller: _scroll,
         padding: EdgeInsets.fromLTRB(
           14,
@@ -839,49 +856,45 @@ class _AdhkarChapterScreenState extends State<AdhkarChapterScreen> {
           14,
           28 + MediaQuery.viewPaddingOf(context).bottom,
         ),
-        itemCount: widget.items.length,
-        separatorBuilder: (_, __) => const SizedBox(height: 10),
-        itemBuilder: (context, i) {
+        child: Column(
+          children: List.generate(widget.items.length, (i) {
                 final item = widget.items[i];
                 final target = item.count <= 0 ? 1 : item.count;
                 final left = _left[i] ?? target;
                 final done = left <= 0;
                 final read = (target - left).clamp(0, target);
 
-                return Card(
-                  color: done ? c.soft : c.card,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(20),
-                    onTap: () {
-                      if (done) return;
-                      if (services.settings.hapticEnabled) {
-                        HapticFeedback.lightImpact();
-                      }
-                      final nextLeft = left - 1;
-                      setState(() {
-                        _left[i] = nextLeft;
+                return Padding(
+                  key: _itemKeys[i],
+                  padding: EdgeInsets.only(
+                    bottom: i == widget.items.length - 1 ? 0 : 10,
+                  ),
+                  child: Card(
+                    margin: EdgeInsets.zero,
+                    color: done ? c.soft : c.card,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(20),
+                      onTap: () {
+                        if (done) return;
+                        if (services.settings.hapticEnabled) {
+                          HapticFeedback.lightImpact();
+                        }
+                        final nextLeft = left - 1;
+                        setState(() {
+                          _left[i] = nextLeft;
+                          if (nextLeft <= 0) {
+                            _done.add(i);
+                          }
+                        });
+                        services.settings.recordAdhkar();
                         if (nextLeft <= 0) {
-                          _done.add(i);
+                          widget.onDoneChanged(Set<int>.from(_done));
+                          if (services.settings.autoAdvanceAdhkar &&
+                              i + 1 < widget.items.length) {
+                            _scrollToItem(i + 1);
+                          }
                         }
-                      });
-                      services.settings.recordAdhkar();
-                      if (nextLeft <= 0) {
-                        widget.onDoneChanged(Set<int>.from(_done));
-                        if (services.settings.autoAdvanceAdhkar &&
-                            i + 1 < widget.items.length &&
-                            _scroll.hasClients) {
-                          final nextOffset = (_scroll.offset + 185).clamp(
-                            0.0,
-                            _scroll.position.maxScrollExtent,
-                          );
-                          _scroll.animateTo(
-                            nextOffset,
-                            duration: const Duration(milliseconds: 380),
-                            curve: Curves.easeOutCubic,
-                          );
-                        }
-                      }
-                    },
+                      },
                     child: Padding(
                       padding: const EdgeInsets.all(16),
                       child: Column(
@@ -960,8 +973,10 @@ class _AdhkarChapterScreenState extends State<AdhkarChapterScreen> {
                       ),
                     ),
                   ),
-                );
-        },
+                ),
+              );
+          }),
+        ),
       ),
     );
   }
