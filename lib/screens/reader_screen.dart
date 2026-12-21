@@ -636,15 +636,18 @@ class _ReaderScreenState extends State<ReaderScreen> {
     const gap = 14.0;
 
     final showBelow = anchor.dy < (topPad + barHeight + 48);
-    final top = showBelow
-        ? (anchor.dy + gap).clamp(topPad + 8, size.height - barHeight - 28)
-        : (anchor.dy - barHeight - pointerSize - gap)
-            .clamp(topPad + 8, size.height - barHeight - 28);
+    final top = (showBelow
+            ? (anchor.dy + gap).clamp(topPad + 8, size.height - barHeight - 28)
+            : (anchor.dy - barHeight - pointerSize - gap)
+                .clamp(topPad + 8, size.height - barHeight - 28))
+        .toDouble();
 
     final left = (anchor.dx - barWidth / 2)
-        .clamp(12.0, max(12.0, size.width - barWidth - 12.0));
-    final arrowX =
-        (anchor.dx - left - pointerSize).clamp(18.0, barWidth - 32.0);
+        .clamp(12.0, max(12.0, size.width - barWidth - 12.0))
+        .toDouble();
+    final arrowX = (anchor.dx - left - pointerSize)
+        .clamp(18.0, barWidth - 32.0)
+        .toDouble();
 
     final pillBg = colors.isDark
         ? const Color(0xFF0A241E).withValues(alpha: 0.94)
@@ -694,7 +697,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
         duration: const Duration(milliseconds: 180),
         curve: Curves.easeOutBack,
         builder: (_, v, child) => Opacity(
-          opacity: v.clamp(0.0, 1.0),
+          opacity: v.clamp(0.0, 1.0).toDouble(),
           child: Transform.scale(
             scale: 0.88 + v * 0.12,
             alignment:
