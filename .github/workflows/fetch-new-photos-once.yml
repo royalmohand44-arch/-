@@ -1,0 +1,61 @@
+name: Fetch 9 Verified Pexels Photos (One-shot)
+
+on:
+  push:
+    branches:
+      - arena/29933f91-repo
+    paths:
+      - '.github/workflows/fetch-new-photos-once.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v4
+        with:
+          ref: arena/29933f91-repo
+
+      - name: Install webp tools
+        run: sudo apt-get update && sudo apt-get install -y webp imagemagick
+
+      - name: Download & convert 9 exact Pexels photos to WebP
+        run: |
+          set -euo pipefail
+          mkdir -p assets/images /tmp/pexels_dl
+
+          download_webp() {
+            local url="$1"
+            local out="$2"
+            echo "Downloading $out from $url ..."
+            curl -fsSL -A "Mozilla/5.0" "$url" -o "/tmp/pexels_dl/src.jpg"
+            cwebp -quiet -q 82 -resize 1000 0 "/tmp/pexels_dl/src.jpg" -o "$out" || {
+              echo "Resizing fallback with convert..."
+              convert "/tmp/pexels_dl/src.jpg" -auto-orient -resize "1000x1000>" "/tmp/pexels_dl/resized.jpg"
+              cwebp -quiet -q 82 "/tmp/pexels_dl/resized.jpg" -o "$out"
+            }
+            ls -lh "$out"
+          }
+
+          download_webp "https://images.pexels.com/photos/2346090/pexels-photo-2346090.jpeg?auto=compress&cs=tinysrgb&w=1200" "assets/images/adhkar_morning.webp"
+          download_webp "https://images.pexels.com/photos/5893626/pexels-photo-5893626.jpeg?auto=compress&cs=tinysrgb&w=1200" "assets/images/adhkar_evening.webp"
+          download_webp "https://images.pexels.com/photos/26546430/pexels-photo-26546430.jpeg?auto=compress&cs=tinysrgb&w=1200" "assets/images/adhkar_sleep.webp"
+          download_webp "https://images.pexels.com/photos/7543230/pexels-photo-7543230.jpeg?auto=compress&cs=tinysrgb&w=1200" "assets/images/adhkar_after_prayer.webp"
+          download_webp "https://images.pexels.com/photos/14498323/pexels-photo-14498323.jpeg?auto=compress&cs=tinysrgb&w=1200" "assets/images/audio_recitation.webp"
+          download_webp "https://images.pexels.com/photos/16212178/pexels-photo-16212178.jpeg?auto=compress&cs=tinysrgb&w=1200" "assets/images/tasbih_wooden.webp"
+          download_webp "https://images.pexels.com/photos/14470723/pexels-photo-14470723.jpeg?auto=compress&cs=tinysrgb&w=1200" "assets/images/names_calligraphy.webp"
+          download_webp "https://images.pexels.com/photos/26755334/pexels-photo-26755334.jpeg?auto=compress&cs=tinysrgb&w=1200" "assets/images/khatma_sunlight.webp"
+          download_webp "https://images.pexels.com/photos/31679271/pexels-photo-31679271.jpeg?auto=compress&cs=tinysrgb&w=1200" "assets/images/hadith_library.webp"
+
+          du -ch assets/images/adhkar_morning.webp assets/images/adhkar_evening.webp assets/images/adhkar_sleep.webp assets/images/adhkar_after_prayer.webp assets/images/audio_recitation.webp assets/images/tasbih_wooden.webp assets/images/names_calligraphy.webp assets/images/khatma_sunlight.webp assets/images/hadith_library.webp
+
+      - name: Commit WebP photos to arena/29933f91-repo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/images/*.webp
+          git commit -m "chore(assets): add 9 verified user-supplied Pexels WebP photos"
+          git push origin arena/29933f91-repo
