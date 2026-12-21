@@ -1,7 +1,7 @@
 name: taaa
 description: "طاعة — رفيق المسلم اليومي (القرآن الكريم، مواقيت الصلاة، الأذان، القبلة، الأذكار، والتلاوات)"
 publish_to: "none"
-version: 2.8.0+14
+version: 2.9.0+15
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -67,6 +67,15 @@ flutter:
     - assets/images/prayer_interior.webp
     - assets/images/lantern_events.webp
     - assets/images/daily_reminder.webp
+    - assets/images/adhkar_morning.webp
+    - assets/images/adhkar_evening.webp
+    - assets/images/adhkar_sleep.webp
+    - assets/images/adhkar_after_prayer.webp
+    - assets/images/audio_recitation.webp
+    - assets/images/tasbih_wooden.webp
+    - assets/images/names_calligraphy.webp
+    - assets/images/khatma_sunlight.webp
+    - assets/images/hadith_library.webp
 
   fonts:
     - family: Tajawal

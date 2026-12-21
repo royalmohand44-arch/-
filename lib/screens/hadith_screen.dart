@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import '../services/hadith_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/photo_card.dart';
 
 class HadithScreen extends StatefulWidget {
   const HadithScreen({super.key});
@@ -64,6 +65,51 @@ class _HadithScreenState extends State<HadithScreen> {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
             child: Column(
               children: [
+                TaaaPhotoBackdrop(
+                  assetPath: TaaaPhotos.hadithLibrary,
+                  fallbackIcon: Icons.menu_book_outlined,
+                  alignment: const Alignment(0.0, 0.0),
+                  borderRadius: 18,
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 16, vertical: 14),
+                  scrimColors: [
+                    const Color(0xFF06251D).withValues(alpha: 0.48),
+                    const Color(0xFF041510).withValues(alpha: 0.88),
+                  ],
+                  child: Row(
+                    children: [
+                      const Icon(Icons.menu_book_outlined,
+                          color: Color(0xFFEFC87B), size: 22),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'مكتبة الحديث النبوي الشريف',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'صحيح البخاري وصحيح مسلم • بحث فوري ونسخ ومشاركة',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.82),
+                                fontSize: 11.5,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
                 Row(
                   children: [
                     _tabChip('bukhari', 'صحيح البخاري'),
