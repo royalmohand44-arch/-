@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:android_alarm_manager_plus/android_alarm_manager_plus.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 import '../data/adhan_voices.dart';
@@ -13,38 +14,16 @@ import 'widget_service.dart';
 const String kAzanChannelId = 'taaa_azan_channel_v2';
 const String kAzanChannelName = 'تنبيهات الأذان';
 const String kAzanSilentChannelId = 'taaa_azan_silent_v2';
+const String kLegacyAlarmManagerCleanupKey = 'taaa_legacy_alarm_mgr_cleanup_v1';
 
 @pragma('vm:entry-point')
 Future<void> azanBackgroundAlarmCallback(int id) async {
-  // Fires via android_alarm_manager_plus even when app is closed or idle.
-  // Displays a high-priority local notification with custom raw/azan.mp3 sound.
-  final plugin = FlutterLocalNotificationsPlugin();
-  const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
-  await plugin.initialize(const InitializationSettings(android: androidInit));
-
-  final prayerNames = ['الفجر', 'الشروق', 'الظهر', 'العصر', 'المغرب', 'العشاء'];
-  final idx = id % 10;
-  final label = (idx >= 0 && idx < prayerNames.length) ? prayerNames[idx] : 'الصلاة';
-
-  await plugin.show(
-    id,
-    'حان وقت صلاة $label',
-    'حَيَّ عَلَى الصَّلَاةِ — حي على الفلاح',
-    const NotificationDetails(
-      android: AndroidNotificationDetails(
-        kAzanChannelId,
-        kAzanChannelName,
-        channelDescription: 'تنبيهات مواقيت الصلاة بصوت الأذان',
-        importance: Importance.max,
-        priority: Priority.max,
-        sound: RawResourceAndroidNotificationSound('azan'),
-        playSound: true,
-        enableVibration: true,
-        fullScreenIntent: true,
-        category: AndroidNotificationCategory.alarm,
-      ),
-    ),
-  );
+  // Intentionally a safe no-op.
+  // Legacy AndroidAlarmManager alarms (2000..2005) scheduled by older releases
+  // with rescheduleOnReboot: true may fire after an app update and before the
+  // user opens the app for the first time. Keeping this entry-point avoids
+  // callback resolution crashes while guaranteeing zero duplicate notifications
+  // or audio playback.
 }
 
 class NotificationService {
@@ -52,6 +31,7 @@ class NotificationService {
       FlutterLocalNotificationsPlugin();
 
   bool _initialized = false;
+  Future<void>? _legacyCleanupInFlight;
 
   Future<void> init() async {
     if (_initialized) return;
@@ -140,11 +120,70 @@ class NotificationService {
   static int _prePrayerNotificationId(int epochDay, int prayerIndex) =>
       3000 + (((epochDay % 7) + 7) % 7) * 10 + prayerIndex;
 
+  /// One-time cleanup of legacy AndroidAlarmManager prayer alarms (2000..2005)
+  /// scheduled by older app versions. Serialized to prevent concurrent runs.
+  /// Persists [kLegacyAlarmManagerCleanupKey] ONLY when every cancel succeeds
+  /// without exceptions so partial failures remain safely retryable.
+  Future<void> _cleanupLegacyAlarmManagerAlarms() {
+    if (!Platform.isAndroid) return Future.value();
+    final inFlight = _legacyCleanupInFlight;
+    if (inFlight != null) return inFlight;
+
+    final future = _runLegacyAlarmManagerCleanup();
+    _legacyCleanupInFlight = future;
+    return future.whenComplete(() {
+      if (identical(_legacyCleanupInFlight, future)) {
+        _legacyCleanupInFlight = null;
+      }
+    });
+  }
+
+  Future<void> _runLegacyAlarmManagerCleanup() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool(kLegacyAlarmManagerCleanupKey) == true) return;
+
+      var allSucceeded = true;
+
+      try {
+        await AndroidAlarmManager.initialize();
+      } catch (_) {
+        allSucceeded = false;
+      }
+
+      if (allSucceeded) {
+        for (var id = 2000; id <= 2005; id++) {
+          try {
+            await AndroidAlarmManager.cancel(id);
+          } catch (_) {
+            allSucceeded = false;
+          }
+        }
+      }
+
+      for (var id = 2000; id <= 2005; id++) {
+        try {
+          await _plugin.cancel(id);
+        } catch (_) {
+          allSucceeded = false;
+        }
+      }
+
+      if (allSucceeded) {
+        await prefs.setBool(kLegacyAlarmManagerCleanupKey, true);
+      }
+    } catch (_) {
+      // Leave migration flag unset so it will retry on next scheduling pass.
+    }
+  }
+
   Future<void> scheduleDailyPrayers({
     required SettingsService settings,
     required PrayerService prayerService,
   }) async {
     await init();
+    // Run legacy AndroidAlarmManager cleanup BEFORE scheduling any new alarms.
+    await _cleanupLegacyAlarmManagerAlarms();
     await _plugin.cancelAll();
 
     const overlayCh = MethodChannel('app.mr1.taaa/overlay');
