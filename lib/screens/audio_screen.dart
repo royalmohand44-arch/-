@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../app_state.dart';
 import '../data/reciters.dart';
 import '../theme/app_theme.dart';
+import '../widgets/photo_card.dart';
 
 class AudioScreen extends StatefulWidget {
   const AudioScreen({super.key});
@@ -127,6 +128,52 @@ class _AudioScreenState extends State<AudioScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
                 child: Column(
                   children: [
+                    TaaaPhotoBackdrop(
+                      assetPath: TaaaPhotos.audioRecitation,
+                      fallbackIcon: Icons.headphones_rounded,
+                      alignment: const Alignment(0.0, -0.2),
+                      borderRadius: 18,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 14),
+                      scrimColors: [
+                        const Color(0xFF06251D).withValues(alpha: 0.48),
+                        const Color(0xFF041510).withValues(alpha: 0.88),
+                      ],
+                      child: Row(
+                        children: [
+                          const Icon(Icons.headphones_rounded,
+                              color: Color(0xFFEFC87B), size: 22),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'التلاوات العطرة والإذاعات المباشرة',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'استمع مباشرة أو حمّل السور للعمل بدون إنترنت',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color:
+                                        Colors.white.withValues(alpha: 0.80),
+                                    fontSize: 11.5,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 10),
                     SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       child: Row(

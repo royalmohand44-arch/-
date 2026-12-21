@@ -5,6 +5,7 @@ import '../app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/living_tasbih.dart';
 import '../widgets/luxury_toggles.dart';
+import '../widgets/photo_card.dart';
 
 class TasbihScreen extends StatefulWidget {
   const TasbihScreen({super.key});
@@ -149,6 +150,37 @@ class _TasbihScreenState extends State<TasbihScreen> {
               padding: const EdgeInsets.fromLTRB(18, 6, 18, 16),
               child: Column(
                 children: [
+                  // Subtle real wooden misbaha banner
+                  TaaaPhotoBackdrop(
+                    assetPath: TaaaPhotos.tasbihWooden,
+                    fallbackIcon: Icons.fingerprint_rounded,
+                    alignment: const Alignment(0.0, 0.0),
+                    borderRadius: 16,
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 10),
+                    scrimColors: [
+                      const Color(0xFF06251D).withValues(alpha: 0.45),
+                      const Color(0xFF041510).withValues(alpha: 0.86),
+                    ],
+                    child: const Row(
+                      children: [
+                        Icon(Icons.auto_awesome_rounded,
+                            color: Color(0xFFEFC87B), size: 18),
+                        SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'أَلا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 10),
                   // Phrase chips
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,

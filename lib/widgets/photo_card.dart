@@ -12,6 +12,18 @@ abstract final class TaaaPhotos {
   static const String prayerInterior = 'assets/images/prayer_interior.webp';
   static const String lanternEvents = 'assets/images/lantern_events.webp';
   static const String dailyReminder = 'assets/images/daily_reminder.webp';
+
+  // User-supplied verified Pexels photography (v2.9.0)
+  static const String adhkarMorning = 'assets/images/adhkar_morning.webp';
+  static const String adhkarEvening = 'assets/images/adhkar_evening.webp';
+  static const String adhkarSleep = 'assets/images/adhkar_sleep.webp';
+  static const String adhkarAfterPrayer =
+      'assets/images/adhkar_after_prayer.webp';
+  static const String audioRecitation = 'assets/images/audio_recitation.webp';
+  static const String tasbihWooden = 'assets/images/tasbih_wooden.webp';
+  static const String namesCalligraphy = 'assets/images/names_calligraphy.webp';
+  static const String khatmaSunlight = 'assets/images/khatma_sunlight.webp';
+  static const String hadithLibrary = 'assets/images/hadith_library.webp';
 }
 
 /// Branded fallback displayed automatically if a local asset fails to load.

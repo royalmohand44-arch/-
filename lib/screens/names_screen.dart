@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/photo_card.dart';
 
 class NamesScreen extends StatefulWidget {
   const NamesScreen({super.key});
@@ -28,12 +29,59 @@ class _NamesScreenState extends State<NamesScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
-            child: TextField(
-              onChanged: (v) => setState(() => _query = v),
-              decoration: const InputDecoration(
-                hintText: 'ابحث في الأسماء أو المعاني…',
-                prefixIcon: Icon(Icons.search_rounded),
-              ),
+            child: Column(
+              children: [
+                TaaaPhotoBackdrop(
+                  assetPath: TaaaPhotos.namesCalligraphy,
+                  fallbackIcon: Icons.auto_awesome_rounded,
+                  alignment: const Alignment(0.0, -0.1),
+                  borderRadius: 18,
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 16, vertical: 14),
+                  scrimColors: [
+                    const Color(0xFF0A1D17).withValues(alpha: 0.45),
+                    const Color(0xFF04120E).withValues(alpha: 0.88),
+                  ],
+                  child: Row(
+                    children: [
+                      const Icon(Icons.auto_awesome_rounded,
+                          color: Color(0xFFEFC87B), size: 22),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'وَلِلَّهِ الْأَسْمَاءُ الْحُسْنَىٰ',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 15.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'فَادْعُوهُ بِهَا • ${names.length} اسماً ومعناها',
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.82),
+                                fontSize: 11.5,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  onChanged: (v) => setState(() => _query = v),
+                  decoration: const InputDecoration(
+                    hintText: 'ابحث في الأسماء أو المعاني…',
+                    prefixIcon: Icon(Icons.search_rounded),
+                  ),
+                ),
+              ],
             ),
           ),
           Expanded(
