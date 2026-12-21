@@ -14,19 +14,29 @@ on:
         required: false
         default: ""
 
-permissions:
-  contents: write
-  pull-requests: write
+concurrency:
+  group: shorebird-init-once
+  cancel-in-progress: false
+
+permissions: {}
 
 jobs:
   shorebird-init:
     name: Initialize Shorebird App ID (No Build / No Release)
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Least-privilege permissions scoped strictly to this job:
+    # - contents: write      -> push branch chore/shorebird-app-id ONLY
+    # - pull-requests: write -> open a Draft PR ONLY (never merge)
+    permissions:
+      contents: write
+      pull-requests: write
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Setup Java 17 (needed by Shorebird doctor/gradle check)
         uses: actions/setup-java@v5
@@ -180,30 +190,42 @@ jobs:
           path: shorebird.yaml
           retention-days: 30
 
-      - name: Open separate PR with real app_id (never touches main, never merges)
+      - name: Open separate Draft PR with real app_id (never touches main, never merges)
         env:
           GH_TOKEN: ${{ github.token }}
           APP_ID: ${{ steps.init.outputs.app_id }}
         run: |
           set -euo pipefail
           BRANCH="chore/shorebird-app-id"
+          cp shorebird.yaml /tmp/shorebird.yaml.final
+
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git checkout -B "$BRANCH"
+          # Branch directly off origin/main so the Draft PR contains ONLY shorebird.yaml
+          AUTH_HEADER="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c http.extraheader="$AUTH_HEADER" fetch origin main --depth=1
+          git checkout -B "$BRANCH" origin/main
+          cp /tmp/shorebird.yaml.final shorebird.yaml
+          rm -f /tmp/shorebird.yaml.final
+
           git add shorebird.yaml
-          # Only commit shorebird.yaml (never push any other accidental diff)
           git commit -m "chore(shorebird): configure real app_id from shorebird init"
-          git push --force-with-lease origin "$BRANCH"
+          if git -c http.extraheader="$AUTH_HEADER" ls-remote --exit-code --heads origin "$BRANCH" >/dev/null 2>&1; then
+            git -c http.extraheader="$AUTH_HEADER" fetch origin "$BRANCH" --depth=1
+            git -c http.extraheader="$AUTH_HEADER" push --force-with-lease origin "$BRANCH"
+          else
+            git -c http.extraheader="$AUTH_HEADER" push origin "$BRANCH"
+          fi
 
           if gh pr view "$BRANCH" >/dev/null 2>&1; then
-            echo "PR already exists for $BRANCH; updated with latest shorebird.yaml."
+            echo "Draft PR already exists for $BRANCH; updated with latest shorebird.yaml."
           else
             gh pr create \
               --base main \
               --head "$BRANCH" \
               --draft \
               --title "chore(shorebird): configure real app_id" \
-              --body "Automated one-time initialization via \`.github/workflows/shorebird-init.yml\`.\n\n- Updates \`shorebird.yaml\` with real \`app_id: ${APP_ID}\` and \`auto_update: false\`.\n- No APK/AAB built, no release/patch published, and NOT merged.\n- Please review before merging." \
+              --body "Automated one-time initialization via \`.github/workflows/shorebird-init.yml\`.\n\n- Updates \`shorebird.yaml\` with real \`app_id: ${APP_ID}\` and \`auto_update: false\`.\n- Based directly on \`main\` so it changes \`shorebird.yaml\` ONLY.\n- No APK/AAB built, no release/patch published, and NOT merged.\n- Please review before merging." \
               || echo "::warning::Could not open PR automatically (enable 'Allow GitHub Actions to create and approve pull requests' in repository Settings -> Actions -> General). The branch '${BRANCH}' and artifact 'shorebird-generated-config' are ready."
           fi
