@@ -77,6 +77,7 @@ jobs:
         env:
           SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
           INPUT_ORG_ID: ${{ inputs.org_id }}
+          NO_COLOR: "1"
         run: |
           set -euo pipefail
           TRIMMED_ORG_ID="$(printf '%s' "$INPUT_ORG_ID" | tr -d '[:space:]')"
@@ -86,69 +87,131 @@ jobs:
             exit 0
           fi
 
-          # Query organizations non-interactively (Shorebird CLI >= 1.6.135).
-          # Fail closed if the command fails, returns invalid JSON, or cannot
-          # unambiguously resolve exactly one organization with a valid id.
-          set +e
-          ORGS_JSON="$(shorebird orgs list --json 2>/tmp/orgs_err.txt)"
-          ORGS_RC=$?
-          set -e
+          OUT_FILE="/tmp/orgs_out.txt"
+          ERR_FILE="/tmp/orgs_err.txt"
+          trap 'rm -f "$OUT_FILE" "$ERR_FILE"' EXIT
 
-          if [ $ORGS_RC -ne 0 ]; then
-            echo "::error::'shorebird orgs list --json' failed (exit=${ORGS_RC}). Refusing to continue without a verified org_id."
-            if [ -s /tmp/orgs_err.txt ]; then
-              cat /tmp/orgs_err.txt
-            fi
-            exit 1
-          fi
+          CLI_VER="$(shorebird --version 2>/dev/null | head -n 1 || echo unknown)"
+          echo "Shorebird CLI version: ${CLI_VER}"
 
-          if [ -z "$ORGS_JSON" ]; then
-            echo "::error::'shorebird orgs list --json' returned empty output. Refusing to continue without a verified org_id."
-            if [ -s /tmp/orgs_err.txt ]; then
-              cat /tmp/orgs_err.txt
-            fi
-            exit 1
-          fi
+          # Try official global --json form first, then subcommand flag, then legacy account orgs.
+          # Separate stdout and stderr strictly; never print SHOREBIRD_TOKEN.
+          python3 - <<'PY' "$OUT_FILE" "$ERR_FILE" >> "$GITHUB_OUTPUT"
+          import json, os, re, subprocess, sys
 
-          python3 - <<'PY' "$ORGS_JSON" >> "$GITHUB_OUTPUT"
-          import json, sys
-          raw = sys.argv[1]
-          try:
-              data = json.loads(raw)
-          except Exception as exc:
-              print(f"::error::Invalid JSON returned by 'shorebird orgs list --json': {exc}", file=sys.stderr)
+          out_path, err_path = sys.argv[1], sys.argv[2]
+          token = os.environ.get("SHOREBIRD_TOKEN", "")
+          ansi_re = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
+          bearer_re = re.compile(r"(Bearer\s+)\S+", re.I)
+          sb_tok_re = re.compile(r"\bsb_[A-Za-z0-9_-]{12,}\b")
+
+          def redact(text: str) -> str:
+              if token:
+                  text = text.replace(token, "[REDACTED]")
+              text = bearer_re.sub(r"\1[REDACTED]", text)
+              text = sb_tok_re.sub("[REDACTED]", text)
+              return text
+
+          def preview(text: str, max_lines: int = 20) -> str:
+              clean = redact(ansi_re.sub("", text)).strip()
+              if not clean:
+                  return "<empty>"
+              lines = clean.splitlines()[:max_lines]
+              return "\n".join(f"  {ln}" for ln in lines)
+
+          candidates = [
+              ["shorebird", "--json", "orgs", "list"],
+              ["shorebird", "orgs", "list", "--json"],
+              ["shorebird", "--json", "account", "orgs"],
+          ]
+
+          attempts = []
+          parsed = None
+          used_cmd = None
+
+          for cmd in candidates:
+              res = subprocess.run(
+                  cmd,
+                  capture_output=True,
+                  text=True,
+                  encoding="utf-8",
+                  errors="replace",
+                  env={**os.environ, "NO_COLOR": "1"},
+              )
+              with open(out_path, "w", encoding="utf-8") as fo:
+                  fo.write(res.stdout)
+              with open(err_path, "w", encoding="utf-8") as fe:
+                  fe.write(res.stderr)
+
+              cleaned = ansi_re.sub("", res.stdout).lstrip("\ufeff").strip()
+              if res.returncode == 0 and cleaned:
+                  try:
+                      data = json.loads(cleaned)
+                      if isinstance(data, (dict, list)):
+                          parsed = data
+                          used_cmd = " ".join(cmd)
+                          break
+                      reason = f"JSON root was {type(data).__name__}, expected object or list"
+                  except json.JSONDecodeError as exc:
+                      reason = f"Invalid JSON: {exc}"
+              elif res.returncode != 0:
+                  reason = f"exit={res.returncode}"
+              else:
+                  reason = "empty stdout"
+
+              attempts.append({
+                  "cmd": " ".join(cmd),
+                  "rc": res.returncode,
+                  "stdout_bytes": len(res.stdout.encode("utf-8")),
+                  "stderr_bytes": len(res.stderr.encode("utf-8")),
+                  "reason": reason,
+                  "stdout": res.stdout,
+                  "stderr": res.stderr,
+              })
+
+          if parsed is None:
+              print("::error::Failed to discover Shorebird organization ID non-interactively. Re-run this workflow and enter org_id manually from https://console.shorebird.dev.", file=sys.stderr)
+              for a in attempts:
+                  print(
+                      f"Attempt: {a['cmd']} | {a['reason']} | stdout={a['stdout_bytes']}B | stderr={a['stderr_bytes']}B",
+                      file=sys.stderr,
+                  )
+                  print("  stdout preview (sanitized):", file=sys.stderr)
+                  print(preview(a["stdout"]), file=sys.stderr)
+                  print("  stderr preview (sanitized):", file=sys.stderr)
+                  print(preview(a["stderr"]), file=sys.stderr)
               sys.exit(1)
 
-          if isinstance(data, dict) and (data.get("ok") is False or data.get("error")):
-              print(f"::error::Shorebird CLI reported an error listing organizations: {data.get('error', data)}", file=sys.stderr)
-              sys.exit(1)
+          print(f"::notice::Organization list retrieved via '{used_cmd}'.", file=sys.stderr)
 
-          # Handle both {"data": [...]} and {"data": {"organizations": [...]}} shapes
-          if isinstance(data, dict):
-              orgs = data.get("data", data)
+          if isinstance(parsed, dict):
+              if parsed.get("ok") is False or (parsed.get("status") is not None and parsed.get("status") != "success") or parsed.get("error"):
+                  print(f"::error::Shorebird CLI reported an error listing organizations: {redact(str(parsed.get('error', parsed)))}", file=sys.stderr)
+                  sys.exit(1)
+              orgs = parsed.get("data", parsed)
               if isinstance(orgs, dict):
                   orgs = orgs.get("organizations", orgs.get("orgs"))
           else:
-              orgs = data
+              orgs = parsed
 
           if not isinstance(orgs, list):
-              print("::error::Unexpected JSON shape from 'shorebird orgs list --json'; expected a list of organizations. Re-run with org_id specified explicitly.", file=sys.stderr)
+              print("::error::Unexpected JSON shape from Shorebird CLI; expected a list of organizations. Re-run with org_id specified explicitly.", file=sys.stderr)
               sys.exit(1)
 
           if len(orgs) == 0:
-              print("::error::No Shorebird organizations found for this SHOREBIRD_TOKEN. Create an organization in Shorebird Console or verify token permissions, then re-run with org_id if needed.", file=sys.stderr)
+              print("::error::No Shorebird organizations found for this SHOREBIRD_TOKEN. Verify the organization exists in Shorebird Console and that the service account token has access, or re-run with org_id explicitly.", file=sys.stderr)
               sys.exit(1)
 
           if len(orgs) == 1:
               org = orgs[0]
               if not isinstance(org, dict):
-                  print("::error::Malformed organization entry returned by 'shorebird orgs list --json'.", file=sys.stderr)
+                  print("::error::Malformed organization entry returned by Shorebird CLI.", file=sys.stderr)
                   sys.exit(1)
               oid = org.get("id")
               if oid is None or str(oid).strip() == "":
                   oid = org.get("organizationId")
               if oid is None or str(oid).strip() == "":
-                  print("::error::The single organization returned by 'shorebird orgs list --json' is missing an id. Re-run and enter org_id manually.", file=sys.stderr)
+                  print("::error::The single organization returned by Shorebird CLI is missing an id. Re-run and enter org_id manually.", file=sys.stderr)
                   sys.exit(1)
               oid_str = str(oid).strip()
               print(f"org_id={oid_str}")
