@@ -17,6 +17,10 @@ on:
         type: boolean
         required: false
         default: false
+      expected_sha256:
+        description: "Optional expected Signer #1 SHA-256 fingerprint to verify continuity with prior published APK"
+        required: false
+        default: ""
 
 concurrency:
   group: shorebird-full-release
@@ -58,10 +62,20 @@ jobs:
             echo "::error::SHOREBIRD_TOKEN secret is missing. Create an API key in Shorebird Console and add it as a GitHub Secret."
             exit 1
           fi
+          if [ ! -f shorebird.yaml ]; then
+            echo "::error::shorebird.yaml is missing from repository root."
+            exit 1
+          fi
           if grep -q "REPLACE_WITH_YOUR_SHOREBIRD_APP_ID" shorebird.yaml; then
             echo "::error::shorebird.yaml still contains placeholder app_id. Configure the real app_id first."
             exit 1
           fi
+          APP_ID="$(grep -E '^app_id:' shorebird.yaml | head -n 1 | awk '{print $2}' | tr -d '"' | tr -d "'" || true)"
+          if [ -z "$APP_ID" ] || ! [[ "$APP_ID" =~ ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ ]]; then
+            echo "::error::shorebird.yaml does not contain a valid UUID app_id."
+            exit 1
+          fi
+          echo "Validated shorebird.yaml (app_id present and valid UUID format)."
 
       - name: Verify signing keystore secret exists (NEVER use debug key for distribution)
         env:
@@ -75,18 +89,148 @@ jobs:
             echo "::error::Release signing secrets (KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD) must all be configured. Refusing to sign a distribution release with a debug key."
             exit 1
           fi
-          echo "$KEYSTORE_BASE64" | base64 --decode > "${{ runner.temp }}/release.jks"
-          echo "KEYSTORE_FILE=${{ runner.temp }}/release.jks" >> "$GITHUB_ENV"
+          KS_OUT="${{ runner.temp }}/release.jks"
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$KS_OUT"
+          if [ ! -s "$KS_OUT" ]; then
+            echo "::error::Decoded release keystore at runner temp directory is empty. Verify KEYSTORE_BASE64."
+            exit 1
+          fi
+          chmod 600 "$KS_OUT"
+          echo "KEYSTORE_FILE=${KS_OUT}" >> "$GITHUB_ENV"
+          echo "Release keystore decoded and ready (size > 0; secrets hidden)."
 
-      - name: Ensure Gradle wrapper exists
+      - name: Ensure Gradle wrapper and runner-local android/local.properties exist
+        env:
+          NO_COLOR: "1"
         run: |
           set -euo pipefail
-          if [ ! -f android/gradlew ] || [ ! -f android/gradle/wrapper/gradle-wrapper.jar ]; then
-            shorebird flutter create --platforms=android --org app.mr1 --project-name taaa /tmp/taaa_gen
-            cp -n /tmp/taaa_gen/android/gradlew android/gradlew
-            mkdir -p android/gradle/wrapper
-            cp -n /tmp/taaa_gen/android/gradle/wrapper/* android/gradle/wrapper/
-            chmod +x android/gradlew
+          trap 'rm -rf /tmp/taaa_gen /tmp/sb_flutter_path.out /tmp/sb_flutter_path.err' EXIT
+          if [ ! -f android/gradlew ] || [ ! -f android/gradle/wrapper/gradle-wrapper.jar ] || [ ! -f android/local.properties ]; then
+            resolve_shorebird_flutter_bin() {
+              local raw="" rc=0 candidate=""
+              set +e
+              raw="$(shorebird --json flutter path 2>/tmp/sb_flutter_path.err)"
+              rc=$?
+              if [ "$rc" -ne 0 ] || [ -z "$(printf '%s' "$raw" | tr -d '[:space:]')" ]; then
+                raw="$(shorebird flutter path 2>/tmp/sb_flutter_path.err)"
+                rc=$?
+              fi
+              set -e
+              printf '%s\n' "$raw" > /tmp/sb_flutter_path.out
+              if [ "$rc" -ne 0 ]; then
+                return "$rc"
+              fi
+              candidate="$(python3 - <<'PY' /tmp/sb_flutter_path.out
+          import json, re, sys
+          ansi_re = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
+          text = open(sys.argv[1], encoding="utf-8", errors="replace").read()
+          text = ansi_re.sub("", text).lstrip("\ufeff").strip()
+          if not text:
+              sys.exit(0)
+          try:
+              obj = json.loads(text)
+              if isinstance(obj, dict):
+                  if obj.get("status") not in (None, "success") or obj.get("ok") is False or obj.get("error"):
+                      sys.exit(0)
+                  data = obj.get("data", obj)
+                  if isinstance(data, str):
+                      print(data.strip())
+                      sys.exit(0)
+                  if isinstance(data, dict):
+                      for k in ("path", "flutterPath", "flutter_path", "sdkPath", "sdk_path"):
+                          v = data.get(k)
+                          if isinstance(v, str) and v.strip():
+                              print(v.strip())
+                              sys.exit(0)
+                  sys.exit(0)
+              if isinstance(obj, str):
+                  print(obj.strip())
+                  sys.exit(0)
+          except json.JSONDecodeError:
+              lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+              if lines:
+                  print(lines[-1])
+          PY
+              )"
+              [ -n "$candidate" ] || return 2
+              if [ -f "$candidate" ] && [ -x "$candidate" ]; then
+                printf '%s\n' "$candidate"; return 0
+              elif [ -f "${candidate}/bin/flutter" ] && [ -x "${candidate}/bin/flutter" ]; then
+                printf '%s\n' "${candidate}/bin/flutter"; return 0
+              elif [ -f "${candidate}/flutter" ] && [ -x "${candidate}/flutter" ]; then
+                printf '%s\n' "${candidate}/flutter"; return 0
+              fi
+              return 3
+            }
+
+            FLUTTER_BIN=""
+            set +e
+            FLUTTER_BIN="$(resolve_shorebird_flutter_bin)"
+            FB_RC=$?
+            set -e
+            if [ "$FB_RC" -ne 0 ] || [ -z "$FLUTTER_BIN" ]; then
+              echo "Shorebird Flutter SDK not yet resolved (rc=${FB_RC}); running 'shorebird flutter precache'..."
+              shorebird flutter precache
+              set +e
+              FLUTTER_BIN="$(resolve_shorebird_flutter_bin)"
+              FB_RC=$?
+              set -e
+            fi
+            if [ "$FB_RC" -ne 0 ] || [ -z "$FLUTTER_BIN" ] || [ ! -x "$FLUTTER_BIN" ]; then
+              echo "::error::Could not resolve an executable Flutter binary via 'shorebird flutter path' (rc=${FB_RC})."
+              exit 1
+            fi
+
+            echo "Using Shorebird Flutter executable: ${FLUTTER_BIN}"
+            "$FLUTTER_BIN" create --platforms=android --org app.mr1 --project-name taaa /tmp/taaa_gen
+
+            if [ ! -f android/gradlew ] && [ -f /tmp/taaa_gen/android/gradlew ]; then
+              cp -n /tmp/taaa_gen/android/gradlew android/gradlew
+              chmod +x android/gradlew
+            fi
+            if [ -d /tmp/taaa_gen/android/gradle/wrapper ]; then
+              mkdir -p android/gradle/wrapper
+              cp -n /tmp/taaa_gen/android/gradle/wrapper/* android/gradle/wrapper/
+            fi
+
+            GEN_LOCAL_PROPS="/tmp/taaa_gen/android/local.properties"
+            if [ ! -f android/local.properties ]; then
+              if [ ! -f "$GEN_LOCAL_PROPS" ]; then
+                echo "::error::Generated temp project is missing ${GEN_LOCAL_PROPS}; cannot provide flutter.sdk for Gradle."
+                exit 1
+              fi
+              cp -n "$GEN_LOCAL_PROPS" android/local.properties
+            fi
+
+            python3 - <<'PY' android/local.properties
+          import os, pathlib, sys
+          p = pathlib.Path(sys.argv[1])
+          props = {}
+          for raw in p.read_text(encoding="utf-8", errors="replace").splitlines():
+              line = raw.strip()
+              if not line or line.startswith(("#", "!")):
+                  continue
+              if "=" in line:
+                  k, v = line.split("=", 1)
+              elif ":" in line:
+                  k, v = line.split(":", 1)
+              else:
+                  continue
+              out, i = [], 0
+              v = v.strip()
+              while i < len(v):
+                  if v[i] == "\\" and i + 1 < len(v):
+                      out.append(v[i + 1]); i += 2
+                  else:
+                      out.append(v[i]); i += 1
+              props[k.strip()] = "".join(out)
+          fsdk = props.get("flutter.sdk", "").strip()
+          if not fsdk or not os.path.isdir(os.path.join(fsdk, "packages", "flutter_tools", "gradle")):
+              print(f"::error::Invalid or missing flutter.sdk in {p}: {fsdk}", file=sys.stderr)
+              sys.exit(1)
+          print(f"Verified android/local.properties flutter.sdk={fsdk}")
+          PY
+
             rm -rf /tmp/taaa_gen
           fi
 
@@ -125,6 +269,8 @@ jobs:
 
       - name: Prepare & verify release artifacts (APK and AAB both required)
         id: meta
+        env:
+          EXPECTED_SHA256: ${{ inputs.expected_sha256 }}
         run: |
           set -euo pipefail
           APK_SRC="build/app/outputs/flutter-apk/app-release.apk"
@@ -150,7 +296,38 @@ jobs:
           echo "build=$BUILD" >> "$GITHUB_OUTPUT"
 
           BUILD_TOOLS="$(ls -d "$ANDROID_HOME/build-tools/"* | sort -V | tail -n 1)"
-          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs out/MR1-TAAA.apk
+          VERIFY_OUT="$("$BUILD_TOOLS/apksigner" verify --verbose --print-certs out/MR1-TAAA.apk)"
+          printf '%s\n' "$VERIFY_OUT"
+
+          RAW_SHA256="$(printf '%s\n' "$VERIFY_OUT" | grep -m1 'Signer #1 certificate SHA-256 digest:' | sed 's/.*digest:[[:space:]]*//' | tr -d '[:space:]' || true)"
+          ACTUAL_SHA256="$(printf '%s' "$RAW_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          if [ -z "$ACTUAL_SHA256" ]; then
+            echo "::error::Could not extract Signer #1 SHA-256 certificate digest from APK."
+            exit 1
+          fi
+
+          echo "sha256=${ACTUAL_SHA256}" >> "$GITHUB_OUTPUT"
+          echo "::notice::APK_SIGNER_SHA256=${ACTUAL_SHA256}"
+          {
+            echo "### Shorebird Release Signing Verification"
+            echo "- **Version:** \`${VERSION}+${BUILD}\`"
+            echo "- **APK Signer #1 SHA-256:** \`${ACTUAL_SHA256}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          NORMALIZED_EXPECTED="$(printf '%s' "$EXPECTED_SHA256" | tr -d ':' | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')"
+          if [ -n "$NORMALIZED_EXPECTED" ]; then
+            if [ "$ACTUAL_SHA256" != "$NORMALIZED_EXPECTED" ]; then
+              echo "::error::APK signing certificate SHA-256 mismatch! Expected '${NORMALIZED_EXPECTED}', got '${ACTUAL_SHA256}'. Aborting release."
+              echo "- **Fingerprint Match:** MISMATCH (aborted)" >> "$GITHUB_STEP_SUMMARY"
+              exit 1
+            fi
+            echo "Verified APK SHA-256 matches expected_sha256."
+            echo "- **Fingerprint Match:** VERIFIED" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::expected_sha256 was not provided. Presence of signing Secrets alone does NOT prove certificate continuity with earlier published APKs."
+            echo "- **Fingerprint Match:** Not checked (expected_sha256 omitted)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
           "$BUILD_TOOLS/aapt2" dump badging out/MR1-TAAA.apk | grep -E "^(package:|targetSdkVersion:|native-code:|application-label:)"
           ls -lh out/
 
