@@ -110,22 +110,21 @@ jobs:
         run: |
           set -euo pipefail
           trap 'rm -rf /tmp/taaa_gen /tmp/sb_flutter_path.out /tmp/sb_flutter_path.err' EXIT
-          if [ ! -f android/gradlew ] || [ ! -f android/gradle/wrapper/gradle-wrapper.jar ] || [ ! -f android/local.properties ]; then
-            resolve_shorebird_flutter_bin() {
-              local raw="" rc=0 candidate=""
-              set +e
-              raw="$(shorebird --json flutter path 2>/tmp/sb_flutter_path.err)"
+          resolve_shorebird_flutter_bin() {
+            local raw="" rc=0 candidate=""
+            set +e
+            raw="$(shorebird --json flutter path 2>/tmp/sb_flutter_path.err)"
+            rc=$?
+            if [ "$rc" -ne 0 ] || [ -z "$(printf '%s' "$raw" | tr -d '[:space:]')" ]; then
+              raw="$(shorebird flutter path 2>/tmp/sb_flutter_path.err)"
               rc=$?
-              if [ "$rc" -ne 0 ] || [ -z "$(printf '%s' "$raw" | tr -d '[:space:]')" ]; then
-                raw="$(shorebird flutter path 2>/tmp/sb_flutter_path.err)"
-                rc=$?
-              fi
-              set -e
-              printf '%s\n' "$raw" > /tmp/sb_flutter_path.out
-              if [ "$rc" -ne 0 ]; then
-                return "$rc"
-              fi
-              candidate="$(python3 - <<'PY' /tmp/sb_flutter_path.out
+            fi
+            set -e
+            printf '%s\n' "$raw" > /tmp/sb_flutter_path.out
+            if [ "$rc" -ne 0 ]; then
+              return "$rc"
+            fi
+            candidate="$(python3 - <<'PY' /tmp/sb_flutter_path.out
           import json, re, sys
           ansi_re = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
           text = open(sys.argv[1], encoding="utf-8", errors="replace").read()
@@ -156,37 +155,43 @@ jobs:
               if lines:
                   print(lines[-1])
           PY
-              )"
-              [ -n "$candidate" ] || return 2
-              if [ -f "$candidate" ] && [ -x "$candidate" ]; then
-                printf '%s\n' "$candidate"; return 0
-              elif [ -f "${candidate}/bin/flutter" ] && [ -x "${candidate}/bin/flutter" ]; then
-                printf '%s\n' "${candidate}/bin/flutter"; return 0
-              elif [ -f "${candidate}/flutter" ] && [ -x "${candidate}/flutter" ]; then
-                printf '%s\n' "${candidate}/flutter"; return 0
-              fi
-              return 3
-            }
+            )"
+            [ -n "$candidate" ] || return 2
+            if [ -f "$candidate" ] && [ -x "$candidate" ]; then
+              printf '%s\n' "$candidate"; return 0
+            elif [ -f "${candidate}/bin/flutter" ] && [ -x "${candidate}/bin/flutter" ]; then
+              printf '%s\n' "${candidate}/bin/flutter"; return 0
+            elif [ -f "${candidate}/flutter" ] && [ -x "${candidate}/flutter" ]; then
+              printf '%s\n' "${candidate}/flutter"; return 0
+            fi
+            return 3
+          }
 
-            FLUTTER_BIN=""
+          FLUTTER_BIN=""
+          set +e
+          FLUTTER_BIN="$(resolve_shorebird_flutter_bin)"
+          FB_RC=$?
+          set -e
+          if [ "$FB_RC" -ne 0 ] || [ -z "$FLUTTER_BIN" ]; then
+            echo "Shorebird Flutter SDK not yet resolved (rc=${FB_RC}); running 'shorebird flutter precache'..."
+            shorebird flutter precache
             set +e
             FLUTTER_BIN="$(resolve_shorebird_flutter_bin)"
             FB_RC=$?
             set -e
-            if [ "$FB_RC" -ne 0 ] || [ -z "$FLUTTER_BIN" ]; then
-              echo "Shorebird Flutter SDK not yet resolved (rc=${FB_RC}); running 'shorebird flutter precache'..."
-              shorebird flutter precache
-              set +e
-              FLUTTER_BIN="$(resolve_shorebird_flutter_bin)"
-              FB_RC=$?
-              set -e
-            fi
-            if [ "$FB_RC" -ne 0 ] || [ -z "$FLUTTER_BIN" ] || [ ! -x "$FLUTTER_BIN" ]; then
-              echo "::error::Could not resolve an executable Flutter binary via 'shorebird flutter path' (rc=${FB_RC})."
-              exit 1
-            fi
+          fi
+          if [ "$FB_RC" -ne 0 ] || [ -z "$FLUTTER_BIN" ] || [ ! -x "$FLUTTER_BIN" ]; then
+            echo "::error::Could not resolve an executable Flutter binary via 'shorebird flutter path' (rc=${FB_RC})."
+            exit 1
+          fi
+          echo "FLUTTER_BIN=${FLUTTER_BIN}" >> "$GITHUB_ENV"
+          SB_VER="$(shorebird --version 2>/dev/null | head -n 1 || echo unknown)"
+          FL_VER="$("$FLUTTER_BIN" --version 2>/dev/null | head -n 1 || echo unknown)"
+          echo "Using Shorebird Flutter executable: ${FLUTTER_BIN}"
+          echo "::notice::SHOREBIRD_CLI=${SB_VER}"
+          echo "::notice::SHOREBIRD_FLUTTER=${FL_VER}"
 
-            echo "Using Shorebird Flutter executable: ${FLUTTER_BIN}"
+          if [ ! -f android/gradlew ] || [ ! -f android/gradle/wrapper/gradle-wrapper.jar ] || [ ! -f android/local.properties ]; then
             "$FLUTTER_BIN" create --platforms=android --org app.mr1 --project-name taaa /tmp/taaa_gen
 
             if [ ! -f android/gradlew ] && [ -f /tmp/taaa_gen/android/gradlew ]; then
@@ -242,9 +247,9 @@ jobs:
       - name: Install dependencies, analyze & test
         run: |
           set -euo pipefail
-          shorebird flutter pub get
-          shorebird flutter analyze --no-fatal-infos --no-fatal-warnings
-          shorebird flutter test
+          "$FLUTTER_BIN" pub get
+          "$FLUTTER_BIN" analyze --no-fatal-infos --no-fatal-warnings
+          "$FLUTTER_BIN" test
 
       - name: Build Shorebird Android Release (AAB baseline + APK in one command)
         id: build
