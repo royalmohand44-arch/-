@@ -28,6 +28,10 @@ class SettingsService extends ChangeNotifier {
   static const _kFontScale = 'taaa_mushaf_scale';
   static const _kWhiteDaysReminder = 'taaa_white_days_rem';
   static const _kMonThuReminder = 'taaa_mon_thu_rem';
+  static const _kMorningAdhkarRem = 'taaa_morning_adhkar_rem';
+  static const _kEveningAdhkarRem = 'taaa_evening_adhkar_rem';
+  static const _kAfterPrayerAdhkarRem = 'taaa_after_prayer_adhkar_rem';
+  static const _kSleepAdhkarRem = 'taaa_sleep_adhkar_rem';
   static const _kKeepScreenOn = 'taaa_keep_screen_on';
   static const _kHapticEnabled = 'taaa_haptic_enabled';
   static const _kReaderToneDefault = 'taaa_reader_tone_default';
@@ -66,6 +70,11 @@ class SettingsService extends ChangeNotifier {
   double mushafFontScale = 1.0;
   bool whiteDaysReminder = false;
   bool monThuReminder = false;
+  // Core daily adhkar reminders — enabled by default.
+  bool morningAdhkarReminder = true;
+  bool eveningAdhkarReminder = true;
+  bool afterPrayerAdhkarReminder = true;
+  bool sleepAdhkarReminder = true;
   bool keepScreenOn = true;
   bool hapticEnabled = true;
   String readerToneDefault = 'auto'; // auto, parchment, pure, night
@@ -105,6 +114,11 @@ class SettingsService extends ChangeNotifier {
     mushafFontScale = (_prefs.getDouble(_kFontScale) ?? 1.0).clamp(0.75, 1.5);
     whiteDaysReminder = _prefs.getBool(_kWhiteDaysReminder) ?? false;
     monThuReminder = _prefs.getBool(_kMonThuReminder) ?? false;
+    morningAdhkarReminder = _prefs.getBool(_kMorningAdhkarRem) ?? true;
+    eveningAdhkarReminder = _prefs.getBool(_kEveningAdhkarRem) ?? true;
+    afterPrayerAdhkarReminder =
+        _prefs.getBool(_kAfterPrayerAdhkarRem) ?? true;
+    sleepAdhkarReminder = _prefs.getBool(_kSleepAdhkarRem) ?? true;
     keepScreenOn = _prefs.getBool(_kKeepScreenOn) ?? true;
     hapticEnabled = _prefs.getBool(_kHapticEnabled) ?? true;
     readerToneDefault = _prefs.getString(_kReaderToneDefault) ?? 'auto';
@@ -595,6 +609,30 @@ class SettingsService extends ChangeNotifier {
   Future<void> setMonThuReminder(bool v) async {
     monThuReminder = v;
     await _prefs.setBool(_kMonThuReminder, v);
+    notifyListeners();
+  }
+
+  Future<void> setMorningAdhkarReminder(bool v) async {
+    morningAdhkarReminder = v;
+    await _prefs.setBool(_kMorningAdhkarRem, v);
+    notifyListeners();
+  }
+
+  Future<void> setEveningAdhkarReminder(bool v) async {
+    eveningAdhkarReminder = v;
+    await _prefs.setBool(_kEveningAdhkarRem, v);
+    notifyListeners();
+  }
+
+  Future<void> setAfterPrayerAdhkarReminder(bool v) async {
+    afterPrayerAdhkarReminder = v;
+    await _prefs.setBool(_kAfterPrayerAdhkarRem, v);
+    notifyListeners();
+  }
+
+  Future<void> setSleepAdhkarReminder(bool v) async {
+    sleepAdhkarReminder = v;
+    await _prefs.setBool(_kSleepAdhkarRem, v);
     notifyListeners();
   }
 

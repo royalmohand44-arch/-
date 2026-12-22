@@ -136,8 +136,8 @@ class _AudioScreenState extends State<AudioScreen> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 16, vertical: 14),
                       scrimColors: [
-                        const Color(0xFF06251D).withValues(alpha: 0.48),
-                        const Color(0xFF041510).withValues(alpha: 0.88),
+                        const Color(0xFF091B32).withValues(alpha: 0.48),
+                        const Color(0xFF061020).withValues(alpha: 0.88),
                       ],
                       child: Row(
                         children: [

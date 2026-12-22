@@ -21,7 +21,8 @@ class MainShell extends StatefulWidget {
 }
 
 class _MainShellState extends State<MainShell> {
-  int _index = 0;
+  // Home is anchored at index 2 (prominent center button).
+  int _index = 2;
   bool _checkedPendingAdhan = false;
 
   @override
@@ -57,11 +58,6 @@ class _MainShellState extends State<MainShell> {
 
   static const _navItems = [
     NavItemData(
-      icon: Icons.home_outlined,
-      activeIcon: Icons.home_rounded,
-      label: 'الرئيسية',
-    ),
-    NavItemData(
       icon: Icons.access_time_outlined,
       activeIcon: Icons.access_time_filled_rounded,
       label: 'الصلاة',
@@ -70,6 +66,11 @@ class _MainShellState extends State<MainShell> {
       icon: Icons.menu_book_outlined,
       activeIcon: Icons.menu_book_rounded,
       label: 'المصحف',
+    ),
+    NavItemData(
+      icon: Icons.home_outlined,
+      activeIcon: Icons.home_rounded,
+      label: 'الرئيسية',
     ),
     NavItemData(
       icon: Icons.spa_outlined,
@@ -97,9 +98,9 @@ class _MainShellState extends State<MainShell> {
     final bottomInset = systemBottomInset(context);
 
     final pages = [
-      HomeScreen(onSwitchTab: _setTab),
       const PrayerScreen(),
       const QuranScreen(),
+      HomeScreen(onSwitchTab: _setTab),
       const AdhkarScreen(),
       const MoreScreen(),
     ];
@@ -237,6 +238,7 @@ class _MainShellState extends State<MainShell> {
                   currentIndex: _index,
                   onTap: _setTab,
                   items: _navItems,
+                  centerIndex: 2,
                 ),
               ],
             ),

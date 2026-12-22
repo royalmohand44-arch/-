@@ -44,8 +44,8 @@ class TaaaPhotoFallback extends StatelessWidget {
     final c = context.appColors;
     final palette = colors ??
         (c.isDark
-            ? const [Color(0xFF0E4A3B), Color(0xFF0B241E)]
-            : const [Color(0xFF04735B), Color(0xFF075246)]);
+            ? const [Color(0xFF122E54), Color(0xFF0E2038)]
+            : const [Color(0xFF0F2F57), Color(0xFF0D284B)]);
     return DecoratedBox(
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -126,11 +126,11 @@ class TaaaPhotoThumb extends StatelessWidget {
                     colors: c.isDark
                         ? [
                             Colors.black.withValues(alpha: 0.08),
-                            const Color(0xFF07231C).withValues(alpha: 0.30),
+                            const Color(0xFF091B32).withValues(alpha: 0.30),
                           ]
                         : [
                             Colors.transparent,
-                            const Color(0xFF044A3B).withValues(alpha: 0.16),
+                            const Color(0xFF0F2B50).withValues(alpha: 0.16),
                           ],
                   ),
                 ),

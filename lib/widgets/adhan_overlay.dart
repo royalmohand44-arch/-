@@ -97,7 +97,7 @@ class _AdhanOverlayScreenState extends State<AdhanOverlayScreen>
         PrayerCalligraphy.glyphForName(widget.prayerName);
 
     return Scaffold(
-      backgroundColor: const Color(0xFF031410),
+      backgroundColor: const Color(0xFF050F1E),
       body: Stack(
         fit: StackFit.expand,
         children: [
@@ -262,7 +262,7 @@ class _AdhanOverlayScreenState extends State<AdhanOverlayScreen>
                                   begin: Alignment.topRight,
                                   end: Alignment.bottomLeft,
                                   colors: [
-                                    Color(0xFF0E6A55),
+                                    Color(0xFF163D6E),
                                     Color(0xFF043027),
                                   ],
                                 ),
@@ -486,12 +486,12 @@ class _AdhanOverlayScreenState extends State<AdhanOverlayScreen>
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
                                     Icon(Icons.stop_circle_rounded,
-                                        color: Color(0xFF04261E), size: 22),
+                                        color: Color(0xFF091B32), size: 22),
                                     SizedBox(width: 8),
                                     Text(
                                       'إيقاف الأذان وإغلاق',
                                       style: TextStyle(
-                                        color: Color(0xFF04261E),
+                                        color: Color(0xFF091B32),
                                         fontSize: 16,
                                         fontWeight: FontWeight.w800,
                                       ),

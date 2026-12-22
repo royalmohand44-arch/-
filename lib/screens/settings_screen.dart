@@ -93,8 +93,8 @@ class SettingsScreen extends StatelessWidget {
                     spacing: 8,
                     runSpacing: 6,
                     children: [
-                      _paletteChip(settings, AppPalette.emerald, 'الزمردي',
-                          const Color(0xFF04735B)),
+                      _paletteChip(settings, AppPalette.emerald, 'الكحلي الملكي',
+                          const Color(0xFF0F2F57)),
                       _paletteChip(settings, AppPalette.royal, 'الملكي',
                           const Color(0xFF1D4E89)),
                       _paletteChip(settings, AppPalette.amber, 'الكهرماني',
@@ -398,6 +398,80 @@ class SettingsScreen extends StatelessWidget {
               ),
               const SizedBox(height: 12),
 
+              // 4.5. Core Daily Adhkar Reminders (ON by default)
+              _sectionCard(
+                c: c,
+                icon: Icons.auto_awesome_rounded,
+                title: 'تذكير الأذكار الأساسية',
+                children: [
+                  LuxuryToggleTile(
+                    title: 'أذكار الصباح',
+                    subtitle: 'تذكير تلقائي بعد صلاة الفجر بـ 15 دقيقة',
+                    icon: Icons.wb_twilight_rounded,
+                    value: settings.morningAdhkarReminder,
+                    onChanged: (v) async {
+                      if (v) {
+                        await services.notifications.requestPermissions();
+                      }
+                      await settings.setMorningAdhkarReminder(v);
+                      await services.notifications.scheduleDailyPrayers(
+                        settings: settings,
+                        prayerService: services.prayer,
+                      );
+                    },
+                  ),
+                  LuxuryToggleTile(
+                    title: 'أذكار المساء',
+                    subtitle: 'تذكير تلقائي بعد صلاة العصر بـ 15 دقيقة',
+                    icon: Icons.wb_sunny_outlined,
+                    value: settings.eveningAdhkarReminder,
+                    onChanged: (v) async {
+                      if (v) {
+                        await services.notifications.requestPermissions();
+                      }
+                      await settings.setEveningAdhkarReminder(v);
+                      await services.notifications.scheduleDailyPrayers(
+                        settings: settings,
+                        prayerService: services.prayer,
+                      );
+                    },
+                  ),
+                  LuxuryToggleTile(
+                    title: 'أذكار ما بعد الصلاة',
+                    subtitle: 'تذكير تلقائي بعد كل أذان بـ 10 دقائق',
+                    icon: Icons.mosque_rounded,
+                    value: settings.afterPrayerAdhkarReminder,
+                    onChanged: (v) async {
+                      if (v) {
+                        await services.notifications.requestPermissions();
+                      }
+                      await settings.setAfterPrayerAdhkarReminder(v);
+                      await services.notifications.scheduleDailyPrayers(
+                        settings: settings,
+                        prayerService: services.prayer,
+                      );
+                    },
+                  ),
+                  LuxuryToggleTile(
+                    title: 'أذكار قبل النوم',
+                    subtitle: 'تذكير يومي الساعة 11:00 مساءً',
+                    icon: Icons.bedtime_rounded,
+                    value: settings.sleepAdhkarReminder,
+                    onChanged: (v) async {
+                      if (v) {
+                        await services.notifications.requestPermissions();
+                      }
+                      await settings.setSleepAdhkarReminder(v);
+                      await services.notifications.scheduleDailyPrayers(
+                        settings: settings,
+                        prayerService: services.prayer,
+                      );
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+
               // 5. Safe Preferences Reset
               _sectionCard(
                 c: c,
@@ -534,8 +608,8 @@ class SettingsScreen extends StatelessWidget {
                     begin: Alignment.topRight,
                     end: Alignment.bottomLeft,
                     colors: c.isDark
-                        ? [const Color(0xFF0E3C31), const Color(0xFF0A1D19)]
-                        : [const Color(0xFF04735B), const Color(0xFF064C3F)],
+                        ? [const Color(0xFF10284A), const Color(0xFF0A182D)]
+                        : [const Color(0xFF0F2F57), const Color(0xFF0B2240)],
                   ),
                   boxShadow: [
                     BoxShadow(
@@ -639,7 +713,7 @@ class SettingsScreen extends StatelessWidget {
                           child: FilledButton.icon(
                             style: FilledButton.styleFrom(
                               backgroundColor: Colors.white,
-                              foregroundColor: const Color(0xFF04735B),
+                              foregroundColor: const Color(0xFF0F2F57),
                             ),
                             onPressed: () => shareTaaaApp(context),
                             icon: const Icon(Icons.share_rounded, size: 18),

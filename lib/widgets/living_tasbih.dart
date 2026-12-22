@@ -26,25 +26,26 @@ class LivingTasbihStrand extends StatefulWidget {
 
 class _LivingTasbihStrandState extends State<LivingTasbihStrand>
     with SingleTickerProviderStateMixin {
-  static const double _beadSpacing = 66.0;
-  static const double _beadRadius = 28.0;
+  // Angular spacing between consecutive beads on the quarter-circle arc (radians)
+  static const double _beadAngleStep = 0.235;
+  static const double _beadRadius = 27.0;
 
   late final Ticker _ticker;
   Duration _lastElapsed = Duration.zero;
 
-  /// Continuous strand offset in pixels (increases as user pulls down).
-  double _offset = 0.0;
-  /// Current vertical velocity in px/sec for momentum & spring snap.
+  /// Continuous strand angular offset in bead-units (1.0 == exactly 1 bead advance).
+  double _beadPos = 0.0;
+  /// Current velocity in bead-units/sec for smooth single-bead spring snap.
   double _velocity = 0.0;
-  /// Lateral sway angle (radians) driven by drag/inertia pendulum physics.
-  double _sway = 0.0;
-  double _swayVel = 0.0;
-  /// Subtle pulse flash (0..1) whenever a bead crosses the resting gate.
+  /// Subtle pulse flash (0..1) whenever a bead crosses the golden focal gate.
   double _gatePulse = 0.0;
-  /// Which integer bead index last crossed the gate.
-  int _lastNotch = 0;
+  /// Integer bead index currently committed to the counter.
+  int _committedBead = 0;
+  /// Bead index when the current drag gesture began (clamps 1 bead per swipe!).
+  int _gestureStartBead = 0;
   bool _dragging = false;
-  double _dragAccum = 0.0;
+  double _dragTotalPx = 0.0;
+  double _dragBeadAccum = 0.0;
 
   @override
   void initState() {
@@ -67,37 +68,22 @@ class _LivingTasbihStrandState extends State<LivingTasbihStrand>
     var dirty = false;
 
     if (!_dragging) {
-      // Find nearest bead notch ahead or closest
-      final nearest = (_offset / _beadSpacing).round() * _beadSpacing;
-      final displacement = nearest - _offset;
+      final targetPos = _committedBead.toDouble();
+      final displacement = targetPos - _beadPos;
 
-      // Smooth damped spring toward nearest bead notch
-      const stiffness = 210.0;
-      const damping = 22.0;
+      // Crisp damped magnetic snap toward the exact resting bead notch
+      const stiffness = 240.0;
+      const damping = 26.0;
       final accel = stiffness * displacement - damping * _velocity;
       _velocity += accel * dt;
-      _offset += _velocity * dt;
+      _beadPos += _velocity * dt;
 
-      if (displacement.abs() < 0.08 && _velocity.abs() < 1.2) {
-        _offset = nearest;
+      if (displacement.abs() < 0.002 && _velocity.abs() < 0.02) {
+        _beadPos = targetPos;
         _velocity = 0.0;
       } else {
         dirty = true;
       }
-      _checkNotch();
-    }
-
-    // Pendulum sway spring returning smoothly to vertical
-    const swayK = 140.0;
-    const swayC = 14.0;
-    final swayAccel = -swayK * _sway - swayC * _swayVel;
-    _swayVel += swayAccel * dt;
-    _sway += _swayVel * dt;
-    if (_sway.abs() > 0.0005 || _swayVel.abs() > 0.005) {
-      dirty = true;
-    } else {
-      _sway = 0;
-      _swayVel = 0;
     }
 
     if (_gatePulse > 0.005) {
@@ -110,62 +96,70 @@ class _LivingTasbihStrandState extends State<LivingTasbihStrand>
     }
   }
 
-  void _checkNotch() {
-    final notch = (_offset / _beadSpacing).round();
-    if (notch > _lastNotch) {
-      final delta = notch - _lastNotch;
-      _lastNotch = notch;
-      _gatePulse = 1.0;
-      // Gently knock pendulum on bead impact
-      _swayVel += 0.22 * (notch.isEven ? 1 : -1);
-      for (var i = 0; i < delta; i++) {
-        widget.onAdvance();
-      }
-    } else if (notch < _lastNotch) {
-      // Allow pulling gently back without decrementing count
-      _lastNotch = notch;
-    }
+  void _commitNextBead() {
+    _committedBead += 1;
+    _gatePulse = 1.0;
+    widget.onAdvance();
   }
 
-  void _onDragStart(DragStartDetails details) {
+  void _onPanStart(DragStartDetails details) {
     _dragging = true;
     _velocity = 0.0;
-    _dragAccum = 0.0;
+    _dragTotalPx = 0.0;
+    _dragBeadAccum = 0.0;
+    _gestureStartBead = _committedBead;
   }
 
-  void _onDragUpdate(DragUpdateDetails details) {
-    final dy = details.delta.dy;
-    final dx = details.delta.dx;
+  void _onPanUpdate(DragUpdateDetails details) {
+    // Tangent along the quarter-circle arc moves down-and-left (or down / left).
+    final projected = (-details.delta.dx * 0.72 + details.delta.dy * 0.72);
+    const pxPerBead = 56.0;
+    _dragTotalPx += details.delta.distance;
+
     setState(() {
-      // Smooth slight resistance if dragging upward past resting bead
-      final scale = dy >= 0 ? 1.0 : 0.45;
-      _offset += dy * scale;
-      _dragAccum += dy.abs();
-      _velocity = dy * 48.0;
-      _sway = (_sway + dx * 0.0022).clamp(-0.14, 0.14);
-      _swayVel = dx * 0.08;
+      // Strictly cap a single hand drag to at most +1 bead (with gentle rubber resistance beyond)
+      final rawDelta = projected / pxPerBead;
+      final candidate = _dragBeadAccum + rawDelta;
+      if (candidate >= 0.0 && candidate <= 1.12) {
+        _dragBeadAccum = candidate;
+      } else if (candidate > 1.12) {
+        _dragBeadAccum = 1.12 + (candidate - 1.12) * 0.15;
+      } else {
+        _dragBeadAccum = candidate * 0.35;
+      }
+      _beadPos = _gestureStartBead + _dragBeadAccum;
+
+      // Commit the single bead as soon as finger crosses 55% of one bead spacing
+      if (_committedBead == _gestureStartBead && _dragBeadAccum >= 0.55) {
+        _commitNextBead();
+      }
     });
-    _checkNotch();
   }
 
-  void _onDragEnd(DragEndDetails details) {
+  void _onPanEnd(DragEndDetails details) {
     _dragging = false;
-    final vy = details.velocity.pixelsPerSecond.dy;
-    if (vy > 120) {
-      // Natural forward momentum carry
-      _velocity = (vy * 0.52).clamp(0.0, 920.0);
-    } else if (_dragAccum < 6) {
+    final v = details.velocity.pixelsPerSecond;
+    final projectedVel = (-v.dx * 0.72 + v.dy * 0.72);
+
+    if (_dragTotalPx < 7) {
+      // Clean tap advances exactly one bead
       _advanceOneByTap();
-    } else {
-      _velocity = vy * 0.22;
+      return;
     }
+
+    // If user flicked gently past 22% OR dragged beyond 38%, advance exactly 1 bead
+    if (_committedBead == _gestureStartBead &&
+        (_dragBeadAccum >= 0.38 || projectedVel > 180)) {
+      _commitNextBead();
+    }
+    _velocity = (projectedVel / 56.0).clamp(-3.0, 5.0);
+    setState(() {});
   }
 
   void _advanceOneByTap() {
     _dragging = false;
-    final targetOffset = (_lastNotch + 1) * _beadSpacing;
-    _velocity = (targetOffset - _offset) * 10.5 + 160.0;
-    _swayVel += 0.28 * ((_lastNotch.isEven) ? 1 : -1);
+    _commitNextBead();
+    _velocity = 4.2;
     setState(() {});
   }
 
@@ -175,9 +169,9 @@ class _LivingTasbihStrandState extends State<LivingTasbihStrand>
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onVerticalDragStart: _onDragStart,
-      onVerticalDragUpdate: _onDragUpdate,
-      onVerticalDragEnd: _onDragEnd,
+      onPanStart: _onPanStart,
+      onPanUpdate: _onPanUpdate,
+      onPanEnd: _onPanEnd,
       onTap: _advanceOneByTap,
       child: Container(
         width: double.infinity,
@@ -188,9 +182,9 @@ class _LivingTasbihStrandState extends State<LivingTasbihStrand>
             end: Alignment.bottomCenter,
             colors: c.isDark
                 ? [
-                    const Color(0xFF0E1815),
-                    const Color(0xFF172621),
-                    const Color(0xFF0E1815),
+                    const Color(0xFF0A1424),
+                    const Color(0xFF112036),
+                    const Color(0xFF0A1424),
                   ]
                 : [
                     const Color(0xFFF6F1E7),
@@ -237,14 +231,13 @@ class _LivingTasbihStrandState extends State<LivingTasbihStrand>
                 ),
               ),
 
-              // Living curved Tasbih strand
+              // Living quarter-circle curved Tasbih strand (fills ~3/4 of frame)
               Positioned.fill(
                 child: CustomPaint(
                   painter: _AmberTasbihPainter(
-                    offset: _offset,
-                    beadSpacing: _beadSpacing,
+                    beadPos: _beadPos,
+                    beadAngleStep: _beadAngleStep,
                     beadRadius: _beadRadius,
-                    sway: _sway,
                     gatePulse: _gatePulse,
                     baseCount: widget.count,
                     target: widget.target > 0 ? widget.target : 33,
@@ -268,10 +261,10 @@ class _LivingTasbihStrandState extends State<LivingTasbihStrand>
                       end: Alignment.bottomCenter,
                       colors: [
                         c.isDark
-                            ? const Color(0xFF0E1815)
+                            ? const Color(0xFF0A1424)
                             : const Color(0xFFF6F1E7),
                         (c.isDark
-                                ? const Color(0xFF0E1815)
+                                ? const Color(0xFF0A1424)
                                 : const Color(0xFFF6F1E7))
                             .withValues(alpha: 0.0),
                       ],
@@ -291,10 +284,10 @@ class _LivingTasbihStrandState extends State<LivingTasbihStrand>
                       end: Alignment.topCenter,
                       colors: [
                         c.isDark
-                            ? const Color(0xFF0E1815)
+                            ? const Color(0xFF0A1424)
                             : const Color(0xFFF6F1E7),
                         (c.isDark
-                                ? const Color(0xFF0E1815)
+                                ? const Color(0xFF0A1424)
                                 : const Color(0xFFF6F1E7))
                             .withValues(alpha: 0.0),
                       ],
@@ -321,11 +314,11 @@ class _LivingTasbihStrandState extends State<LivingTasbihStrand>
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.swipe_vertical_rounded,
+                          Icon(Icons.swipe_rounded,
                               size: 14, color: c.main),
                           const SizedBox(width: 5),
                           Text(
-                            'اسحب الخرزة للأسفل أو اضغط',
+                            'اسحب الخرزة بمقدار حبة أو اضغط',
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
@@ -347,10 +340,9 @@ class _LivingTasbihStrandState extends State<LivingTasbihStrand>
 }
 
 class _AmberTasbihPainter extends CustomPainter {
-  final double offset;
-  final double beadSpacing;
+  final double beadPos;
+  final double beadAngleStep;
   final double beadRadius;
-  final double sway;
   final double gatePulse;
   final int baseCount;
   final int target;
@@ -359,10 +351,9 @@ class _AmberTasbihPainter extends CustomPainter {
   final bool completed;
 
   _AmberTasbihPainter({
-    required this.offset,
-    required this.beadSpacing,
+    required this.beadPos,
+    required this.beadAngleStep,
     required this.beadRadius,
-    required this.sway,
     required this.gatePulse,
     required this.baseCount,
     required this.target,
@@ -371,43 +362,60 @@ class _AmberTasbihPainter extends CustomPainter {
     required this.completed,
   });
 
-  /// Gentle organic S-curve path down the viewing frame for realistic drape.
-  double _curveX(double y, Size size) {
-    final normY = (y / size.height) - 0.5; // -0.5 .. +0.5
-    final baseCurve = math.sin(normY * math.pi * 1.15) * 18.0;
-    final swayShift = math.sin(normY * math.pi * 0.8 + 0.4) * sway * 110.0;
-    return size.width * 0.5 + baseCurve + swayShift;
+  // Quarter-circle arc centered outside lower-right corner so ~3/4 of the frame
+  // showcases a sweeping curved strand of beads from top-right to bottom-left.
+  Offset _arcCenter(Size size) =>
+      Offset(size.width * 0.96, size.height * 0.98);
+
+  double _arcRadius(Size size) =>
+      math.min(size.width * 0.88, size.height * 0.88);
+
+  // Focal golden resting gate sits right at the midpoint of the quarter-circle.
+  static const double _gateAngle = -math.pi * 0.74;
+
+  Offset _pointOnArc(double angle, Size size) {
+    final c = _arcCenter(size);
+    final r = _arcRadius(size);
+    return Offset(c.dx + math.cos(angle) * r, c.dy + math.sin(angle) * r);
   }
 
   @override
   void paint(Canvas canvas, Size size) {
-    final centerY = size.height * 0.52;
+    final arcCenter = _arcCenter(size);
+    final arcR = _arcRadius(size);
+    final gateCenter = _pointOnArc(_gateAngle, size);
 
-    // 1. Subtle golden resting-gate ring
-    final gateCenter = Offset(_curveX(centerY, size), centerY);
+    // 1. Soft decorative inner guide arc echoing a royal quarter-circle misbaha
+    final guidePaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0
+      ..color = accentGold.withValues(alpha: isDark ? 0.16 : 0.22);
+    canvas.drawArc(
+      Rect.fromCircle(center: arcCenter, radius: arcR - beadRadius - 18),
+      -math.pi * 1.12,
+      math.pi * 0.76,
+      false,
+      guidePaint,
+    );
+
+    // 2. Golden focal resting-gate ring
     final gateRing = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.6 + gatePulse * 1.6
+      ..strokeWidth = 1.8 + gatePulse * 1.8
       ..color = (completed ? const Color(0xFFEFC87B) : accentGold)
-          .withValues(alpha: 0.25 + gatePulse * 0.55);
+          .withValues(alpha: 0.34 + gatePulse * 0.56);
     canvas.drawCircle(
       gateCenter,
       beadRadius + 9 + gatePulse * 8,
       gateRing,
     );
 
-    // 2. Continuous braided dark-brown cord
-    final cordPath = Path();
-    const steps = 40;
-    for (var i = 0; i <= steps; i++) {
-      final y = (i / steps) * (size.height + 60) - 30;
-      final x = _curveX(y, size);
-      if (i == 0) {
-        cordPath.moveTo(x, y);
-      } else {
-        cordPath.lineTo(x, y);
-      }
-    }
+    // 3. Continuous braided dark-espresso cord following the quarter-circle arc
+    final cordStart = -math.pi * 1.16;
+    final cordSweep = math.pi * 0.84;
+    final cordRect = Rect.fromCircle(center: arcCenter, radius: arcR);
+    final cordPath = Path()..addArc(cordRect, cordStart, cordSweep);
+
     // Cord shadow
     canvas.drawPath(
       cordPath.shift(const Offset(3, 4)),
@@ -415,10 +423,10 @@ class _AmberTasbihPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 5.5
         ..strokeCap = StrokeCap.round
-        ..color = Colors.black.withValues(alpha: isDark ? 0.35 : 0.14)
+        ..color = Colors.black.withValues(alpha: isDark ? 0.38 : 0.14)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
     );
-    // Cord base (dark espresso braid matching user photo)
+    // Cord base
     canvas.drawPath(
       cordPath,
       Paint()
@@ -427,33 +435,31 @@ class _AmberTasbihPainter extends CustomPainter {
         ..strokeCap = StrokeCap.round
         ..color = const Color(0xFF281209),
     );
-    // Cord highlight weave
-    final weaveShift = offset % 12;
+    // Subtle weave ticks advancing smoothly with the beads
     final weavePaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.3
       ..color = const Color(0xFF6B3E26).withValues(alpha: 0.65);
-    for (var y = weaveShift - 12; y < size.height + 12; y += 9) {
-      final x = _curveX(y, size);
+    final weaveShift = (beadPos * beadAngleStep) % 0.05;
+    for (var a = cordStart - weaveShift; a <= cordStart + cordSweep; a += 0.05) {
+      final p = _pointOnArc(a, size);
       canvas.drawLine(
-        Offset(x - 2.2, y - 2.2),
-        Offset(x + 2.2, y + 2.2),
+        Offset(p.dx - 2.0, p.dy - 2.0),
+        Offset(p.dx + 2.0, p.dy + 2.0),
         weavePaint,
       );
     }
 
-    // 3. Draw only the visible window of amber beads (~7 beads)
-    final centerSlot = (offset / beadSpacing).floor();
-    final minSlot = centerSlot - 5;
-    final maxSlot = centerSlot + 5;
+    // 4. Draw visible window of amber beads (~7-9 beads along the quarter-circle)
+    final centerSlot = beadPos.floor();
+    for (var slot = centerSlot - 6; slot <= centerSlot + 6; slot++) {
+      // Angle advances counter-clockwise (down-left) as user drags beads forward
+      final angle = _gateAngle - (beadPos - slot) * beadAngleStep;
+      if (angle < -math.pi * 1.18 || angle > -math.pi * 0.32) continue;
 
-    for (var slot = minSlot; slot <= maxSlot; slot++) {
-      final y = centerY + (offset - slot * beadSpacing);
-      if (y < -beadRadius * 2 || y > size.height + beadRadius * 2) continue;
-
-      final x = _curveX(y, size);
-      final distFromGate = (y - centerY).abs() / (size.height * 0.55);
-      final scale = (1.06 - distFromGate * 0.24).clamp(0.76, 1.08);
+      final pos = _pointOnArc(angle, size);
+      final distFromGate = (angle - _gateAngle).abs() / (math.pi * 0.42);
+      final scale = (1.10 - distFromGate * 0.28).clamp(0.76, 1.12);
       final r = beadRadius * scale;
 
       // Positive bead index mod target for divider/imam placement
@@ -462,18 +468,18 @@ class _AmberTasbihPainter extends CustomPainter {
       final isDivider = !isImam && (logicalIdx == 11 || logicalIdx == 22);
 
       if (isDivider) {
-        _drawSpacerDisc(canvas, Offset(x, y), r * 0.92);
+        _drawSpacerDisc(canvas, pos, r * 0.92);
       }
 
       if (isImam) {
-        _drawCarvedImam(canvas, Offset(x, y), r);
+        _drawCarvedImam(canvas, pos, r);
       } else {
         _drawAmberBead(
           canvas,
-          Offset(x, y),
+          pos,
           r,
           slot,
-          isHighlighted: (y - centerY).abs() < beadSpacing * 0.34,
+          isHighlighted: (angle - _gateAngle).abs() < beadAngleStep * 0.38,
         );
       }
     }
@@ -728,8 +734,7 @@ class _AmberTasbihPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _AmberTasbihPainter old) {
-    return old.offset != offset ||
-        old.sway != sway ||
+    return old.beadPos != beadPos ||
         old.gatePulse != gatePulse ||
         old.baseCount != baseCount ||
         old.target != target ||

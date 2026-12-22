@@ -372,6 +372,99 @@ class NotificationService {
       }
     }
 
+    // Core daily adhkar reminders (separate collision-free 5000..5099 ID range):
+    // - 5000..5001: Morning adhkar (15 min after Fajr)
+    // - 5010..5011: Evening adhkar (15 min after Asr)
+    // - 5020..5021: Before sleep adhkar (23:00 daily)
+    // - 5030..5045: Post-prayer adhkar (10 min after each prayer Adhan)
+    const adhkarNotifDetails = NotificationDetails(
+      android: AndroidNotificationDetails(
+        kAzanSilentChannelId,
+        'تنبيهات الصلاة (صامت)',
+        importance: Importance.high,
+        priority: Priority.high,
+      ),
+      iOS: DarwinNotificationDetails(
+        presentAlert: true,
+        presentBanner: true,
+        presentList: true,
+        presentSound: true,
+      ),
+    );
+    Future<void> scheduleAdhkar(
+      int id,
+      DateTime fireAt,
+      String title,
+      String body,
+    ) async {
+      if (!fireAt.isAfter(now.add(const Duration(seconds: 15)))) return;
+      try {
+        await _plugin.zonedSchedule(
+          id,
+          title,
+          body,
+          tz.TZDateTime.from(fireAt, tz.local),
+          adhkarNotifDetails,
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          uiLocalNotificationDateInterpretation:
+              UILocalNotificationDateInterpretation.absoluteTime,
+        );
+      } catch (_) {}
+    }
+
+    for (var dayOffset = 0; dayOffset < 2; dayOffset++) {
+      final targetDate = now.add(Duration(days: dayOffset));
+      final entries = prayerService.calculateForDate(targetDate);
+
+      if (settings.morningAdhkarReminder) {
+        final fajr = entries.where((e) => e.index == 0).firstOrNull;
+        if (fajr != null) {
+          await scheduleAdhkar(
+            5000 + dayOffset,
+            fajr.time.add(const Duration(minutes: 15)),
+            'أذكار الصباح',
+            'حافظ على وردك اليومي من أذكار الصباح بعد الفجر',
+          );
+        }
+      }
+
+      if (settings.eveningAdhkarReminder) {
+        final asr = entries.where((e) => e.index == 3).firstOrNull;
+        if (asr != null) {
+          await scheduleAdhkar(
+            5010 + dayOffset,
+            asr.time.add(const Duration(minutes: 15)),
+            'أذكار المساء',
+            'حافظ على وردك اليومي من أذكار المساء بعد العصر',
+          );
+        }
+      }
+
+      if (settings.sleepAdhkarReminder) {
+        final sleepAt =
+            DateTime(targetDate.year, targetDate.month, targetDate.day, 23, 0);
+        await scheduleAdhkar(
+          5020 + dayOffset,
+          sleepAt,
+          'أذكار قبل النوم',
+          'لا تنم قبل أن تتحصن بأذكار النوم',
+        );
+      }
+
+      if (settings.afterPrayerAdhkarReminder) {
+        for (final p in entries) {
+          if (!p.isPrayer) continue;
+          if (settings.prayerToggles[p.index] == false) continue;
+          await scheduleAdhkar(
+            5030 + dayOffset * 10 + p.index,
+            p.time.add(const Duration(minutes: 10)),
+            'أذكار بعد صلاة ${p.name}',
+            'حان وقت أذكار ما بعد الصلاة — تقبل الله منك',
+          );
+        }
+      }
+    }
+
     await WidgetService.updatePrayerWidget(
       settings: settings,
       prayerService: prayerService,

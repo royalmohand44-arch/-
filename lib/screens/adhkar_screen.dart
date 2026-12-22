@@ -522,8 +522,8 @@ class _CompactAdhkarPhotoCard extends StatelessWidget {
             ),
           ],
           scrimColors: [
-            const Color(0xFF061E18).withValues(alpha: 0.32),
-            const Color(0xFF041410).withValues(alpha: 0.86),
+            const Color(0xFF08162A).withValues(alpha: 0.32),
+            const Color(0xFF060F1F).withValues(alpha: 0.86),
           ],
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

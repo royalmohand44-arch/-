@@ -104,7 +104,7 @@ class _SplashScreenState extends State<SplashScreen>
                 center: Alignment.center,
                 radius: 1.25,
                 colors: [
-                  Color(0xFF0A6C56),
+                  Color(0xFF143A6B),
                   Color(0xFF073A30),
                   Color(0xFF051A16),
                 ],
@@ -158,7 +158,7 @@ class _SplashScreenState extends State<SplashScreen>
                               colors: [
                                 const Color(0xFFEFC87B)
                                     .withValues(alpha: 0.28 * glow),
-                                const Color(0xFF70DCBA)
+                                const Color(0xFF7CB2EE)
                                     .withValues(alpha: 0.12 * glow),
                                 Colors.transparent,
                               ],
@@ -273,7 +273,7 @@ class _SplashScreenState extends State<SplashScreen>
                                       borderRadius: BorderRadius.circular(10),
                                       gradient: const LinearGradient(
                                         colors: [
-                                          Color(0xFF70DCBA),
+                                          Color(0xFF7CB2EE),
                                           Color(0xFFEFC87B),
                                         ],
                                       ),
@@ -316,7 +316,7 @@ class _IslamicStarPainter extends CustomPainter {
     final mintPaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.0
-      ..color = const Color(0xFF70DCBA);
+      ..color = const Color(0xFF7CB2EE);
 
     canvas.drawCircle(center, rOuter, goldPaint);
     canvas.drawCircle(center, rOuter * 0.90, mintPaint);

@@ -58,11 +58,11 @@ class HijriScreen extends StatelessWidget {
                 padding: const EdgeInsets.all(20),
                 scrimColors: c.isDark
                     ? [
-                        const Color(0xFF0A392E).withValues(alpha: 0.74),
+                        const Color(0xFF0F294A).withValues(alpha: 0.74),
                         const Color(0xFF071A15).withValues(alpha: 0.90),
                       ]
                     : [
-                        const Color(0xFF046E57).withValues(alpha: 0.64),
+                        const Color(0xFF0E2C52).withValues(alpha: 0.64),
                         const Color(0xFF053B32).withValues(alpha: 0.86),
                       ],
                 boxShadow: [

@@ -95,11 +95,11 @@ class _PrayerDayCurveCardState extends State<PrayerDayCurveCard>
     final isNightNow = _now.hour >= 18 || _now.hour < 5;
 
     final baseDark = c.isDark
-        ? const Color(0xFF061E18)
-        : const Color(0xFF044437);
+        ? const Color(0xFF08162A)
+        : const Color(0xFF0D2545);
     final baseDeep = c.isDark
-        ? const Color(0xFF04130F)
-        : const Color(0xFF052E26);
+        ? const Color(0xFF050E1C)
+        : const Color(0xFF0A1E38);
 
     return Container(
       decoration: BoxDecoration(
@@ -174,7 +174,7 @@ class _PrayerDayCurveCardState extends State<PrayerDayCurveCard>
                     colors: [
                       Colors.black.withValues(alpha: 0.14),
                       Colors.transparent,
-                      const Color(0xFF031712).withValues(alpha: 0.72),
+                      const Color(0xFF061121).withValues(alpha: 0.72),
                     ],
                   ),
                 ),
@@ -510,7 +510,7 @@ class _PrayerCurvePainter extends CustomPainter {
         ..shader = const LinearGradient(
           begin: Alignment.centerRight,
           end: Alignment.centerLeft,
-          colors: [Color(0xFF4CD3A9), Color(0xFFEFC87B)],
+          colors: [Color(0xFF78AEEB), Color(0xFFEFC87B)],
         ).createShader(Rect.fromLTWH(0, 0, size.width, size.height))
         ..strokeWidth = 3.0
         ..strokeCap = StrokeCap.round
@@ -542,20 +542,20 @@ class _PrayerCurvePainter extends CustomPainter {
         canvas.drawCircle(
           pt,
           2.6,
-          Paint()..color = const Color(0xFF042B23),
+          Paint()..color = const Color(0xFF0A1D36),
         );
       } else if (passed) {
         canvas.drawCircle(
           pt,
           4.0,
-          Paint()..color = const Color(0xFF4CD3A9),
+          Paint()..color = const Color(0xFF78AEEB),
         );
       } else {
         canvas.drawCircle(
           pt,
           3.4,
           Paint()
-            ..color = const Color(0xFF0A3329)
+            ..color = const Color(0xFF0D2340)
             ..style = PaintingStyle.fill,
         );
         canvas.drawCircle(
@@ -587,7 +587,7 @@ class _PrayerCurvePainter extends CustomPainter {
       canvas.drawCircle(
         orbPt + const Offset(-2.6, -1.2),
         5.0,
-        Paint()..color = const Color(0xFF06251D),
+        Paint()..color = const Color(0xFF091B32),
       );
     } else {
       canvas.drawCircle(

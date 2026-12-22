@@ -49,6 +49,23 @@ class CacheService {
 
   bool isBookmarked(String key) => getBookmarks().containsKey(key);
 
+  /// Single persistent stop-highlight marker ("علامة الوقوف") key ("surah:ayah").
+  String? getStopHighlightKey() {
+    final raw = bookmarksBox.get('stop_highlight');
+    if (raw is String && raw.trim().isNotEmpty) return raw.trim();
+    return null;
+  }
+
+  /// Toggles the stop-highlight marker on [key]. Returns true when now marked.
+  Future<bool> toggleStopHighlight(String key) async {
+    if (getStopHighlightKey() == key) {
+      await bookmarksBox.delete('stop_highlight');
+      return false;
+    }
+    await bookmarksBox.put('stop_highlight', key);
+    return true;
+  }
+
   /// Personal notes per ayah key ("surah:ayah").
   Map<String, Map<String, dynamic>> getNotes() {
     final raw = bookmarksBox.get('notes');
