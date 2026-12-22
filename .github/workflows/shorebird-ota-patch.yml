@@ -48,6 +48,16 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: Cache Gradle dependencies (mitigate Maven Central 429)
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', 'android/gradle.properties', 'pubspec.yaml') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
       - name: Setup Shorebird CLI
         uses: shorebirdtech/setup-shorebird@v1
         with:
@@ -312,8 +322,11 @@ jobs:
           DRY_RUN: ${{ inputs.dry_run }}
         run: |
           set -euo pipefail
+          trap 'rm -f /tmp/patch_output.txt' EXIT
           SB_VER="$(shorebird --version 2>/dev/null | head -n 1 || echo unknown)"
           echo "Shorebird CLI: ${SB_VER}"
+          echo "::notice::SHOREBIRD_PATCH_TARGET=${REL_VER}"
+          echo "::notice::SHOREBIRD_PATCH_DRY_RUN=${DRY_RUN}"
 
           # Do NOT pass --allow-native-diffs, --allow-asset-diffs, or --allow-build-flag-diffs.
           ARGS=(patch android --release-version="$REL_VER" --track="$TRACK")

@@ -167,10 +167,17 @@ jobs:
           fi
 
           # Extract exact Signer #1 SHA-256 digest (public certificate hash, not a secret).
-          RAW_SHA256="$(grep -m1 'Signer #1 certificate SHA-256 digest:' /tmp/verify.txt | sed 's/.*digest:[[:space:]]*//' | tr -d '[:space:]' || true)"
+          # Support all apksigner output formats across build-tools 34..37, excluding Source Stamp lines.
+          RAW_SHA256="$(grep -vi 'source stamp' /tmp/verify.txt \
+            | grep -iEm1 'certificate SHA-?256 digest:' \
+            | sed -E 's/.*digest:[[:space:]]*//' \
+            | tr -d '[:space:]' || true)"
           ACTUAL_SHA256="$(printf '%s' "$RAW_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')"
-          if [ -z "$ACTUAL_SHA256" ]; then
-            echo "::error::Could not extract Signer #1 certificate SHA-256 digest from apksigner output!"
+          if [ -z "$ACTUAL_SHA256" ] || ! [[ "$ACTUAL_SHA256" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::Could not extract valid 64-hex Signer #1 certificate SHA-256 digest from apksigner output (BUILD_TOOLS=${BUILD_TOOLS})!"
+            grep -iE 'signer|sha|digest|verified|error' /tmp/verify.txt | head -n 15 | while IFS= read -r ln; do
+              echo "::warning::APKSIGNER: ${ln}"
+            done
             exit 1
           fi
 

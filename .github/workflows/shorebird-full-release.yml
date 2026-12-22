@@ -53,6 +53,16 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: Cache Gradle dependencies (mitigate Maven Central 429)
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', 'android/gradle.properties', 'pubspec.yaml') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
       - name: Setup Shorebird CLI
         uses: shorebirdtech/setup-shorebird@v1
         with:
@@ -349,6 +359,7 @@ jobs:
           fi
 
           echo "sha256=${ACTUAL_SHA256}" >> "$GITHUB_OUTPUT"
+          echo "::notice::SHOREBIRD_RELEASE_VERSION=${VERSION}+${BUILD}"
           echo "::notice::APK_SIGNER_SHA256=${ACTUAL_SHA256}"
           {
             echo "### Shorebird Release Signing Verification"
@@ -364,6 +375,7 @@ jobs:
               exit 1
             fi
             echo "Verified APK SHA-256 matches expected_sha256."
+            echo "::notice::APK_FINGERPRINT_MATCH=VERIFIED"
             echo "- **Fingerprint Match:** VERIFIED" >> "$GITHUB_STEP_SUMMARY"
           else
             echo "::warning::expected_sha256 was not provided. Presence of signing Secrets alone does NOT prove certificate continuity with earlier published APKs."
@@ -394,12 +406,7 @@ jobs:
             exit 1
           fi
           TAG="v${VERSION}"
-          BODY=$(cat <<EOF
-          - **طاعة | TAA'A v${VERSION} (Build ${BUILD})** — إصدار كامل متوافق مع **Shorebird OTA**
-          - ${NOTES}
-          - تطوير وتصميم: **MR1 | مهند**
-          EOF
-          )
+          BODY="$(printf -- "- **طاعة | TAA'A v%s (Build %s)** — إصدار كامل متوافق مع **Shorebird OTA**\n- %s\n- تطوير وتصميم: **MR1 | مهند**\n" "$VERSION" "$BUILD" "$NOTES")"
           ASSETS="out/MR1-TAAA.apk out/app-release.apk out/app-release.aab"
           if gh release view "$TAG" --repo royalmohand44-arch/TAAA-APK >/dev/null 2>&1; then
             gh release upload "$TAG" $ASSETS --repo royalmohand44-arch/TAAA-APK --clobber
