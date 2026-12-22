@@ -263,7 +263,7 @@ jobs:
         run: |
           set -euo pipefail
           SB_VER="$(shorebird --version 2>/dev/null | head -n 1 || echo unknown)"
-          FL_VER="$(shorebird flutter --version 2>/dev/null | head -n 1 || echo unknown)"
+          FL_VER="$("$FLUTTER_BIN" --version 2>/dev/null | head -n 1 || echo unknown)"
           echo "Shorebird CLI: ${SB_VER}"
           echo "Shorebird Flutter: ${FL_VER}"
           echo "::notice::SHOREBIRD_CLI=${SB_VER}"
@@ -328,13 +328,23 @@ jobs:
           echo "build=$BUILD" >> "$GITHUB_OUTPUT"
 
           BUILD_TOOLS="$(ls -d "$ANDROID_HOME/build-tools/"* | sort -V | tail -n 1)"
-          VERIFY_OUT="$("$BUILD_TOOLS/apksigner" verify --verbose --print-certs out/MR1-TAAA.apk)"
+          VERIFY_OUT="$("$BUILD_TOOLS/apksigner" verify --verbose --print-certs out/MR1-TAAA.apk 2>&1)"
           printf '%s\n' "$VERIFY_OUT"
 
-          RAW_SHA256="$(printf '%s\n' "$VERIFY_OUT" | grep -m1 'Signer #1 certificate SHA-256 digest:' | sed 's/.*digest:[[:space:]]*//' | tr -d '[:space:]' || true)"
+          # Support all apksigner output formats across build-tools 34..37
+          # (e.g. "Signer #1 certificate SHA-256 digest: ...", "V2 Signer #1 ..."),
+          # explicitly excluding Source Stamp lines.
+          RAW_SHA256="$(printf '%s\n' "$VERIFY_OUT" \
+            | grep -vi 'source stamp' \
+            | grep -iEm1 'certificate SHA-?256 digest:' \
+            | sed -E 's/.*digest:[[:space:]]*//' \
+            | tr -d '[:space:]' || true)"
           ACTUAL_SHA256="$(printf '%s' "$RAW_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')"
-          if [ -z "$ACTUAL_SHA256" ]; then
-            echo "::error::Could not extract Signer #1 SHA-256 certificate digest from APK."
+          if [ -z "$ACTUAL_SHA256" ] || ! [[ "$ACTUAL_SHA256" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::Could not extract valid 64-hex Signer #1 SHA-256 certificate digest from APK (BUILD_TOOLS=${BUILD_TOOLS})."
+            printf '%s\n' "$VERIFY_OUT" | grep -iE 'signer|sha|digest|verified|error' | head -n 15 | while IFS= read -r ln; do
+              echo "::warning::APKSIGNER: ${ln}"
+            done
             exit 1
           fi
 
