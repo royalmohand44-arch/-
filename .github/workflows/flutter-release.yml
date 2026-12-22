@@ -1,29 +1,38 @@
 name: Build Flutter Android APK & Release
 
+# Manual dispatch ONLY — automatic publishing on push to main is disabled.
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths:
-      - ".github/workflows/flutter-release.yml"
-      - "pubspec.yaml"
-      - "lib/**"
-      - "assets/**"
-      - "android/**"
+    inputs:
+      publish_release:
+        description: "Publish APK & AAB to GitHub Releases (leave false to build & verify artifacts only)"
+        type: boolean
+        required: false
+        default: false
+      expected_sha256:
+        description: "Optional expected Signer #1 SHA-256 fingerprint to verify match with prior release"
+        required: false
+        default: ""
 
-permissions:
-  contents: write
+concurrency:
+  group: flutter-manual-release
+  cancel-in-progress: false
+
+permissions: {}
 
 jobs:
   build-flutter-apk:
     name: Build Flutter Release APK
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Setup Java 17
         uses: actions/setup-java@v5
@@ -71,17 +80,25 @@ jobs:
             exit $RC
           fi
 
-      - name: Prepare signing keystore (if configured in GitHub Secrets)
+      - name: Prepare signing keystore (strict — NO debug fallback)
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 --decode > "${{ runner.temp }}/release.jks"
-            echo "KEYSTORE_FILE=${{ runner.temp }}/release.jks" >> "$GITHUB_ENV"
-            echo "Using private Release Keystore from GitHub Secrets."
-          else
-            echo "::warning::KEYSTORE_BASE64 secret not set. Signing release APK with fallback key."
+          set -euo pipefail
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "::error::Release signing secrets (KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD) must all be set. Refusing to sign a release build with a debug key."
+            exit 1
           fi
+          echo "$KEYSTORE_BASE64" | base64 --decode > "${{ runner.temp }}/release.jks"
+          if [ ! -s "${{ runner.temp }}/release.jks" ]; then
+            echo "::error::Decoded release keystore file is empty."
+            exit 1
+          fi
+          echo "KEYSTORE_FILE=${{ runner.temp }}/release.jks" >> "$GITHUB_ENV"
+          echo "Using private Release Keystore from GitHub Secrets."
 
       - name: Build Flutter Release APK & Google Play App Bundle (AAB)
         env:
@@ -115,6 +132,7 @@ jobs:
       - name: Prepare release APK & AAB files
         id: meta
         run: |
+          set -euo pipefail
           mkdir -p out
           cp build/app/outputs/flutter-apk/app-release.apk out/app-release.apk
           cp build/app/outputs/flutter-apk/app-release.apk out/MR1-TAAA.apk
@@ -123,105 +141,67 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           ls -lh out/
 
-      - name: Verify APK signature, alignment, manifest & ABIs
+      - name: Verify APK signature, SHA-256 fingerprint, alignment, manifest & ABIs
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          EXPECTED_SHA256: ${{ inputs.expected_sha256 }}
         run: |
-          set +e
+          set -euo pipefail
           BUILD_TOOLS="$(ls -d "$ANDROID_HOME/build-tools/"* | sort -V | tail -n 1)"
           APKSIGNER="$BUILD_TOOLS/apksigner"
           ZIPALIGN="$BUILD_TOOLS/zipalign"
           AAPT2="$BUILD_TOOLS/aapt2"
-          echo "::warning::BUILD_TOOLS=$BUILD_TOOLS"
 
-          # Dump manifest badging (package, versionCode, sdkVersion, targetSdkVersion, native-code)
           "$AAPT2" dump badging out/app-release.apk > /tmp/badging.txt 2>&1
-          grep -E "^(package:|sdkVersion:|targetSdkVersion:|native-code:|application-label:|application-debuggable)" /tmp/badging.txt | while IFS= read -r line; do
-            echo "::warning::BADGING: $line"
-          done
-
-          # Check existing signature & alignment
-          "$APKSIGNER" verify --verbose --print-certs out/app-release.apk > /tmp/verify_before.txt 2>&1
-          VERIFY_RC=$?
-          echo "::warning::VERIFY_BEFORE_RC=$VERIFY_RC"
-          grep -E "Verifies|Verified using|Number of signers|Signer #1 certificate DN|Signer #1 certificate SHA-256|ERROR|DOES NOT VERIFY|Missing" /tmp/verify_before.txt | head -n 20 | while IFS= read -r line; do
-            echo "::warning::VERIFY_BEFORE: $line"
-          done
+          "$APKSIGNER" verify --verbose --print-certs out/app-release.apk > /tmp/verify.txt 2>&1
+          cat /tmp/verify.txt
 
           "$ZIPALIGN" -c -v 4 out/app-release.apk > /tmp/align_before.txt 2>&1
           ALIGN_RC=$?
-          echo "::warning::ALIGN_4_BEFORE_RC=$ALIGN_RC"
-          tail -n 3 /tmp/align_before.txt | while IFS= read -r line; do
-            echo "::warning::ALIGN_4_BEFORE: $line"
-          done
+          if [ $ALIGN_RC -ne 0 ]; then
+            echo "::error::APK failed 4-byte zipalign verification!"
+            tail -n 10 /tmp/align_before.txt
+            exit 1
+          fi
 
-          # Check 16KB page alignment (Android 15/16)
-          "$ZIPALIGN" -c -P 16 4 out/app-release.apk > /tmp/align16.txt 2>&1
-          echo "::warning::ALIGN_16K_RC=$?"
-
-          # Check APK internal structure (ABIs, dex, manifest, META-INF)
-          unzip -l out/app-release.apk > /tmp/apk_files.txt
-          echo "::warning::ABIS=$(grep -oE 'lib/[^/]+' /tmp/apk_files.txt | sort -u | tr '\n' ' ')"
-          echo "::warning::DEX_COUNT=$(grep -cE 'classes[0-9]*\.dex$' /tmp/apk_files.txt)"
-          echo "::warning::META_INF=$(grep -oE 'META-INF/[^ ]+' /tmp/apk_files.txt | head -n 10 | tr '\n' ' ')"
-          echo "::warning::HAS_MANIFEST=$(grep -c 'AndroidManifest.xml' /tmp/apk_files.txt)"
-          echo "::warning::HAS_AZAN_RAW=$(grep -c 'res/raw/azan.mp3\|res/.*mp3' /tmp/apk_files.txt)"
-
-          # If missing/invalid signature OR misaligned, zipalign + sign cleanly with v1+v2+v3
-          if [ $VERIFY_RC -ne 0 ] || [ $ALIGN_RC -ne 0 ] || ! grep -q "Verified using v1 scheme (JAR signing): true" /tmp/verify_before.txt || ! grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" /tmp/verify_before.txt; then
-            echo "::warning::Re-aligning and re-signing APK with v1+v2+v3 schemes..."
-            cp out/app-release.apk out/unsigned-tmp.apk
-            # Strip old META-INF signatures before re-aligning/re-signing
-            zip -d out/unsigned-tmp.apk "META-INF/*.SF" "META-INF/*.RSA" "META-INF/*.DSA" "META-INF/*.EC" "META-INF/MANIFEST.MF" >/dev/null 2>&1 || true
-            "$ZIPALIGN" -f -p 4 out/unsigned-tmp.apk out/aligned-tmp.apk
-            if [ -n "${KEYSTORE_FILE:-}" ] && [ -f "${KEYSTORE_FILE:-}" ]; then
-              "$APKSIGNER" sign \
-                --v1-signing-enabled true \
-                --v2-signing-enabled true \
-                --v3-signing-enabled true \
-                --ks "$KEYSTORE_FILE" \
-                --ks-key-alias "$KEY_ALIAS" \
-                --ks-pass "env:KEYSTORE_PASSWORD" \
-                --key-pass "env:KEY_PASSWORD" \
-                --out out/app-release.apk \
-                out/aligned-tmp.apk
-            else
-              KEYSTORE_TMP="$HOME/.android/debug.keystore"
-              if [ ! -f "$KEYSTORE_TMP" ]; then
-                mkdir -p "$HOME/.android"
-                keytool -genkeypair -v -keystore "$KEYSTORE_TMP" \
-                  -storepass android -alias androiddebugkey -keypass android \
-                  -keyalg RSA -keysize 2048 -validity 10000 \
-                  -dname "CN=Android Debug,O=Android,C=US"
-              fi
-              "$APKSIGNER" sign \
-                --v1-signing-enabled true \
-                --v2-signing-enabled true \
-                --v3-signing-enabled true \
-                --ks "$KEYSTORE_TMP" \
-                --ks-key-alias androiddebugkey \
-                --ks-pass pass:android \
-                --key-pass pass:android \
-                --out out/app-release.apk \
-                out/aligned-tmp.apk
-            fi
-            rm -f out/unsigned-tmp.apk out/aligned-tmp.apk
-            cp out/app-release.apk out/MR1-TAAA.apk
-
-            "$APKSIGNER" verify --verbose --print-certs out/app-release.apk > /tmp/verify_after.txt 2>&1
-            AFTER_RC=$?
-            echo "::warning::VERIFY_AFTER_RC=$AFTER_RC"
-            grep -E "Verifies|Verified using|Signer #1 certificate SHA-256|ERROR|DOES NOT VERIFY" /tmp/verify_after.txt | head -n 15 | while IFS= read -r line; do
-              echo "::warning::VERIFY_AFTER: $line"
+          # Extract exact Signer #1 SHA-256 digest (public certificate hash, not a secret).
+          # Support all apksigner output formats across build-tools 34..37, excluding Source Stamp lines.
+          RAW_SHA256="$(grep -vi 'source stamp' /tmp/verify.txt \
+            | grep -iEm1 'certificate SHA-?256 digest:' \
+            | sed -E 's/.*digest:[[:space:]]*//' \
+            | tr -d '[:space:]' || true)"
+          ACTUAL_SHA256="$(printf '%s' "$RAW_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          if [ -z "$ACTUAL_SHA256" ] || ! [[ "$ACTUAL_SHA256" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::Could not extract valid 64-hex Signer #1 certificate SHA-256 digest from apksigner output (BUILD_TOOLS=${BUILD_TOOLS})!"
+            grep -iE 'signer|sha|digest|verified|error' /tmp/verify.txt | head -n 15 | while IFS= read -r ln; do
+              echo "::warning::APKSIGNER: ${ln}"
             done
-            if [ $AFTER_RC -ne 0 ]; then
-              echo "::error::APK failed apksigner verification after re-signing!"
+            exit 1
+          fi
+
+          echo "::notice::APK_SIGNER_SHA256=${ACTUAL_SHA256}"
+          {
+            echo "### Release APK Verification"
+            echo "- **Signer #1 SHA-256:** \`${ACTUAL_SHA256}\`"
+            echo "- **Package / Version:** \`$(grep -m1 '^package:' /tmp/badging.txt || echo unknown)\`"
+            echo "- **Signature Schemes:**"
+            grep -E 'Verified using v[123] scheme' /tmp/verify.txt | sed 's/^/  - /'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          # Having signing secrets configured does NOT prove certificate identity
+          # with previously distributed releases — verify SHA-256 explicitly.
+          NORM_EXPECTED="$(printf '%s' "$EXPECTED_SHA256" | tr -d ':' | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')"
+          if [ -n "$NORM_EXPECTED" ]; then
+            if [ "$ACTUAL_SHA256" != "$NORM_EXPECTED" ]; then
+              echo "::error::APK signing certificate SHA-256 MISMATCH! Expected '${NORM_EXPECTED}' but got '${ACTUAL_SHA256}'. Aborting before upload/publish."
               exit 1
             fi
+            echo "Verified: APK SHA-256 matches expected prior release fingerprint."
+          else
+            echo "::warning::expected_sha256 was not provided. Secret presence alone does NOT guarantee this certificate matches prior published APKs — compare the SHA-256 fingerprint above against the installed/published APK before distributing."
           fi
-          set -e
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
@@ -237,7 +217,8 @@ jobs:
           path: out/app-release.aab
           retention-days: 90
 
-      - name: Publish Release (APK & Google Play AAB)
+      - name: Publish Release (APK & Google Play AAB — opt-in only)
+        if: ${{ inputs.publish_release == true }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ steps.meta.outputs.version }}
@@ -245,10 +226,8 @@ jobs:
           TAG="v${VERSION}"
           NOTES=$(cat <<EOF
           - **طاعة | TAA'A v${VERSION}** — تطوير وتصميم **MR1 | مهند**.
-          - جاهز للنشر على **Google Play** (إزالة محدث APK الداخلي وFileProvider وإضافة حزمة **app-release.aab**).
-          - إعدادات متقدمة وموسّعة (القراءة والمصحف، لون الورق الافتراضي، إبقاء الشاشة مضاءة، الاهتزاز التفاعلي، المذهب الفقهي، تذكيرات الصيام والأيام المباركة، التمرير التلقائي للأذكار، وبطاقة حول التطبيق والمطور).
-          - إصلاحات في صفحة القرآن (مزامنة آخر صفحة، بحث عربي مطبّع، تصفية السور والأجزاء والقفز السريع للصفحة) وخطأ حساب نسبة الختمة (`30 جزء`) وحماية من الأخطاء في الأذكار والقارئ.
-          - جميع الصور الفوتوغرافية الحقيقية مضمّنة محلياً بصيغة WebP وتعمل دون إنترنت.
+          - جاهز للنشر على **Google Play** (حزمة **app-release.aab**) وملف **MR1-TAAA.apk**.
+          - جميع الأصول المدمجة تعمل دون إنترنت.
           EOF
           )
           if gh release view "$TAG" >/dev/null 2>&1; then

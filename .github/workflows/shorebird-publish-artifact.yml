@@ -1,0 +1,203 @@
+name: Shorebird Publish Verified Release Artifact (TAAA-APK)
+
+# Manual dispatch ONLY — publishes an ALREADY-BUILT, Shorebird-registered release
+# artifact to royalmohand44-arch/TAAA-APK WITHOUT re-running `shorebird release android`.
+# Useful when a baseline release succeeded with publish_to_taaa_apk=false.
+on:
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: "GitHub Actions run ID containing the verified Shorebird release artifact (e.g. 51162412740)"
+        required: true
+      artifact_name:
+        description: "Artifact name to download (e.g. MR1-TAAA-Shorebird-Release-2.14.0; DRY-RUN artifacts are rejected)"
+        required: true
+      version:
+        description: "Expected app versionName (e.g. 2.14.0)"
+        required: true
+      build_number:
+        description: "Expected app versionCode / build number (e.g. 20)"
+        required: true
+      expected_sha256:
+        description: "Expected Signer #1 SHA-256 certificate fingerprint (recommended for continuity check)"
+        required: false
+        default: ""
+      release_notes:
+        description: "Release notes shown on TAAA-APK GitHub Release"
+        required: false
+        default: "إصدار كامل متوافق مع تحديثات Shorebird OTA."
+      publish_to_taaa_apk:
+        description: "Publish verified APK & AAB to royalmohand44-arch/TAAA-APK (false = verify artifact only)"
+        type: boolean
+        required: false
+        default: false
+
+concurrency:
+  group: shorebird-publish-artifact
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  verify-and-publish:
+    name: Verify & Publish Shorebird Release Artifact
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+
+    steps:
+      - name: Validate inputs (reject DRY-RUN artifacts)
+        env:
+          SOURCE_RUN_ID: ${{ inputs.source_run_id }}
+          ARTIFACT_NAME: ${{ inputs.artifact_name }}
+          VERSION: ${{ inputs.version }}
+          BUILD: ${{ inputs.build_number }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$SOURCE_RUN_ID" =~ ^[0-9]+$ ]]; then
+            echo "::error::Invalid source_run_id '${SOURCE_RUN_ID}'. Expected a numeric GitHub Actions run ID."
+            exit 1
+          fi
+          if [ -z "$ARTIFACT_NAME" ]; then
+            echo "::error::artifact_name is required."
+            exit 1
+          fi
+          if printf '%s' "$ARTIFACT_NAME" | grep -iq 'dry-run'; then
+            echo "::error::Refusing to publish DRY-RUN artifact '${ARTIFACT_NAME}'. Only a registered Shorebird release artifact may be published."
+            exit 1
+          fi
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Invalid version '${VERSION}'. Expected MAJOR.MINOR.PATCH (e.g. 2.14.0)."
+            exit 1
+          fi
+          if ! [[ "$BUILD" =~ ^[0-9]+$ ]]; then
+            echo "::error::Invalid build_number '${BUILD}'. Expected digits only (e.g. 20)."
+            exit 1
+          fi
+          echo "Validated inputs: run=${SOURCE_RUN_ID}, artifact=${ARTIFACT_NAME}, version=${VERSION}+${BUILD}"
+
+      - name: Download verified release artifact from source run
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.artifact_name }}
+          path: out
+          run-id: ${{ inputs.source_run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Re-verify APK/AAB integrity, version, package ID & SHA-256 fingerprint
+        env:
+          VERSION: ${{ inputs.version }}
+          BUILD: ${{ inputs.build_number }}
+          EXPECTED_SHA256: ${{ inputs.expected_sha256 }}
+          SOURCE_RUN_ID: ${{ inputs.source_run_id }}
+          ARTIFACT_NAME: ${{ inputs.artifact_name }}
+        run: |
+          set -euo pipefail
+          for f in out/MR1-TAAA.apk out/app-release.apk out/app-release.aab; do
+            if [ ! -s "$f" ]; then
+              echo "::error::Required release file missing or empty: ${f}"
+              exit 1
+            fi
+          done
+          if ! cmp -s out/MR1-TAAA.apk out/app-release.apk; then
+            echo "::error::out/MR1-TAAA.apk and out/app-release.apk are not byte-identical."
+            exit 1
+          fi
+
+          ls -lh out/
+          BUILD_TOOLS="$(ls -d "$ANDROID_HOME/build-tools/"* | sort -V | tail -n 1)"
+
+          BADGING="$("$BUILD_TOOLS/aapt2" dump badging out/MR1-TAAA.apk)"
+          printf '%s\n' "$BADGING" | grep -E "^(package:|targetSdkVersion:|native-code:|application-label:)"
+
+          PKG_LINE="$(printf '%s\n' "$BADGING" | grep -m1 '^package:')"
+          if ! printf '%s' "$PKG_LINE" | grep -q "name='app.mr1.taaa'"; then
+            echo "::error::Unexpected package name in APK: ${PKG_LINE}"
+            exit 1
+          fi
+          if ! printf '%s' "$PKG_LINE" | grep -q "versionName='${VERSION}'"; then
+            echo "::error::APK versionName does not match expected '${VERSION}': ${PKG_LINE}"
+            exit 1
+          fi
+          if ! printf '%s' "$PKG_LINE" | grep -q "versionCode='${BUILD}'"; then
+            echo "::error::APK versionCode does not match expected '${BUILD}': ${PKG_LINE}"
+            exit 1
+          fi
+
+          VERIFY_OUT="$("$BUILD_TOOLS/apksigner" verify --verbose --print-certs out/MR1-TAAA.apk 2>&1)"
+          printf '%s\n' "$VERIFY_OUT"
+
+          RAW_SHA256="$(printf '%s\n' "$VERIFY_OUT" \
+            | grep -vi 'source stamp' \
+            | grep -iEm1 'certificate SHA-?256 digest:' \
+            | sed -E 's/.*digest:[[:space:]]*//' \
+            | tr -d '[:space:]' || true)"
+          ACTUAL_SHA256="$(printf '%s' "$RAW_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          if [ -z "$ACTUAL_SHA256" ] || ! [[ "$ACTUAL_SHA256" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::Could not extract valid 64-hex Signer #1 SHA-256 certificate digest from APK (BUILD_TOOLS=${BUILD_TOOLS})."
+            printf '%s\n' "$VERIFY_OUT" | grep -iE 'signer|sha|digest|verified|error' | head -n 15 | while IFS= read -r ln; do
+              echo "::warning::APKSIGNER: ${ln}"
+            done
+            exit 1
+          fi
+
+          echo "::notice::APK_PACKAGE=app.mr1.taaa"
+          echo "::notice::APK_VERSION=${VERSION}+${BUILD}"
+          echo "::notice::APK_SIGNER_SHA256=${ACTUAL_SHA256}"
+          echo "::notice::APK_BYTES=$(stat -c%s out/MR1-TAAA.apk)"
+          echo "::notice::AAB_BYTES=$(stat -c%s out/app-release.aab)"
+
+          NORMALIZED_EXPECTED="$(printf '%s' "$EXPECTED_SHA256" | tr -d ':' | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')"
+          if [ -n "$NORMALIZED_EXPECTED" ]; then
+            if [ "$ACTUAL_SHA256" != "$NORMALIZED_EXPECTED" ]; then
+              echo "::error::APK signing certificate SHA-256 mismatch! Expected '${NORMALIZED_EXPECTED}', got '${ACTUAL_SHA256}'."
+              exit 1
+            fi
+            MATCH_STATUS="VERIFIED"
+            echo "::notice::APK_FINGERPRINT_MATCH=VERIFIED"
+          else
+            MATCH_STATUS="Not checked (expected_sha256 omitted)"
+            echo "::warning::expected_sha256 was not provided. Verify the fingerprint above before publishing."
+          fi
+
+          {
+            echo "### Shorebird Artifact Verification"
+            echo "- **Source Run:** \`${SOURCE_RUN_ID}\`"
+            echo "- **Artifact:** \`${ARTIFACT_NAME}\`"
+            echo "- **Package:** \`app.mr1.taaa\`"
+            echo "- **Version:** \`${VERSION}+${BUILD}\`"
+            echo "- **APK Size:** \`$(stat -c%s out/MR1-TAAA.apk)\` bytes"
+            echo "- **AAB Size:** \`$(stat -c%s out/app-release.aab)\` bytes"
+            echo "- **APK Signer #1 SHA-256:** \`${ACTUAL_SHA256}\`"
+            echo "- **Fingerprint Match:** ${MATCH_STATUS}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish Release to royalmohand44-arch/TAAA-APK
+        if: ${{ inputs.publish_to_taaa_apk == true }}
+        env:
+          GH_TOKEN: ${{ secrets.TAAA_APK_REPO_TOKEN }}
+          VERSION: ${{ inputs.version }}
+          BUILD: ${{ inputs.build_number }}
+          NOTES: ${{ inputs.release_notes }}
+        run: |
+          set -euo pipefail
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::TAAA_APK_REPO_TOKEN secret (scoped fine-grained PAT with Contents write on TAAA-APK only) is required to publish."
+            exit 1
+          fi
+          TAG="v${VERSION}"
+          BODY="$(printf -- "- **طاعة | TAA'A v%s (Build %s)** — إصدار كامل متوافق مع **Shorebird OTA**\n- %s\n- تطوير وتصميم: **MR1 | مهند**\n" "$VERSION" "$BUILD" "$NOTES")"
+          ASSETS="out/MR1-TAAA.apk out/app-release.apk out/app-release.aab"
+          if gh release view "$TAG" --repo royalmohand44-arch/TAAA-APK >/dev/null 2>&1; then
+            gh release upload "$TAG" $ASSETS --repo royalmohand44-arch/TAAA-APK --clobber
+            gh release edit "$TAG" --repo royalmohand44-arch/TAAA-APK --title "طاعة | TAA'A v${VERSION}" --notes "$BODY" --latest
+          else
+            gh release create "$TAG" $ASSETS \
+              --repo royalmohand44-arch/TAAA-APK \
+              --title "طاعة | TAA'A v${VERSION}" \
+              --notes "$BODY" \
+              --latest
+          fi
+          echo "::notice::PUBLISHED_TAAA_APK_TAG=${TAG}"
