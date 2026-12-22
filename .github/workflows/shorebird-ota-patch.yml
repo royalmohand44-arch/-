@@ -15,6 +15,11 @@ on:
         description: "Shorebird track (stable, beta, staging)"
         required: false
         default: "stable"
+      dry_run:
+        description: "Run Shorebird with --dry-run (builds & validates patch without uploading)"
+        type: boolean
+        required: false
+        default: true
 
 concurrency:
   group: shorebird-ota-patch
@@ -299,16 +304,31 @@ jobs:
           REL_VER: ${{ inputs.release_version }}
           TRACK: ${{ inputs.track }}
           BASELINE_REF: ${{ inputs.baseline_ref }}
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
           set -euo pipefail
-          echo "Publishing patch for release-version=${REL_VER} on track=${TRACK}..."
+          SB_VER="$(shorebird --version 2>/dev/null | head -n 1 || echo unknown)"
+          echo "Shorebird CLI: ${SB_VER}"
+
           # Do NOT pass --allow-native-diffs, --allow-asset-diffs, or --allow-build-flag-diffs.
-          shorebird patch android \
-            --release-version="$REL_VER" \
-            --track="$TRACK" \
-            -- --no-tree-shake-icons | tee /tmp/patch_output.txt
+          ARGS=(patch android --release-version="$REL_VER" --track="$TRACK")
+          if [ "$DRY_RUN" = "true" ]; then
+            if ! shorebird patch --help 2>&1 | grep -q -- '--dry-run'; then
+              echo "::error::Installed Shorebird CLI does not advertise '--dry-run' on 'shorebird patch'. Aborting to prevent publishing an unintended patch."
+              exit 1
+            fi
+            ARGS+=(--dry-run)
+            echo "Running dry-run validation (NO patch will be uploaded): shorebird ${ARGS[*]}"
+          else
+            echo "Publishing patch for release-version=${REL_VER} on track=${TRACK}..."
+          fi
+          ARGS+=(-- --no-tree-shake-icons)
+
+          shorebird "${ARGS[@]}" | tee /tmp/patch_output.txt
           {
             echo "### Shorebird OTA Patch Result"
+            echo "- **Shorebird CLI:** \`${SB_VER}\`"
+            echo "- **Dry Run:** \`${DRY_RUN}\`"
             echo "- **Target release:** \`${REL_VER}\`"
             echo "- **Baseline ref:** \`${BASELINE_REF}\`"
             echo "- **Track:** \`${TRACK}\`"

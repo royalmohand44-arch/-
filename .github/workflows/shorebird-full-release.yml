@@ -17,6 +17,11 @@ on:
         type: boolean
         required: false
         default: false
+      dry_run:
+        description: "Run Shorebird with --dry-run (builds & verifies locally; creates NO release on Shorebird and blocks publishing)"
+        type: boolean
+        required: false
+        default: true
       expected_sha256:
         description: "Optional expected Signer #1 SHA-256 fingerprint to verify continuity with prior published APK"
         required: false
@@ -242,19 +247,41 @@ jobs:
           shorebird flutter test
 
       - name: Build Shorebird Android Release (AAB baseline + APK in one command)
+        id: build
         env:
           SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           FLUTTER_VER: ${{ inputs.flutter_version }}
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
           set -euo pipefail
+          SB_VER="$(shorebird --version 2>/dev/null | head -n 1 || echo unknown)"
+          FL_VER="$(shorebird flutter --version 2>/dev/null | head -n 1 || echo unknown)"
+          echo "Shorebird CLI: ${SB_VER}"
+          echo "Shorebird Flutter: ${FL_VER}"
+          echo "::notice::SHOREBIRD_CLI=${SB_VER}"
+          echo "::notice::SHOREBIRD_FLUTTER=${FL_VER}"
+          {
+            echo "### Shorebird Toolchain & Mode"
+            echo "- **Shorebird CLI:** \`${SB_VER}\`"
+            echo "- **Shorebird Flutter:** \`${FL_VER}\`"
+            echo "- **Dry Run:** \`${DRY_RUN}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
           # In Shorebird CLI, `--artifact=apk` builds BOTH the baseline AAB and the APK
           # in a single release registration (calling `shorebird release android` twice
           # for the same version fails with "release already exists").
-          # Shorebird-owned flags such as `--flutter-version` MUST appear BEFORE `--`.
+          # Shorebird-owned flags such as `--flutter-version` and `--dry-run` MUST appear BEFORE `--`.
           ARGS=(release android --artifact=apk)
+          if [ "$DRY_RUN" = "true" ]; then
+            if ! shorebird release --help 2>&1 | grep -q -- '--dry-run'; then
+              echo "::error::Installed Shorebird CLI does not advertise '--dry-run' on 'shorebird release'. Aborting to prevent creating an unintended release."
+              exit 1
+            fi
+            ARGS+=(--dry-run)
+          fi
           if [ -n "$FLUTTER_VER" ]; then
             if ! [[ "$FLUTTER_VER" =~ ^(system|fvm|[0-9]+\.[0-9]+\.[0-9]+([+-][0-9A-Za-z.-]+)?)$ ]]; then
               echo "::error::Invalid flutter_version input '${FLUTTER_VER}'. Expected a semantic version (e.g. 3.38.7), 'system', or 'fvm'."
@@ -334,12 +361,12 @@ jobs:
       - name: Upload verified artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: MR1-TAAA-Shorebird-Release-${{ steps.meta.outputs.version }}
+          name: MR1-TAAA-Shorebird-${{ inputs.dry_run && 'DRY-RUN' || 'Release' }}-${{ steps.meta.outputs.version }}
           path: out/
           retention-days: 90
 
       - name: Publish Release to royalmohand44-arch/TAAA-APK (optional)
-        if: ${{ inputs.publish_to_taaa_apk == true }}
+        if: ${{ inputs.publish_to_taaa_apk == true && inputs.dry_run != true }}
         env:
           GH_TOKEN: ${{ secrets.TAAA_APK_REPO_TOKEN }}
           VERSION: ${{ steps.meta.outputs.version }}
