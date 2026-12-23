@@ -82,13 +82,13 @@ class AppColors {
       switch (palette) {
         case AppPalette.emerald:
           return const AppColors(
-            bg: Color(0xFF1A1B1E),
-            card: Color(0xFF24262B),
-            text: Color(0xFFF2F3F5),
-            muted: Color(0xFFA4A9B3),
-            line: Color(0xFF34373E),
-            main: Color(0xFFE0E3E8),
-            soft: Color(0xFF2E3138),
+            bg: Color(0xFF1F2127),
+            card: Color(0xFF282B33),
+            text: Color(0xFFF3F4F6),
+            muted: Color(0xFFA9AFBA),
+            line: Color(0xFF393D47),
+            main: Color(0xFFE4E7EC),
+            soft: Color(0xFF313540),
             gold: Color(0xFFE8C57A),
             isDark: true,
           );
@@ -134,17 +134,17 @@ class AppColors {
 }
 
 class AppGradients {
-  /// Living soft-obsidian gradient (dark) or pearlescent alabaster gradient (light)
-  /// so surfaces feel vibrant and dimensional rather than flat solid tones.
+  /// Living soft-light-black gradient with subtle atmospheric lift (dark) or
+  /// pearlescent alabaster gradient (light) so surfaces feel smooth & deep.
   static LinearGradient scaffold(AppColors c) => LinearGradient(
         begin: Alignment.topRight,
         end: Alignment.bottomLeft,
-        stops: const [0.0, 0.45, 1.0],
+        stops: const [0.0, 0.48, 1.0],
         colors: c.isDark
             ? const [
-                Color(0xFF2A2D35),
-                Color(0xFF1C1E23),
-                Color(0xFF131418),
+                Color(0xFF2D313A),
+                Color(0xFF22252C),
+                Color(0xFF181A20),
               ]
             : const [
                 Color(0xFFFAFAFC),

@@ -90,6 +90,40 @@ class _HisnChapter {
   });
 }
 
+/// Opens one of the 4 primary adhkar chapters ('morning', 'evening', 'sleep',
+/// 'after_prayer') directly from anywhere in the app (e.g. Home check-in card).
+Future<void> openPrimaryAdhkarByKey(BuildContext context, String key) async {
+  _PrimaryAdhkarCard? card;
+  for (final c in _kPrimaryCards) {
+    if (c.key == key) {
+      card = c;
+      break;
+    }
+  }
+  if (card == null) return;
+  final services = AppServices.of(context);
+  final items = services.repo.hisn
+      .where((h) => h.normalizedName == card!.hisnNormalizedName)
+      .toList();
+  await Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (_) => AdhkarChapterScreen(
+        title: card!.title,
+        items: items,
+        heroAsset: card.assetPath,
+        heroAlignment: card.alignment,
+        heroIcon: card.fallbackIcon,
+        initialDone: const <int>{},
+        onDoneChanged: (updated) {
+          if (items.isNotEmpty && updated.length >= items.length) {
+            services.settings.setAdhkarLogged(key, true);
+          }
+        },
+      ),
+    ),
+  );
+}
+
 class AdhkarScreen extends StatefulWidget {
   const AdhkarScreen({super.key});
 

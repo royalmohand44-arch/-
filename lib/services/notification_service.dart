@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 import '../data/adhan_voices.dart';
+import '../data/voice_dhikr.dart';
 import 'hijri_service.dart';
 import 'prayer_service.dart';
 import 'settings_service.dart';
@@ -107,6 +108,19 @@ class NotificationService {
           enableVibration: true,
         ),
       );
+      for (final item in kVoiceDhikrCatalog) {
+        await androidImpl?.createNotificationChannel(
+          AndroidNotificationChannel(
+            item.channelId,
+            'ذكر صوتي: ${item.shortTitle}',
+            description: 'تذكير يومي بصوت حقيقي — ${item.shortTitle}',
+            importance: Importance.high,
+            sound: RawResourceAndroidNotificationSound(item.rawName),
+            playSound: true,
+            enableVibration: true,
+          ),
+        );
+      }
       try {
         await AndroidAlarmManager.initialize();
       } catch (_) {}
@@ -541,6 +555,8 @@ class NotificationService {
       prayerService: prayerService,
     );
 
+    await scheduleVoiceDhikrReminders(settings);
+
     // Schedule native SYSTEM_ALERT_WINDOW Adhan overlay alarms on Android ONLY
     // when overlay permission is granted; otherwise cancel overlay alarms so
     // zonedSchedule remains the sole source of exact-prayer notifications.
@@ -576,6 +592,118 @@ class NotificationService {
         }
       } catch (_) {}
     }
+  }
+
+  /// Schedules customizable daily real-voice dhikr reminders across the user's
+  /// active waking window using collision-free IDs in 6000..6599.
+  Future<void> scheduleVoiceDhikrReminders(SettingsService settings) async {
+    await init();
+    const prefsKey = 'taaa_voice_dhikr_scheduled_ids';
+    final prefs = await SharedPreferences.getInstance();
+    final oldIds = prefs.getStringList(prefsKey) ?? const [];
+    for (final rawId in oldIds) {
+      final parsed = int.tryParse(rawId);
+      if (parsed != null) {
+        try {
+          await _plugin.cancel(parsed);
+        } catch (_) {}
+      }
+    }
+
+    if (!settings.notifEnabled || !settings.voiceDhikrEnabled) {
+      await prefs.setStringList(prefsKey, const []);
+      return;
+    }
+
+    final now = DateTime.now();
+    final startMin = settings.voiceDhikrStartHour * 60;
+    final endMin = settings.voiceDhikrEndHour * 60;
+    final windowSpan = (endMin - startMin).clamp(120, 18 * 60);
+
+    // Build an evenly interleaved list of dhikr items for natural variety.
+    final queues = <List<VoiceDhikrItem>>[];
+    for (final item in kVoiceDhikrCatalog) {
+      final count = settings.voiceDhikrCountFor(item.id);
+      if (count > 0) {
+        queues.add(List<VoiceDhikrItem>.filled(count, item));
+      }
+    }
+    final dailySequence = <VoiceDhikrItem>[];
+    var added = true;
+    while (added && dailySequence.length < 100) {
+      added = false;
+      for (final q in queues) {
+        if (q.isNotEmpty && dailySequence.length < 100) {
+          dailySequence.add(q.removeLast());
+          added = true;
+        }
+      }
+    }
+
+    if (dailySequence.isEmpty) {
+      await prefs.setStringList(prefsKey, const []);
+      return;
+    }
+
+    final newIds = <String>[];
+    var nextId = 6000;
+    final total = dailySequence.length;
+
+    for (var dayOffset = 0; dayOffset < 2; dayOffset++) {
+      final baseDate =
+          DateTime(now.year, now.month, now.day).add(Duration(days: dayOffset));
+      for (var i = 0; i < total; i++) {
+        if (nextId > 6599) break;
+        final item = dailySequence[i];
+        final offsetMin = total == 1
+            ? (windowSpan ~/ 2)
+            : ((i * windowSpan) / (total - 1)).round().clamp(0, windowSpan);
+        final fireAt = baseDate.add(Duration(minutes: startMin + offsetMin));
+        if (!fireAt.isAfter(now.add(const Duration(seconds: 20)))) continue;
+
+        final id = nextId++;
+        try {
+          await _plugin.zonedSchedule(
+            id,
+            item.shortTitle,
+            item.arabicText,
+            tz.TZDateTime.from(fireAt, tz.local),
+            NotificationDetails(
+              android: AndroidNotificationDetails(
+                item.channelId,
+                'ذكر صوتي: ${item.shortTitle}',
+                importance: Importance.high,
+                priority: Priority.high,
+                sound: RawResourceAndroidNotificationSound(item.rawName),
+                playSound: true,
+                enableVibration: true,
+                color: _kNotifAccent,
+                subText: 'ذكر يومي بصوت حقيقي',
+                largeIcon: const DrawableResourceAndroidBitmap(
+                    'ic_notification_large'),
+                styleInformation: BigTextStyleInformation(
+                  item.arabicText,
+                  contentTitle: item.shortTitle,
+                  summaryText: 'تطبيق طاعة • حصن المسلم',
+                ),
+              ),
+              iOS: const DarwinNotificationDetails(
+                presentAlert: true,
+                presentBanner: true,
+                presentList: true,
+                presentSound: true,
+              ),
+            ),
+            androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+            uiLocalNotificationDateInterpretation:
+                UILocalNotificationDateInterpretation.absoluteTime,
+          );
+          newIds.add('$id');
+        } catch (_) {}
+      }
+    }
+
+    await prefs.setStringList(prefsKey, newIds);
   }
 
   Future<void> showTestNotification(String prayerName) async {

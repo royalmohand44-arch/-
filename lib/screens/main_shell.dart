@@ -5,6 +5,7 @@ import '../services/prayer_service.dart';
 import '../services/update_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/adhan_overlay.dart';
+import '../widgets/ambient_soft_backdrop.dart';
 import '../widgets/floating_pill_nav.dart';
 import '../widgets/mini_audio_bar.dart';
 import '../widgets/top_motion_ribbon.dart';
@@ -174,8 +175,7 @@ class _MainShellState extends State<MainShell> {
     return Scaffold(
       backgroundColor: c.bg,
       extendBody: true,
-      body: DecoratedBox(
-        decoration: BoxDecoration(gradient: AppGradients.scaffold(c)),
+      body: AmbientSoftBackdrop(
         child: Stack(
           children: [
             // Live ambient motion graphic ribbon drifting smoothly across the top edge

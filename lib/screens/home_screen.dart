@@ -7,9 +7,11 @@ import '../data/prayer_calligraphy.dart';
 import '../services/hijri_service.dart';
 import '../services/prayer_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/daily_checkin_cards.dart';
 import '../widgets/floating_pill_nav.dart';
 import '../widgets/living_home_widgets.dart';
 import '../widgets/photo_card.dart';
+import 'adhkar_screen.dart';
 import 'audio_screen.dart';
 import 'hijri_screen.dart';
 import 'khatma_screen.dart';
@@ -557,6 +559,15 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                 ],
+              ),
+              const SizedBox(height: 12),
+
+              // Smart daily check-in cards: "هل صليت...؟" & "هل قرأت أذكار...؟"
+              DailyCheckInSection(
+                now: _now,
+                todayTimes: todayTimes,
+                settings: settings,
+                onOpenAdhkar: (key) => openPrimaryAdhkarByKey(context, key),
               ),
               const SizedBox(height: 12),
 

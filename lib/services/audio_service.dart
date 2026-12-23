@@ -417,6 +417,32 @@ class AudioService extends ChangeNotifier {
     await _player.seek(to);
   }
 
+  /// Plays a bundled short asset clip (e.g. a real-voice dhikr preview).
+  Future<void> playAssetClip({
+    required String id,
+    required String assetPath,
+    required String title,
+    String subtitle = 'تسجيل صوتي حقيقي • حصن المسلم',
+  }) async {
+    onAyahCompleted = null;
+    playingAyahKey = null;
+    isAzan = false;
+    currentId = id;
+    currentTitle = title;
+    currentSubtitle = subtitle;
+    isLoading = true;
+    notifyListeners();
+    try {
+      await _player.stop();
+      await _player.setAsset(assetPath);
+      await _player.play();
+    } catch (_) {
+      isLoading = false;
+      isPlaying = false;
+      notifyListeners();
+    }
+  }
+
   Future<void> stop() async {
     onAyahCompleted = null;
     playingAyahKey = null;

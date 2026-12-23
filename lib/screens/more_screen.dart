@@ -15,6 +15,7 @@ import 'saved_screen.dart';
 import 'settings_screen.dart';
 import 'stats_screen.dart';
 import 'tasbih_screen.dart';
+import 'voice_dhikr_screen.dart';
 
 class _FeaturedMoreCard {
   final IconData icon;
@@ -105,6 +106,12 @@ class MoreScreen extends StatelessWidget {
     ];
 
     final utilityRows = [
+      (
+        Icons.graphic_eq_rounded,
+        'منبّه الذكر الصوتي (بصوت حقيقي)',
+        'تخصيص عدد مرات الصلاة على النبي والاستغفار والتهليل يومياً',
+        const VoiceDhikrScreen(),
+      ),
       (
         Icons.insights_rounded,
         'سجل الطاعة الأسبوعي',

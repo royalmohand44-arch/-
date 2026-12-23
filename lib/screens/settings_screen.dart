@@ -10,6 +10,7 @@ import '../services/update_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/instagram_icon.dart';
 import '../widgets/luxury_toggles.dart';
+import 'voice_dhikr_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -482,6 +483,41 @@ class SettingsScreen extends StatelessWidget {
                         prayerService: services.prayer,
                       );
                     },
+                  ),
+                  const Divider(height: 18),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: c.gold.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(
+                        Icons.graphic_eq_rounded,
+                        color: c.gold,
+                        size: 20,
+                      ),
+                    ),
+                    title: Text(
+                      'منبّه الذكر الصوتي اليومي',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                        color: c.text,
+                      ),
+                    ),
+                    subtitle: Text(
+                      'مفعّل ${settings.totalDailyVoiceDhikrCount} مرة يومياً • صوت حقيقي (حصن المسلم)',
+                      style: TextStyle(fontSize: 11.5, color: c.muted),
+                    ),
+                    trailing: const Icon(Icons.chevron_left_rounded),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const VoiceDhikrScreen(),
+                      ),
+                    ),
                   ),
                 ],
               ),
