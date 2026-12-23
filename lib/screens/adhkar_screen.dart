@@ -93,26 +93,27 @@ class _HisnChapter {
 /// Opens one of the 4 primary adhkar chapters ('morning', 'evening', 'sleep',
 /// 'after_prayer') directly from anywhere in the app (e.g. Home check-in card).
 Future<void> openPrimaryAdhkarByKey(BuildContext context, String key) async {
-  _PrimaryAdhkarCard? card;
+  _PrimaryAdhkarCard? found;
   for (final c in _kPrimaryCards) {
     if (c.key == key) {
-      card = c;
+      found = c;
       break;
     }
   }
-  if (card == null) return;
+  if (found == null) return;
+  final selected = found;
   final services = AppServices.of(context);
   final items = services.repo.hisn
-      .where((h) => h.normalizedName == card!.hisnNormalizedName)
+      .where((h) => h.normalizedName == selected.hisnNormalizedName)
       .toList();
   await Navigator.of(context).push(
     MaterialPageRoute(
       builder: (_) => AdhkarChapterScreen(
-        title: card!.title,
+        title: selected.title,
         items: items,
-        heroAsset: card.assetPath,
-        heroAlignment: card.alignment,
-        heroIcon: card.fallbackIcon,
+        heroAsset: selected.assetPath,
+        heroAlignment: selected.alignment,
+        heroIcon: selected.fallbackIcon,
         initialDone: const <int>{},
         onDoneChanged: (updated) {
           if (items.isNotEmpty && updated.length >= items.length) {

@@ -625,7 +625,7 @@ class NotificationService {
     for (final item in kVoiceDhikrCatalog) {
       final count = settings.voiceDhikrCountFor(item.id);
       if (count > 0) {
-        queues.add(List<VoiceDhikrItem>.filled(count, item));
+        queues.add(List<VoiceDhikrItem>.filled(count, item, growable: true));
       }
     }
     final dailySequence = <VoiceDhikrItem>[];
