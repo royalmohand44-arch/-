@@ -596,9 +596,9 @@ class _HomeScreenState extends State<HomeScreen> {
               if (settings.showDailyAyahCard) ...[
                 const SizedBox(height: 14),
 
-                // Daily ayah card with gentle living golden sheen sweep (tap to open in Mushaf!)
-                LivingSheenCard(
-                  borderRadius: 22,
+                // Daily ayah card (clean, zero sheen animation)
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(22),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(22),
                     onTap: () => Navigator.of(context).push(
@@ -853,7 +853,31 @@ class _HomeScreenState extends State<HomeScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         child: Row(
           children: [
-            LivingPrayerRing(logged: logged),
+            SizedBox(
+              width: 46,
+              height: 46,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  CircularProgressIndicator(
+                    value: (logged / 5).clamp(0.0, 1.0),
+                    strokeWidth: 4,
+                    backgroundColor: c.soft,
+                    valueColor: AlwaysStoppedAnimation(
+                      logged >= 5 ? c.gold : c.main,
+                    ),
+                  ),
+                  Text(
+                    '$logged/5',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w800,
+                      color: c.text,
+                    ),
+                  ),
+                ],
+              ),
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
