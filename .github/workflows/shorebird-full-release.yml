@@ -258,8 +258,20 @@ jobs:
         run: |
           set -euo pipefail
           "$FLUTTER_BIN" pub get
-          "$FLUTTER_BIN" analyze --no-fatal-infos --no-fatal-warnings
-          "$FLUTTER_BIN" test
+          if ! ANALYZE_OUT="$("$FLUTTER_BIN" analyze --no-fatal-infos --no-fatal-warnings 2>&1)"; then
+            echo "$ANALYZE_OUT"
+            while IFS= read -r line; do
+              [ -n "$line" ] && echo "::error title=flutter_analyze::$line"
+            done <<< "$(echo "$ANALYZE_OUT" | grep -E "error •|error -" | head -n 20)"
+            exit 1
+          fi
+          echo "$ANALYZE_OUT"
+          if ! TEST_OUT="$("$FLUTTER_BIN" test 2>&1)"; then
+            echo "$TEST_OUT"
+            echo "::error title=flutter_test::$(echo "$TEST_OUT" | tail -n 10 | tr '\n' ' ')"
+            exit 1
+          fi
+          echo "$TEST_OUT"
 
       - name: Build Shorebird Android Release (AAB baseline + APK in one command)
         id: build
