@@ -31,23 +31,23 @@ class AppColors {
       switch (palette) {
         case AppPalette.emerald:
           return const AppColors(
-            bg: Color(0xFFF3F6FB),
+            bg: Color(0xFFF4F4F6),
             card: Color(0xFFFFFFFF),
-            text: Color(0xFF0E1E36),
-            muted: Color(0xFF5A6D87),
-            line: Color(0xFFDCE4F0),
-            main: Color(0xFF0F2F57),
-            soft: Color(0xFFE6EEF8),
-            gold: Color(0xFFB88837),
+            text: Color(0xFF1B1C20),
+            muted: Color(0xFF686C75),
+            line: Color(0xFFE2E4E9),
+            main: Color(0xFF2A2C32),
+            soft: Color(0xFFEAEBEF),
+            gold: Color(0xFFC29648),
             isDark: false,
           );
         case AppPalette.royal:
           return const AppColors(
-            bg: Color(0xFFF3F6FB),
+            bg: Color(0xFFF4F4F6),
             card: Color(0xFFFFFFFF),
-            text: Color(0xFF0E1E36),
-            muted: Color(0xFF5A6D87),
-            line: Color(0xFFDCE4F0),
+            text: Color(0xFF1B1C20),
+            muted: Color(0xFF686C75),
+            line: Color(0xFFE2E4E9),
             main: Color(0xFF1D4E89),
             soft: Color(0xFFE6EFF9),
             gold: Color(0xFFC29B38),
@@ -55,26 +55,26 @@ class AppColors {
           );
         case AppPalette.amber:
           return const AppColors(
-            bg: Color(0xFFF3F6FB),
+            bg: Color(0xFFF4F4F6),
             card: Color(0xFFFFFFFF),
-            text: Color(0xFF0E1E36),
-            muted: Color(0xFF5A6D87),
-            line: Color(0xFFDCE4F0),
+            text: Color(0xFF1B1C20),
+            muted: Color(0xFF686C75),
+            line: Color(0xFFE2E4E9),
             main: Color(0xFF9A5B13),
             soft: Color(0xFFFBF1E2),
-            gold: Color(0xFFB88837),
+            gold: Color(0xFFC29648),
             isDark: false,
           );
         case AppPalette.plum:
           return const AppColors(
-            bg: Color(0xFFF3F6FB),
+            bg: Color(0xFFF4F4F6),
             card: Color(0xFFFFFFFF),
-            text: Color(0xFF0E1E36),
-            muted: Color(0xFF5A6D87),
-            line: Color(0xFFDCE4F0),
+            text: Color(0xFF1B1C20),
+            muted: Color(0xFF686C75),
+            line: Color(0xFFE2E4E9),
             main: Color(0xFF6A3D7A),
             soft: Color(0xFFF2EAF5),
-            gold: Color(0xFFB88837),
+            gold: Color(0xFFC29648),
             isDark: false,
           );
       }
@@ -82,50 +82,50 @@ class AppColors {
       switch (palette) {
         case AppPalette.emerald:
           return const AppColors(
-            bg: Color(0xFF081322),
-            card: Color(0xFF102036),
-            text: Color(0xFFF1F5FC),
-            muted: Color(0xFFA9BBD4),
-            line: Color(0xFF203654),
-            main: Color(0xFF7CB2EE),
-            soft: Color(0xFF162C4A),
-            gold: Color(0xFFEFC87B),
+            bg: Color(0xFF1A1B1E),
+            card: Color(0xFF24262B),
+            text: Color(0xFFF2F3F5),
+            muted: Color(0xFFA4A9B3),
+            line: Color(0xFF34373E),
+            main: Color(0xFFE0E3E8),
+            soft: Color(0xFF2E3138),
+            gold: Color(0xFFE8C57A),
             isDark: true,
           );
         case AppPalette.royal:
           return const AppColors(
-            bg: Color(0xFF081322),
-            card: Color(0xFF102036),
-            text: Color(0xFFF1F5FC),
-            muted: Color(0xFFA9BBD4),
-            line: Color(0xFF203654),
+            bg: Color(0xFF1A1B1E),
+            card: Color(0xFF24262B),
+            text: Color(0xFFF2F3F5),
+            muted: Color(0xFFA4A9B3),
+            line: Color(0xFF34373E),
             main: Color(0xFF90C2FA),
-            soft: Color(0xFF1A3352),
+            soft: Color(0xFF1F2B3D),
             gold: Color(0xFFF0CF7B),
             isDark: true,
           );
         case AppPalette.amber:
           return const AppColors(
-            bg: Color(0xFF081322),
-            card: Color(0xFF102036),
-            text: Color(0xFFF1F5FC),
-            muted: Color(0xFFA9BBD4),
-            line: Color(0xFF203654),
+            bg: Color(0xFF1A1B1E),
+            card: Color(0xFF24262B),
+            text: Color(0xFFF2F3F5),
+            muted: Color(0xFFA4A9B3),
+            line: Color(0xFF34373E),
             main: Color(0xFFF0B86C),
-            soft: Color(0xFF3C2B17),
-            gold: Color(0xFFEFC87B),
+            soft: Color(0xFF382C1D),
+            gold: Color(0xFFE8C57A),
             isDark: true,
           );
         case AppPalette.plum:
           return const AppColors(
-            bg: Color(0xFF081322),
-            card: Color(0xFF102036),
-            text: Color(0xFFF1F5FC),
-            muted: Color(0xFFA9BBD4),
-            line: Color(0xFF203654),
+            bg: Color(0xFF1A1B1E),
+            card: Color(0xFF24262B),
+            text: Color(0xFFF2F3F5),
+            muted: Color(0xFFA4A9B3),
+            line: Color(0xFF34373E),
             main: Color(0xFFD1A3E2),
-            soft: Color(0xFF36223E),
-            gold: Color(0xFFEFC87B),
+            soft: Color(0xFF332638),
+            gold: Color(0xFFE8C57A),
             isDark: true,
           );
       }
@@ -139,7 +139,7 @@ class AppTheme {
     final scheme = ColorScheme(
       brightness: dark ? Brightness.dark : Brightness.light,
       primary: c.main,
-      onPrimary: dark ? const Color(0xFF081322) : Colors.white,
+      onPrimary: dark ? const Color(0xFF1A1B1E) : Colors.white,
       secondary: c.gold,
       onSecondary: Colors.white,
       error: const Color(0xFFC0392B),

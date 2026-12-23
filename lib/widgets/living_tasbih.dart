@@ -182,9 +182,9 @@ class _LivingTasbihStrandState extends State<LivingTasbihStrand>
             end: Alignment.bottomCenter,
             colors: c.isDark
                 ? [
-                    const Color(0xFF0A1424),
-                    const Color(0xFF112036),
-                    const Color(0xFF0A1424),
+                    const Color(0xFF1A1B1E),
+                    const Color(0xFF212328),
+                    const Color(0xFF1A1B1E),
                   ]
                 : [
                     const Color(0xFFF6F1E7),
@@ -261,10 +261,10 @@ class _LivingTasbihStrandState extends State<LivingTasbihStrand>
                       end: Alignment.bottomCenter,
                       colors: [
                         c.isDark
-                            ? const Color(0xFF0A1424)
+                            ? const Color(0xFF1A1B1E)
                             : const Color(0xFFF6F1E7),
                         (c.isDark
-                                ? const Color(0xFF0A1424)
+                                ? const Color(0xFF1A1B1E)
                                 : const Color(0xFFF6F1E7))
                             .withValues(alpha: 0.0),
                       ],
@@ -284,10 +284,10 @@ class _LivingTasbihStrandState extends State<LivingTasbihStrand>
                       end: Alignment.topCenter,
                       colors: [
                         c.isDark
-                            ? const Color(0xFF0A1424)
+                            ? const Color(0xFF1A1B1E)
                             : const Color(0xFFF6F1E7),
                         (c.isDark
-                                ? const Color(0xFF0A1424)
+                                ? const Color(0xFF1A1B1E)
                                 : const Color(0xFFF6F1E7))
                             .withValues(alpha: 0.0),
                       ],

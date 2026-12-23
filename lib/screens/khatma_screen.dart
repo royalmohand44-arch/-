@@ -111,8 +111,8 @@ class KhatmaScreen extends StatelessWidget {
                   color: const Color(0xFFEFC87B).withValues(alpha: 0.35),
                 ),
                 scrimColors: [
-                  const Color(0xFF091B32).withValues(alpha: 0.50),
-                  const Color(0xFF060F1F).withValues(alpha: 0.90),
+                  const Color(0xFF212328).withValues(alpha: 0.50),
+                  const Color(0xFF1A1B1E).withValues(alpha: 0.90),
                 ],
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -233,7 +233,7 @@ class KhatmaScreen extends StatelessWidget {
                                     fontSize: 12,
                                     fontWeight: FontWeight.w800,
                                     color: active
-                                        ? const Color(0xFF091B32)
+                                        ? const Color(0xFF212328)
                                         : Colors.white,
                                   ),
                                 ),
@@ -248,7 +248,7 @@ class KhatmaScreen extends StatelessWidget {
                     ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFFEFC87B),
-                        foregroundColor: const Color(0xFF091A31),
+                        foregroundColor: const Color(0xFF212328),
                         padding: const EdgeInsets.symmetric(vertical: 13),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
@@ -433,7 +433,7 @@ class _KhatmaRingPainter extends CustomPainter {
         false,
         Paint()
           ..shader = const LinearGradient(
-            colors: [Color(0xFF7CB2EE), Color(0xFFEFC87B)],
+            colors: [Color(0xFFC4C8D0), Color(0xFFEFC87B)],
           ).createShader(Rect.fromCircle(center: center, radius: radius))
           ..style = PaintingStyle.stroke
           ..strokeCap = StrokeCap.round

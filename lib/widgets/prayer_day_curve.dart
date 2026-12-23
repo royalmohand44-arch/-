@@ -95,11 +95,11 @@ class _PrayerDayCurveCardState extends State<PrayerDayCurveCard>
     final isNightNow = _now.hour >= 18 || _now.hour < 5;
 
     final baseDark = c.isDark
-        ? const Color(0xFF08162A)
-        : const Color(0xFF0D2545);
+        ? const Color(0xFF1A1B1E)
+        : const Color(0xFF212328);
     final baseDeep = c.isDark
-        ? const Color(0xFF050E1C)
-        : const Color(0xFF0A1E38);
+        ? const Color(0xFF1A1B1E)
+        : const Color(0xFF212328);
 
     return Container(
       decoration: BoxDecoration(
@@ -174,7 +174,7 @@ class _PrayerDayCurveCardState extends State<PrayerDayCurveCard>
                     colors: [
                       Colors.black.withValues(alpha: 0.14),
                       Colors.transparent,
-                      const Color(0xFF061121).withValues(alpha: 0.72),
+                      const Color(0xFF1A1B1E).withValues(alpha: 0.72),
                     ],
                   ),
                 ),
@@ -510,7 +510,7 @@ class _PrayerCurvePainter extends CustomPainter {
         ..shader = const LinearGradient(
           begin: Alignment.centerRight,
           end: Alignment.centerLeft,
-          colors: [Color(0xFF78AEEB), Color(0xFFEFC87B)],
+          colors: [Color(0xFFC4C8D0), Color(0xFFEFC87B)],
         ).createShader(Rect.fromLTWH(0, 0, size.width, size.height))
         ..strokeWidth = 3.0
         ..strokeCap = StrokeCap.round
@@ -542,20 +542,20 @@ class _PrayerCurvePainter extends CustomPainter {
         canvas.drawCircle(
           pt,
           2.6,
-          Paint()..color = const Color(0xFF0A1D36),
+          Paint()..color = const Color(0xFF212328),
         );
       } else if (passed) {
         canvas.drawCircle(
           pt,
           4.0,
-          Paint()..color = const Color(0xFF78AEEB),
+          Paint()..color = const Color(0xFFC4C8D0),
         );
       } else {
         canvas.drawCircle(
           pt,
           3.4,
           Paint()
-            ..color = const Color(0xFF0D2340)
+            ..color = const Color(0xFF212328)
             ..style = PaintingStyle.fill,
         );
         canvas.drawCircle(
@@ -571,7 +571,7 @@ class _PrayerCurvePainter extends CustomPainter {
 
     // Live breathing sun/moon orb gliding on the exact current time position
     final orbGlow = Paint()
-      ..color = (isNightNow ? const Color(0xFFA7C7FF) : const Color(0xFFFFDE8A))
+      ..color = (isNightNow ? const Color(0xFFC4C8D0) : const Color(0xFFFFDE8A))
           .withValues(alpha: 0.26 + pulse * 0.14)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 9);
     canvas.drawCircle(orbPt, 12 + pulse * 4, orbGlow);
@@ -580,14 +580,14 @@ class _PrayerCurvePainter extends CustomPainter {
       orbPt,
       6.8,
       Paint()
-        ..color = isNightNow ? const Color(0xFFEBF2FF) : const Color(0xFFFFE59A),
+        ..color = isNightNow ? const Color(0xFFF0F1F4) : const Color(0xFFFFE59A),
     );
     if (isNightNow) {
       // Tiny crescent cutout
       canvas.drawCircle(
         orbPt + const Offset(-2.6, -1.2),
         5.0,
-        Paint()..color = const Color(0xFF091B32),
+        Paint()..color = const Color(0xFF212328),
       );
     } else {
       canvas.drawCircle(

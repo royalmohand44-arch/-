@@ -144,15 +144,15 @@ class _ArabesqueCartouchePainter extends CustomPainter {
     final isDark = paper.computeLuminance() < 0.35;
 
     // Color palette matching the reference's rich emerald/gold harmony
-    final wingBgDark = isDark ? const Color(0xFF0E2544) : const Color(0xFF143A69);
+    final wingBgDark = isDark ? const Color(0xFF212328) : const Color(0xFF282A30);
     final wingBgLight =
-        isDark ? const Color(0xFF123057) : const Color(0xFF1E4C86);
+        isDark ? const Color(0xFF282A30) : const Color(0xFF32353C);
     final vineColor = isDark
         ? const Color(0xFFF3DFAF).withValues(alpha: 0.90)
         : const Color(0xFFFFFCF3);
     final outlineColor = isDark
         ? gold.withValues(alpha: 0.85)
-        : const Color(0xFF0D294D);
+        : const Color(0xFF282A30);
     final plaqueFill = isDark
         ? const Color(0xFF102A24)
         : Color.lerp(paper, const Color(0xFFDCF2E7), 0.28)!;
@@ -176,7 +176,7 @@ class _ArabesqueCartouchePainter extends CustomPainter {
     // 1. Outer cream/gold backing & subtle shadow
     canvas.drawRRect(
       outerRect,
-      Paint()..color = isDark ? const Color(0xFF091A30) : const Color(0xFFFDF8EB),
+      Paint()..color = isDark ? const Color(0xFF212328) : const Color(0xFFFDF8EB),
     );
 
     // 2. Clipped rich arabesque background across the entire bar

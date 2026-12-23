@@ -651,8 +651,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
         .toDouble();
 
     final pillBg = colors.isDark
-        ? const Color(0xFF0E2038).withValues(alpha: 0.94)
-        : const Color(0xFF0D2545).withValues(alpha: 0.95);
+        ? const Color(0xFF212328).withValues(alpha: 0.94)
+        : const Color(0xFF212328).withValues(alpha: 0.95);
 
     Widget actionBtn({
       required IconData icon,

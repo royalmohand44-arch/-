@@ -171,12 +171,12 @@ class _QuranScreenState extends State<QuranScreen> {
                             horizontal: 16, vertical: 14),
                         scrimColors: c.isDark
                             ? [
-                                const Color(0xFF0F294A).withValues(alpha: 0.72),
-                                const Color(0xFF081527).withValues(alpha: 0.88),
+                                const Color(0xFF282A30).withValues(alpha: 0.72),
+                                const Color(0xFF1A1B1E).withValues(alpha: 0.88),
                               ]
                             : [
-                                const Color(0xFF0F2F57).withValues(alpha: 0.62),
-                                const Color(0xFF0B213E).withValues(alpha: 0.84),
+                                const Color(0xFF282A30).withValues(alpha: 0.62),
+                                const Color(0xFF212328).withValues(alpha: 0.84),
                               ],
                         child: Row(
                           children: [

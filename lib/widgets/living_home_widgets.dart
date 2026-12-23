@@ -234,7 +234,7 @@ class _CelestialArcPainter extends CustomPainter {
         ..strokeCap = StrokeCap.round
         ..color = isDay
             ? const Color(0xFFEFC87B)
-            : const Color(0xFFD7E5F5),
+            : const Color(0xFFE2E4E9),
     );
 
     // Horizon endpoints
@@ -244,7 +244,7 @@ class _CelestialArcPainter extends CustomPainter {
 
     // Live sun / moon glowing orb
     final orb = pointAt(progress);
-    final orbColor = isDay ? const Color(0xFFFFD87A) : const Color(0xFFEBF2FC);
+    final orbColor = isDay ? const Color(0xFFFFD87A) : const Color(0xFFF0F1F4);
     canvas.drawCircle(
       orb,
       10,

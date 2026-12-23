@@ -1194,8 +1194,8 @@ class _PrayerScreenState extends State<PrayerScreen>
                 begin: Alignment.topRight,
                 end: Alignment.bottomLeft,
                 colors: c.isDark
-                    ? [const Color(0xFF122E54), const Color(0xFF0E2038)]
-                    : [const Color(0xFF0F2F57), const Color(0xFF0B2240)],
+                    ? [const Color(0xFF282A30), const Color(0xFF212328)]
+                    : [const Color(0xFF282A30), const Color(0xFF212328)],
               ),
             ),
             child: Row(

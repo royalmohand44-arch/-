@@ -86,7 +86,7 @@ class LuxuryToggleTile extends StatelessWidget {
                     ? LinearGradient(
                         colors: c.isDark
                             ? [c.main, c.gold]
-                            : [c.main, const Color(0xFF1B457A)],
+                            : [c.main, const Color(0xFF32353C)],
                       )
                     : null,
                 color: value ? null : (c.isDark ? c.bg : const Color(0xFFE4EAE6)),
@@ -131,7 +131,7 @@ class LuxuryToggleTile extends StatelessWidget {
                       key: ValueKey(value),
                       size: 14,
                       color: value
-                          ? (c.isDark ? const Color(0xFF081322) : c.main)
+                          ? (c.isDark ? const Color(0xFF1A1B1E) : c.main)
                           : const Color(0xFF8A9A95),
                     ),
                   ),
@@ -213,7 +213,7 @@ class LuxuryCheckTile extends StatelessWidget {
                             end: Alignment.bottomLeft,
                             colors: c.isDark
                                 ? [c.main, c.gold]
-                                : [c.main, const Color(0xFF1B457A)],
+                                : [c.main, const Color(0xFF32353C)],
                           )
                         : null,
                     color: checked ? null : c.card,
@@ -242,7 +242,7 @@ class LuxuryCheckTile extends StatelessWidget {
                             Icons.check_rounded,
                             key: const ValueKey('done'),
                             size: 18,
-                            color: c.isDark ? const Color(0xFF081322) : Colors.white,
+                            color: c.isDark ? const Color(0xFF1A1B1E) : Colors.white,
                           )
                         : const SizedBox.shrink(key: ValueKey('empty')),
                   ),
@@ -321,7 +321,7 @@ class LuxuryStatusBadge extends StatelessWidget {
             ? LinearGradient(
                 colors: c.isDark
                     ? [c.main, c.gold]
-                    : [c.main, const Color(0xFF1B457A)],
+                    : [c.main, const Color(0xFF32353C)],
               )
             : null,
         color: active ? null : c.soft,
@@ -346,7 +346,7 @@ class LuxuryStatusBadge extends StatelessWidget {
             Icon(
               icon,
               size: 16,
-              color: c.isDark ? const Color(0xFF081322) : Colors.white,
+              color: c.isDark ? const Color(0xFF1A1B1E) : Colors.white,
             ),
             const SizedBox(width: 6),
           ],
@@ -356,7 +356,7 @@ class LuxuryStatusBadge extends StatelessWidget {
               fontSize: 12.5,
               fontWeight: FontWeight.w800,
               color: active
-                  ? (c.isDark ? const Color(0xFF081322) : Colors.white)
+                  ? (c.isDark ? const Color(0xFF1A1B1E) : Colors.white)
                   : c.main,
             ),
           ),

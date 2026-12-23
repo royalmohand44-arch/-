@@ -257,8 +257,8 @@ class MoreScreen extends StatelessWidget {
                       begin: Alignment.topRight,
                       end: Alignment.bottomLeft,
                       colors: c.isDark
-                          ? const [Color(0xFF10284A), Color(0xFF081426)]
-                          : const [Color(0xFF0F2F57), Color(0xFF0A1F3A)],
+                          ? const [Color(0xFF282A30), Color(0xFF1A1B1E)]
+                          : const [Color(0xFF282A30), Color(0xFF212328)],
                     ),
                     border: Border.all(
                       color: const Color(0xFFEFC87B).withValues(alpha: 0.28),
@@ -330,7 +330,7 @@ class MoreScreen extends StatelessWidget {
                             child: FilledButton.icon(
                               style: FilledButton.styleFrom(
                                 backgroundColor: Colors.white,
-                                foregroundColor: const Color(0xFF0F2F57),
+                                foregroundColor: const Color(0xFF282A30),
                                 padding:
                                     const EdgeInsets.symmetric(vertical: 10),
                               ),
@@ -417,8 +417,8 @@ class _MorePhotoGridCard extends StatelessWidget {
             ),
           ],
           scrimColors: [
-            const Color(0xFF08162A).withValues(alpha: 0.24),
-            const Color(0xFF060F1F).withValues(alpha: 0.88),
+            const Color(0xFF1A1B1E).withValues(alpha: 0.24),
+            const Color(0xFF1A1B1E).withValues(alpha: 0.88),
           ],
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -522,8 +522,8 @@ class _MoreWidePhotoCard extends StatelessWidget {
             width: 0.9,
           ),
           scrimColors: [
-            const Color(0xFF091B32).withValues(alpha: 0.42),
-            const Color(0xFF060F1F).withValues(alpha: 0.88),
+            const Color(0xFF212328).withValues(alpha: 0.42),
+            const Color(0xFF1A1B1E).withValues(alpha: 0.88),
           ],
           child: Row(
             children: [

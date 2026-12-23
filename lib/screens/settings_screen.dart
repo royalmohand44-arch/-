@@ -93,8 +93,8 @@ class SettingsScreen extends StatelessWidget {
                     spacing: 8,
                     runSpacing: 6,
                     children: [
-                      _paletteChip(settings, AppPalette.emerald, 'الكحلي الملكي',
-                          const Color(0xFF0F2F57)),
+                      _paletteChip(settings, AppPalette.emerald, 'الأسود الهادئ',
+                          const Color(0xFF282A30)),
                       _paletteChip(settings, AppPalette.royal, 'الملكي',
                           const Color(0xFF1D4E89)),
                       _paletteChip(settings, AppPalette.amber, 'الكهرماني',
@@ -608,8 +608,8 @@ class SettingsScreen extends StatelessWidget {
                     begin: Alignment.topRight,
                     end: Alignment.bottomLeft,
                     colors: c.isDark
-                        ? [const Color(0xFF10284A), const Color(0xFF0A182D)]
-                        : [const Color(0xFF0F2F57), const Color(0xFF0B2240)],
+                        ? [const Color(0xFF282A30), const Color(0xFF212328)]
+                        : [const Color(0xFF282A30), const Color(0xFF212328)],
                   ),
                   boxShadow: [
                     BoxShadow(
@@ -713,7 +713,7 @@ class SettingsScreen extends StatelessWidget {
                           child: FilledButton.icon(
                             style: FilledButton.styleFrom(
                               backgroundColor: Colors.white,
-                              foregroundColor: const Color(0xFF0F2F57),
+                              foregroundColor: const Color(0xFF282A30),
                             ),
                             onPressed: () => shareTaaaApp(context),
                             icon: const Icon(Icons.share_rounded, size: 18),
