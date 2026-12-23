@@ -83,6 +83,7 @@ class _PrayerScreenState extends State<PrayerScreen>
           'prayerName': 'العصر',
           'prayerIndex': 3,
           'playSound': true,
+          'playDuaa': services.settings.postAdhanDuaaEnabled,
           'voiceName': voice.name,
         },
       );

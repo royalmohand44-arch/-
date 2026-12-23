@@ -28,6 +28,7 @@ class AdhanActivity : Activity() {
         const val EXTRA_PRAYER_NAME = "prayer_name"
         const val EXTRA_PRAYER_INDEX = "prayer_index"
         const val EXTRA_PLAY_SOUND = "play_sound"
+        const val EXTRA_PLAY_DUAA = "play_duaa"
         const val EXTRA_VOICE_NAME = "voice_name"
         const val LOCKSCREEN_NOTIF_ID = 7745
     }
@@ -37,6 +38,7 @@ class AdhanActivity : Activity() {
     private val mainHandler = Handler(Looper.getMainLooper())
     private val autoDismissRunnable = Runnable { finishAndCleanup() }
     private var isAudioPlaying = false
+    private var playDuaaAfterAdhan = true
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -110,6 +112,7 @@ class AdhanActivity : Activity() {
         val prayerName = intent.getStringExtra(EXTRA_PRAYER_NAME) ?: "الصلاة"
         val prayerIndex = intent.getIntExtra(EXTRA_PRAYER_INDEX, -1)
         val playSound = intent.getBooleanExtra(EXTRA_PLAY_SOUND, true)
+        playDuaaAfterAdhan = intent.getBooleanExtra(EXTRA_PLAY_DUAA, true)
         val voiceName = intent.getStringExtra(EXTRA_VOICE_NAME) ?: ""
 
         // Cancel competing prayer notification banners (keep no duplicate sounds)
@@ -156,17 +159,55 @@ class AdhanActivity : Activity() {
         }
 
         mainHandler.removeCallbacks(autoDismissRunnable)
-        mainHandler.postDelayed(autoDismissRunnable, 4 * 60 * 1000L)
+        mainHandler.postDelayed(autoDismissRunnable, 6 * 60 * 1000L)
     }
 
     private fun playAzanSound() {
         releasePlayer()
+        mainHandler.post { viewHandle?.showAdhanPlaying() }
         try {
             val mp = MediaPlayer.create(this, R.raw.azan) ?: return
             mp.setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_ALARM)
                     .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                    .build()
+            )
+            mp.setOnCompletionListener {
+                if (playDuaaAfterAdhan) {
+                    playShaarawiDuaa()
+                } else {
+                    finishAndCleanup()
+                }
+            }
+            mp.setOnErrorListener { _, _, _ ->
+                if (playDuaaAfterAdhan) {
+                    playShaarawiDuaa()
+                } else {
+                    finishAndCleanup()
+                }
+                true
+            }
+            mediaPlayer = mp
+            isAudioPlaying = true
+            mp.start()
+        } catch (_: Exception) {
+            releasePlayer()
+        }
+    }
+
+    private fun playShaarawiDuaa() {
+        releasePlayer()
+        mainHandler.post { viewHandle?.showDuaaPlaying() }
+        try {
+            val mp = MediaPlayer.create(this, R.raw.dua_sharawi) ?: run {
+                finishAndCleanup()
+                return
+            }
+            mp.setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                     .build()
             )
             mp.setOnCompletionListener { finishAndCleanup() }
@@ -178,7 +219,7 @@ class AdhanActivity : Activity() {
             isAudioPlaying = true
             mp.start()
         } catch (_: Exception) {
-            releasePlayer()
+            finishAndCleanup()
         }
     }
 

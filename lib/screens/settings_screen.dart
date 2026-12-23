@@ -468,6 +468,21 @@ class SettingsScreen extends StatelessWidget {
                       );
                     },
                   ),
+                  const Divider(height: 18),
+                  LuxuryToggleTile(
+                    title: 'دعاء ما بعد الأذان (الشعراوي)',
+                    subtitle:
+                        'تشغيل «اللهم رب هذه الدعوة التامة» بصوت الشيخ محمد متولي الشعراوي عقب الأذان تلقائيًا',
+                    icon: Icons.record_voice_over_rounded,
+                    value: settings.postAdhanDuaaEnabled,
+                    onChanged: (v) async {
+                      await settings.setPostAdhanDuaaEnabled(v);
+                      await services.notifications.scheduleDailyPrayers(
+                        settings: settings,
+                        prayerService: services.prayer,
+                      );
+                    },
+                  ),
                 ],
               ),
               const SizedBox(height: 12),

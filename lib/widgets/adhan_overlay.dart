@@ -432,16 +432,35 @@ class _AdhanOverlayScreenState extends State<AdhanOverlayScreen>
                             color: Colors.white.withValues(alpha: 0.16),
                           ),
                         ),
-                        child: const Text(
-                          'اللَّهُمَّ رَبَّ هَٰذِهِ الدَّعْوَةِ التَّامَّةِ، وَالصَّلَاةِ الْقَائِمَةِ، آتِ مُحَمَّدًا الْوَسِيلَةَ وَالْفَضِيلَةَ، وَابْعَثْهُ مَقَامًا مَحْمُودًا الَّذِي وَعَدْتَهُ',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontFamily: 'UthmanicHafs',
-                            color: Colors.white,
-                            fontSize: 17.5,
-                            height: 1.9,
-                            fontWeight: FontWeight.w500,
-                          ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Text(
+                              'اللَّهُمَّ رَبَّ هَٰذِهِ الدَّعْوَةِ التَّامَّةِ، وَالصَّلَاةِ الْقَائِمَةِ، آتِ مُحَمَّدًا الْوَسِيلَةَ وَالْفَضِيلَةَ، وَابْعَثْهُ مَقَامًا مَحْمُودًا الَّذِي وَعَدْتَهُ',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontFamily: 'UthmanicHafs',
+                                color: Colors.white,
+                                fontSize: 17.5,
+                                height: 1.9,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            if (services.settings.postAdhanDuaaEnabled) ...[
+                              const SizedBox(height: 6),
+                              Text(
+                                'يتبعه دعاء ما بعد الأذان بصوت الشيخ محمد متولي الشعراوي',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontFamily: 'Tajawal',
+                                  color: const Color(0xFFE8C57A)
+                                      .withValues(alpha: 0.90),
+                                  fontSize: 11.2,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
                       ),
                     ),

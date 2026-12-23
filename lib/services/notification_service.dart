@@ -566,6 +566,7 @@ class NotificationService {
                   'prayerIndex': p.index,
                   'epochDay': epochDay,
                   'playSound': settings.notifSound,
+                  'playDuaa': settings.postAdhanDuaaEnabled,
                   'voiceName': voice.name,
                 });
               }

@@ -66,6 +66,7 @@ class AdhanOverlayReceiver : BroadcastReceiver() {
             val prayerIndex: Int,
             val epochDay: Long,
             val playSound: Boolean,
+            val playDuaa: Boolean,
             val voiceName: String
         )
 
@@ -113,6 +114,7 @@ class AdhanOverlayReceiver : BroadcastReceiver() {
                 val prayerIndex = (item["prayerIndex"] as? Number)?.toInt() ?: -1
                 val epochDay = (item["epochDay"] as? Number)?.toLong() ?: localEpochDay(triggerAt)
                 val playSound = (item["playSound"] as? Boolean) ?: true
+                val playDuaa = (item["playDuaa"] as? Boolean) ?: true
                 val voiceName = (item["voiceName"] as? String) ?: ""
 
                 val key = "${epochDay}_${prayerIndex}"
@@ -124,6 +126,7 @@ class AdhanOverlayReceiver : BroadcastReceiver() {
                         prayerIndex = prayerIndex,
                         epochDay = epochDay,
                         playSound = playSound,
+                        playDuaa = playDuaa,
                         voiceName = voiceName
                     )
                 )
@@ -205,6 +208,7 @@ class AdhanOverlayReceiver : BroadcastReceiver() {
                     putExtra(AdhanOverlayService.EXTRA_PRAYER_INDEX, alarm.prayerIndex)
                     putExtra(EXTRA_EPOCH_DAY, alarm.epochDay)
                     putExtra(AdhanOverlayService.EXTRA_PLAY_SOUND, alarm.playSound)
+                    putExtra(AdhanOverlayService.EXTRA_PLAY_DUAA, alarm.playDuaa)
                     putExtra(AdhanOverlayService.EXTRA_VOICE_NAME, alarm.voiceName)
                 }
                 val pi = PendingIntent.getBroadcast(
@@ -292,6 +296,7 @@ class AdhanOverlayReceiver : BroadcastReceiver() {
                         put("prayerIndex", a.prayerIndex)
                         put("epochDay", a.epochDay)
                         put("playSound", a.playSound)
+                        put("playDuaa", a.playDuaa)
                         put("voiceName", a.voiceName)
                     }
                 )
@@ -316,6 +321,7 @@ class AdhanOverlayReceiver : BroadcastReceiver() {
                             prayerIndex = pIdx,
                             epochDay = epDay,
                             playSound = obj.optBoolean("playSound", true),
+                            playDuaa = obj.optBoolean("playDuaa", true),
                             voiceName = obj.optString("voiceName", "")
                         )
                     )
@@ -434,6 +440,7 @@ class AdhanOverlayReceiver : BroadcastReceiver() {
             localEpochDay(now)
         }
         val playSound = intent.getBooleanExtra(AdhanOverlayService.EXTRA_PLAY_SOUND, true)
+        val playDuaa = intent.getBooleanExtra(AdhanOverlayService.EXTRA_PLAY_DUAA, true)
         val voiceName = intent.getStringExtra(AdhanOverlayService.EXTRA_VOICE_NAME) ?: ""
 
         // Ignore duplicate broadcasts for the same prayer within 90 seconds
@@ -508,6 +515,7 @@ class AdhanOverlayReceiver : BroadcastReceiver() {
                 putExtra(AdhanActivity.EXTRA_PRAYER_NAME, prayerName)
                 putExtra(AdhanActivity.EXTRA_PRAYER_INDEX, prayerIndex)
                 putExtra(AdhanActivity.EXTRA_PLAY_SOUND, playSound)
+                putExtra(AdhanActivity.EXTRA_PLAY_DUAA, playDuaa)
                 putExtra(AdhanActivity.EXTRA_VOICE_NAME, voiceName)
             }
             val fullScreenPi = PendingIntent.getActivity(
@@ -539,6 +547,7 @@ class AdhanOverlayReceiver : BroadcastReceiver() {
             putExtra(AdhanOverlayService.EXTRA_PRAYER_NAME, prayerName)
             putExtra(AdhanOverlayService.EXTRA_PRAYER_INDEX, prayerIndex)
             putExtra(AdhanOverlayService.EXTRA_PLAY_SOUND, playSound)
+            putExtra(AdhanOverlayService.EXTRA_PLAY_DUAA, playDuaa)
             putExtra(AdhanOverlayService.EXTRA_VOICE_NAME, voiceName)
         }
         try {

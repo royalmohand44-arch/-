@@ -57,8 +57,31 @@ import kotlin.random.Random
 class AdhanOverlayService : Service() {
     class AdhanViewHandle(
         val root: FrameLayout,
-        private val animators: List<ValueAnimator>
+        private val animators: List<ValueAnimator>,
+        private val voiceLabel: TextView,
+        private val duaaCard: TextView,
+        private val context: Context
     ) {
+        fun showDuaaPlaying() {
+            voiceLabel.text = "  دعاء ما بعد الأذان: الشيخ محمد متولي الشعراوي"
+            voiceLabel.setTextColor(Color.parseColor("#FFE299"))
+            duaaCard.background = GradientDrawable().apply {
+                cornerRadius = dp(context, 22).toFloat()
+                setColor(Color.parseColor("#7318191D"))
+                setStroke(dp(context, 2), Color.parseColor("#CCE8C57A"))
+            }
+        }
+
+        fun showAdhanPlaying() {
+            voiceLabel.text = "  بصوت: ناصر القطامي (الأذان المدمج)"
+            voiceLabel.setTextColor(Color.parseColor("#CCFFFFFF"))
+            duaaCard.background = GradientDrawable().apply {
+                cornerRadius = dp(context, 22).toFloat()
+                setColor(Color.parseColor("#5418191D"))
+                setStroke(dp(context, 1), Color.parseColor("#30FFFFFF"))
+            }
+        }
+
         fun cancel() {
             animators.forEach {
                 try {
@@ -74,6 +97,7 @@ class AdhanOverlayService : Service() {
         const val EXTRA_PRAYER_NAME = "prayer_name"
         const val EXTRA_PRAYER_INDEX = "prayer_index"
         const val EXTRA_PLAY_SOUND = "play_sound"
+        const val EXTRA_PLAY_DUAA = "play_duaa"
         const val EXTRA_VOICE_NAME = "voice_name"
         private const val CHANNEL_ID = "taaa_overlay_silent_fg_v2"
         private const val NOTIF_ID = 7744
@@ -409,12 +433,13 @@ class AdhanOverlayService : Service() {
                     animators.add(this)
                 }
             }
-            metaRow.addView(TextView(context).apply {
+            val voiceLabelView = TextView(context).apply {
                 text = "  بصوت: ناصر القطامي (الأذان المدمج)"
                 setTextColor(Color.parseColor("#CCFFFFFF"))
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
                 typeface = tajawalBold
-            })
+            }
+            metaRow.addView(voiceLabelView)
             content.addView(metaRow)
 
             // Glassmorphic Adhan Duaa card (UthmanicHafs calligraphy)
@@ -530,7 +555,7 @@ class AdhanOverlayService : Service() {
                 )
             )
 
-            return AdhanViewHandle(root, animators)
+            return AdhanViewHandle(root, animators, voiceLabelView, duaa, context)
         }
     }
 
@@ -538,6 +563,7 @@ class AdhanOverlayService : Service() {
     private var viewHandle: AdhanViewHandle? = null
     private var mediaPlayer: MediaPlayer? = null
     private var isAudioPlaying = false
+    private var playDuaaAfterAdhan = true
     private val mainHandler = Handler(Looper.getMainLooper())
     private val autoDismissRunnable = Runnable { stopAndCleanUp() }
 
@@ -552,6 +578,7 @@ class AdhanOverlayService : Service() {
         val prayerName = intent?.getStringExtra(EXTRA_PRAYER_NAME) ?: "الصلاة"
         val prayerIndex = intent?.getIntExtra(EXTRA_PRAYER_INDEX, -1) ?: -1
         val playSound = intent?.getBooleanExtra(EXTRA_PLAY_SOUND, true) ?: true
+        playDuaaAfterAdhan = intent?.getBooleanExtra(EXTRA_PLAY_DUAA, true) ?: true
         val voiceName = intent?.getStringExtra(EXTRA_VOICE_NAME) ?: ""
 
         // Cancel any competing prayer notification banners immediately
@@ -563,9 +590,9 @@ class AdhanOverlayService : Service() {
             playAzanSound()
         }
 
-        // Safety auto-dismiss after 4 minutes max
+        // Safety auto-dismiss after 6 minutes max (covers full Adhan + Shaarawi Duaa)
         mainHandler.removeCallbacks(autoDismissRunnable)
-        mainHandler.postDelayed(autoDismissRunnable, 4 * 60 * 1000L)
+        mainHandler.postDelayed(autoDismissRunnable, 6 * 60 * 1000L)
 
         return START_NOT_STICKY
     }
@@ -717,12 +744,50 @@ class AdhanOverlayService : Service() {
 
     private fun playAzanSound() {
         releasePlayer()
+        mainHandler.post { viewHandle?.showAdhanPlaying() }
         try {
             val mp = MediaPlayer.create(this, R.raw.azan) ?: return
             mp.setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_ALARM)
                     .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                    .build()
+            )
+            mp.setOnCompletionListener {
+                if (playDuaaAfterAdhan) {
+                    playShaarawiDuaa()
+                } else {
+                    stopAndCleanUp()
+                }
+            }
+            mp.setOnErrorListener { _, _, _ ->
+                if (playDuaaAfterAdhan) {
+                    playShaarawiDuaa()
+                } else {
+                    stopAndCleanUp()
+                }
+                true
+            }
+            mediaPlayer = mp
+            isAudioPlaying = true
+            mp.start()
+        } catch (_: Exception) {
+            releasePlayer()
+        }
+    }
+
+    private fun playShaarawiDuaa() {
+        releasePlayer()
+        mainHandler.post { viewHandle?.showDuaaPlaying() }
+        try {
+            val mp = MediaPlayer.create(this, R.raw.dua_sharawi) ?: run {
+                stopAndCleanUp()
+                return
+            }
+            mp.setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                     .build()
             )
             mp.setOnCompletionListener { stopAndCleanUp() }
@@ -734,7 +799,7 @@ class AdhanOverlayService : Service() {
             isAudioPlaying = true
             mp.start()
         } catch (_: Exception) {
-            releasePlayer()
+            stopAndCleanUp()
         }
     }
 

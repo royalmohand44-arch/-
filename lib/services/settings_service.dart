@@ -32,6 +32,7 @@ class SettingsService extends ChangeNotifier {
   static const _kEveningAdhkarRem = 'taaa_evening_adhkar_rem';
   static const _kAfterPrayerAdhkarRem = 'taaa_after_prayer_adhkar_rem';
   static const _kSleepAdhkarRem = 'taaa_sleep_adhkar_rem';
+  static const _kPostAdhanDuaa = 'taaa_post_adhan_duaa';
   static const _kKeepScreenOn = 'taaa_keep_screen_on';
   static const _kHapticEnabled = 'taaa_haptic_enabled';
   static const _kReaderToneDefault = 'taaa_reader_tone_default';
@@ -75,6 +76,8 @@ class SettingsService extends ChangeNotifier {
   bool eveningAdhkarReminder = true;
   bool afterPrayerAdhkarReminder = true;
   bool sleepAdhkarReminder = true;
+  // Post-Adhan Duaa ("اللهم رب هذه الدعوة التامة") by Sheikh Al-Shaarawi — ON by default.
+  bool postAdhanDuaaEnabled = true;
   bool keepScreenOn = true;
   bool hapticEnabled = true;
   String readerToneDefault = 'auto'; // auto, parchment, pure, night
@@ -119,6 +122,7 @@ class SettingsService extends ChangeNotifier {
     afterPrayerAdhkarReminder =
         _prefs.getBool(_kAfterPrayerAdhkarRem) ?? true;
     sleepAdhkarReminder = _prefs.getBool(_kSleepAdhkarRem) ?? true;
+    postAdhanDuaaEnabled = _prefs.getBool(_kPostAdhanDuaa) ?? true;
     keepScreenOn = _prefs.getBool(_kKeepScreenOn) ?? true;
     hapticEnabled = _prefs.getBool(_kHapticEnabled) ?? true;
     readerToneDefault = _prefs.getString(_kReaderToneDefault) ?? 'auto';
@@ -633,6 +637,12 @@ class SettingsService extends ChangeNotifier {
   Future<void> setSleepAdhkarReminder(bool v) async {
     sleepAdhkarReminder = v;
     await _prefs.setBool(_kSleepAdhkarRem, v);
+    notifyListeners();
+  }
+
+  Future<void> setPostAdhanDuaaEnabled(bool v) async {
+    postAdhanDuaaEnabled = v;
+    await _prefs.setBool(_kPostAdhanDuaa, v);
     notifyListeners();
   }
 
