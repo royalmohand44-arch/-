@@ -25,6 +25,27 @@ const List<(String slug, String name)> _kEveryAyahReciters = [
   ('MaherAlMuaiqly128kbps', 'ماهر المعيقلي'),
 ];
 
+class _FeatherMushafPhysics extends PageScrollPhysics {
+  const _FeatherMushafPhysics({super.parent});
+
+  @override
+  _FeatherMushafPhysics applyTo(ScrollPhysics? ancestor) =>
+      _FeatherMushafPhysics(parent: buildParent(ancestor));
+
+  @override
+  SpringDescription get spring => const SpringDescription(
+        mass: 0.68,
+        stiffness: 340.0,
+        damping: 30.0,
+      );
+
+  @override
+  double get minFlingVelocity => 150.0;
+
+  @override
+  double? get dragStartDistanceMotionThreshold => 2.5;
+}
+
 class ReaderScreen extends StatefulWidget {
   final int initialPage;
   final String? initialHighlightKey;
@@ -197,8 +218,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
           if (mounted && next.page != _currentPage) {
             _controller.animateToPage(
               next.page - 1,
-              duration: const Duration(milliseconds: 360),
-              curve: Curves.easeOutCubic,
+              duration: const Duration(milliseconds: 210),
+              curve: Curves.easeOutQuart,
             );
             setState(() => _currentPage = next.page);
             services.settings.setLastPage(next.page);
@@ -1431,7 +1452,10 @@ class _ReaderScreenState extends State<ReaderScreen> {
                 },
                 child: PageView.builder(
                   controller: _controller,
-                  physics: const ClampingScrollPhysics(),
+                  allowImplicitScrolling: true,
+                  physics: const _FeatherMushafPhysics(
+                    parent: ClampingScrollPhysics(),
+                  ),
                   itemCount: 604,
                   onPageChanged: (index) {
                     final pageNumber = index + 1;
@@ -1444,12 +1468,14 @@ class _ReaderScreenState extends State<ReaderScreen> {
                     services.settings.setLastPage(pageNumber);
                     services.settings.recordPageRead();
                   },
-                  itemBuilder: (context, index) => _buildPage(
-                    index + 1,
-                    services,
-                    tone,
-                    colors,
-                    playingAyahKey,
+                  itemBuilder: (context, index) => RepaintBoundary(
+                    child: _buildPage(
+                      index + 1,
+                      services,
+                      tone,
+                      colors,
+                      playingAyahKey,
+                    ),
                   ),
                 ),
               ),
