@@ -133,6 +133,52 @@ class AppColors {
   }
 }
 
+class AppGradients {
+  /// Living soft-obsidian gradient (dark) or pearlescent alabaster gradient (light)
+  /// so surfaces feel vibrant and dimensional rather than flat solid tones.
+  static LinearGradient scaffold(AppColors c) => LinearGradient(
+        begin: Alignment.topRight,
+        end: Alignment.bottomLeft,
+        stops: const [0.0, 0.45, 1.0],
+        colors: c.isDark
+            ? const [
+                Color(0xFF2A2D35),
+                Color(0xFF1C1E23),
+                Color(0xFF131418),
+              ]
+            : const [
+                Color(0xFFFAFAFC),
+                Color(0xFFF1F2F6),
+                Color(0xFFE7EAF0),
+              ],
+      );
+
+  static LinearGradient card(AppColors c) => LinearGradient(
+        begin: Alignment.topRight,
+        end: Alignment.bottomLeft,
+        colors: c.isDark
+            ? const [
+                Color(0xFF2B2E36),
+                Color(0xFF202227),
+              ]
+            : const [
+                Color(0xFFFFFFFF),
+                Color(0xFFF6F7FA),
+              ],
+      );
+
+  static LinearGradient obsidianHero() => const LinearGradient(
+        begin: Alignment.topRight,
+        end: Alignment.bottomLeft,
+        stops: [0.0, 0.52, 1.0],
+        colors: [
+          Color(0xFF32353E),
+          Color(0xFF212328),
+          Color(0xFF15161A),
+        ],
+      );
+}
+
 class AppTheme {
   static ThemeData build(AppPalette palette, bool dark) {
     final c = AppColors.of(palette, dark);

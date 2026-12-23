@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'main_shell.dart';
 
+/// Cinematic brand intro matching the new Soft Obsidian + Brushed Champagne Gold identity.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -12,7 +13,8 @@ class SplashScreen extends StatefulWidget {
 class _SplashScreenState extends State<SplashScreen>
     with TickerProviderStateMixin {
   late final AnimationController _intro;
-  late final AnimationController _rotate;
+  late final AnimationController _ambient;
+  late final List<_SplashSpark> _sparks;
   bool _navigated = false;
 
   @override
@@ -20,17 +22,28 @@ class _SplashScreenState extends State<SplashScreen>
     super.initState();
     _intro = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 2200),
+      duration: const Duration(milliseconds: 2250),
     )..forward();
 
-    _rotate = AnimationController(
+    _ambient = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 26),
+      duration: const Duration(seconds: 24),
     )..repeat();
+
+    final rng = math.Random(77);
+    _sparks = List.generate(
+      24,
+      (_) => _SplashSpark(
+        x: rng.nextDouble(),
+        y: rng.nextDouble(),
+        r: 1.0 + rng.nextDouble() * 2.4,
+        phase: rng.nextDouble() * math.pi * 2,
+      ),
+    );
 
     _intro.addStatusListener((status) {
       if (status == AnimationStatus.completed) {
-        Future.delayed(const Duration(milliseconds: 200), _goHome);
+        Future.delayed(const Duration(milliseconds: 180), _goHome);
       }
     });
   }
@@ -50,7 +63,7 @@ class _SplashScreenState extends State<SplashScreen>
           return FadeTransition(
             opacity: curved,
             child: ScaleTransition(
-              scale: Tween<double>(begin: 1.03, end: 1.0).animate(curved),
+              scale: Tween<double>(begin: 1.035, end: 1.0).animate(curved),
               child: child,
             ),
           );
@@ -62,22 +75,22 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   void dispose() {
     _intro.dispose();
-    _rotate.dispose();
+    _ambient.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final screen = MediaQuery.sizeOf(context);
-    final starSize = math.min(screen.width, screen.height) * 0.86;
+    final starSize = math.min(screen.width, screen.height) * 0.90;
 
     final logoScale = CurvedAnimation(
       parent: _intro,
-      curve: const Interval(0.08, 0.52, curve: Curves.easeOutBack),
+      curve: const Interval(0.08, 0.54, curve: Curves.easeOutBack),
     );
     final logoFade = CurvedAnimation(
       parent: _intro,
-      curve: const Interval(0.05, 0.42, curve: Curves.easeOut),
+      curve: const Interval(0.04, 0.42, curve: Curves.easeOut),
     );
     final titleSlide = CurvedAnimation(
       parent: _intro,
@@ -89,11 +102,11 @@ class _SplashScreenState extends State<SplashScreen>
     );
     final barProgress = CurvedAnimation(
       parent: _intro,
-      curve: const Interval(0.15, 0.96, curve: Curves.easeInOutCubic),
+      curve: const Interval(0.14, 0.96, curve: Curves.easeInOutCubic),
     );
 
     return Scaffold(
-      backgroundColor: const Color(0xFF051A16),
+      backgroundColor: const Color(0xFF141518),
       body: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: _goHome,
@@ -101,12 +114,13 @@ class _SplashScreenState extends State<SplashScreen>
           child: DecoratedBox(
             decoration: const BoxDecoration(
               gradient: RadialGradient(
-                center: Alignment.center,
-                radius: 1.25,
+                center: Alignment(0.0, -0.18),
+                radius: 1.18,
+                stops: [0.0, 0.52, 1.0],
                 colors: [
-                  Color(0xFF32353C),
-                  Color(0xFF073A30),
-                  Color(0xFF051A16),
+                  Color(0xFF33363E),
+                  Color(0xFF1D1F24),
+                  Color(0xFF101114),
                 ],
               ),
             ),
@@ -114,40 +128,52 @@ class _SplashScreenState extends State<SplashScreen>
               fit: StackFit.expand,
               alignment: Alignment.center,
               children: [
-                // Full-screen centered rotating Islamic geometric 8-point star
+                // Ambient drifting golden dust motes + rotating geometric rosette
                 Positioned.fill(
-                  child: Center(
-                    child: AnimatedBuilder(
-                      animation: Listenable.merge([_rotate, _intro]),
-                      builder: (context, _) {
-                        final drawFactor = CurvedAnimation(
-                          parent: _intro,
-                          curve: const Interval(0.0, 0.72,
-                              curve: Curves.easeOutCubic),
-                        ).value;
-                        return Opacity(
-                          opacity: 0.24 * drawFactor,
-                          child: Transform.rotate(
-                            angle: _rotate.value * 2 * math.pi,
-                            child: CustomPaint(
-                              size: Size(starSize, starSize),
-                              painter: _IslamicStarPainter(drawFactor),
+                  child: AnimatedBuilder(
+                    animation: Listenable.merge([_ambient, _intro]),
+                    builder: (context, _) {
+                      final draw = CurvedAnimation(
+                        parent: _intro,
+                        curve: const Interval(0.0, 0.72,
+                            curve: Curves.easeOutCubic),
+                      ).value;
+                      return Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          CustomPaint(
+                            painter: _SplashMotesPainter(
+                              t: _ambient.value,
+                              fade: draw,
+                              sparks: _sparks,
                             ),
                           ),
-                        );
-                      },
-                    ),
+                          Center(
+                            child: Opacity(
+                              opacity: 0.22 * draw,
+                              child: Transform.rotate(
+                                angle: _ambient.value * 2 * math.pi,
+                                child: CustomPaint(
+                                  size: Size(starSize, starSize),
+                                  painter: _ObsidianStarPainter(draw),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
                   ),
                 ),
 
-                // Centered breathing golden halo behind emblem
+                // Breathing brushed champagne-gold aura behind new icon
                 Positioned.fill(
                   child: Center(
                     child: AnimatedBuilder(
                       animation: _intro,
                       builder: (context, _) {
                         final glow = logoFade.value;
-                        final halo = math.min(screen.width * 0.75, 280.0) *
+                        final halo = math.min(screen.width * 0.78, 300.0) *
                             (0.75 + 0.25 * glow);
                         return Container(
                           width: halo,
@@ -156,10 +182,10 @@ class _SplashScreenState extends State<SplashScreen>
                             shape: BoxShape.circle,
                             gradient: RadialGradient(
                               colors: [
-                                const Color(0xFFEFC87B)
-                                    .withValues(alpha: 0.28 * glow),
-                                const Color(0xFFC4C8D0)
-                                    .withValues(alpha: 0.12 * glow),
+                                const Color(0xFFE8C57A)
+                                    .withValues(alpha: 0.26 * glow),
+                                const Color(0xFFE8C57A)
+                                    .withValues(alpha: 0.06 * glow),
                                 Colors.transparent,
                               ],
                             ),
@@ -170,7 +196,7 @@ class _SplashScreenState extends State<SplashScreen>
                   ),
                 ),
 
-                // Centered brand emblem + Arabic title + progress bar
+                // Brand icon + Arabic title + subtitle + gleaming filament progress bar
                 Positioned.fill(
                   child: SafeArea(
                     child: Center(
@@ -178,7 +204,6 @@ class _SplashScreenState extends State<SplashScreen>
                         padding: const EdgeInsets.symmetric(horizontal: 24),
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
                             FadeTransition(
                               opacity: logoFade,
@@ -187,33 +212,40 @@ class _SplashScreenState extends State<SplashScreen>
                                 child: Container(
                                   padding: const EdgeInsets.all(6),
                                   decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
+                                    borderRadius: BorderRadius.circular(32),
                                     border: Border.all(
-                                      color: const Color(0xFFEFC87B)
-                                          .withValues(alpha: 0.65),
-                                      width: 1.8,
+                                      color: const Color(0xFFE8C57A)
+                                          .withValues(alpha: 0.62),
+                                      width: 1.5,
                                     ),
                                     boxShadow: [
                                       BoxShadow(
-                                        color: const Color(0xFFEFC87B)
-                                            .withValues(alpha: 0.30),
+                                        color: const Color(0xFFE8C57A)
+                                            .withValues(alpha: 0.26),
                                         blurRadius: 34,
-                                        spreadRadius: 4,
+                                        spreadRadius: 3,
+                                      ),
+                                      BoxShadow(
+                                        color: Colors.black
+                                            .withValues(alpha: 0.55),
+                                        blurRadius: 24,
+                                        offset: const Offset(0, 12),
                                       ),
                                     ],
                                   ),
-                                  child: ClipOval(
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(26),
                                     child: Image.asset(
                                       'assets/images/app_icon.png',
-                                      width: 98,
-                                      height: 98,
+                                      width: 108,
+                                      height: 108,
                                       fit: BoxFit.cover,
                                     ),
                                   ),
                                 ),
                               ),
                             ),
-                            const SizedBox(height: 26),
+                            const SizedBox(height: 28),
                             AnimatedBuilder(
                               animation: titleSlide,
                               builder: (context, child) => Opacity(
@@ -228,14 +260,14 @@ class _SplashScreenState extends State<SplashScreen>
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   fontFamily: 'Tajawal',
-                                  fontSize: 44,
+                                  fontSize: 46,
                                   fontWeight: FontWeight.w800,
-                                  letterSpacing: 1.2,
-                                  color: Color(0xFFEFC87B),
+                                  letterSpacing: 1.4,
+                                  color: Color(0xFFE8C57A),
                                   shadows: [
                                     Shadow(
-                                      color: Color(0x66EFC87B),
-                                      blurRadius: 20,
+                                      color: Color(0x66E8C57A),
+                                      blurRadius: 22,
                                     ),
                                   ],
                                 ),
@@ -245,38 +277,47 @@ class _SplashScreenState extends State<SplashScreen>
                             FadeTransition(
                               opacity: subFade,
                               child: Text(
-                                'رفيقك اليومي للقرآن والصلاة والذكر',
+                                'سكينة اليوم • قرآن وصلاة وذكر',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   fontFamily: 'Tajawal',
-                                  fontSize: 14.5,
-                                  fontWeight: FontWeight.w500,
-                                  color: Colors.white.withValues(alpha: 0.86),
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.white.withValues(alpha: 0.78),
                                 ),
                               ),
                             ),
                             const SizedBox(height: 36),
-                            AnimatedBuilder(
-                              animation: barProgress,
-                              builder: (context, _) => Container(
-                                width: 140,
-                                height: 3.5,
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.14),
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                alignment: AlignmentDirectional.centerStart,
-                                child: FractionallySizedBox(
-                                  widthFactor: barProgress.value.clamp(0.0, 1.0),
+                            // Sleek champagne-gold filament loading bar
+                            Container(
+                              width: 148,
+                              height: 3,
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              alignment: Alignment.centerRight,
+                              child: AnimatedBuilder(
+                                animation: barProgress,
+                                builder: (_, __) => FractionallySizedBox(
+                                  widthFactor: barProgress.value,
                                   child: Container(
+                                    height: 3,
                                     decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(10),
                                       gradient: const LinearGradient(
                                         colors: [
-                                          Color(0xFFC4C8D0),
-                                          Color(0xFFEFC87B),
+                                          Color(0xFFD2A64F),
+                                          Color(0xFFF6DE9E),
                                         ],
                                       ),
+                                      borderRadius: BorderRadius.circular(999),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: const Color(0xFFE8C57A)
+                                              .withValues(alpha: 0.55),
+                                          blurRadius: 8,
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ),
@@ -297,60 +338,79 @@ class _SplashScreenState extends State<SplashScreen>
   }
 }
 
-class _IslamicStarPainter extends CustomPainter {
-  final double progress;
+class _SplashSpark {
+  final double x;
+  final double y;
+  final double r;
+  final double phase;
 
-  _IslamicStarPainter(this.progress);
+  const _SplashSpark({
+    required this.x,
+    required this.y,
+    required this.r,
+    required this.phase,
+  });
+}
+
+class _SplashMotesPainter extends CustomPainter {
+  final double t;
+  final double fade;
+  final List<_SplashSpark> sparks;
+
+  const _SplashMotesPainter({
+    required this.t,
+    required this.fade,
+    required this.sparks,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final rOuter = size.width * 0.44 * (0.85 + 0.15 * progress);
-    final rInner = size.width * 0.31 * (0.85 + 0.15 * progress);
-
-    final goldPaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.4
-      ..color = const Color(0xFFEFC87B);
-
-    final mintPaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.0
-      ..color = const Color(0xFFC4C8D0);
-
-    canvas.drawCircle(center, rOuter, goldPaint);
-    canvas.drawCircle(center, rOuter * 0.90, mintPaint);
-
-    for (final angle in [0.0, math.pi / 4]) {
-      final path = Path();
-      for (var i = 0; i < 4; i++) {
-        final a = angle + i * (math.pi / 2);
-        final pt = Offset(
-          center.dx + math.cos(a) * rInner,
-          center.dy + math.sin(a) * rInner,
-        );
-        if (i == 0) {
-          path.moveTo(pt.dx, pt.dy);
-        } else {
-          path.lineTo(pt.dx, pt.dy);
-        }
-      }
-      path.close();
-      canvas.drawPath(path, goldPaint);
-    }
-
-    final dotPaint = Paint()..color = const Color(0xFFEFC87B);
-    for (var i = 0; i < 16; i++) {
-      final a = i * (2 * math.pi / 16);
-      final pt = Offset(
-        center.dx + math.cos(a) * (rOuter * 0.95),
-        center.dy + math.sin(a) * (rOuter * 0.95),
-      );
-      canvas.drawCircle(pt, i.isEven ? 2.6 : 1.5, dotPaint);
+    final p = Paint()..isAntiAlias = true;
+    final tau = math.pi * 2;
+    for (final s in sparks) {
+      final tw = 0.25 + 0.75 * (0.5 + 0.5 * math.sin(t * tau * 3 + s.phase));
+      p.color = const Color(0xFFE8C57A).withValues(alpha: tw * 0.36 * fade);
+      final dy = ((s.y - t * 0.08) % 1.0 + 1.0) % 1.0 * size.height;
+      canvas.drawCircle(Offset(s.x * size.width, dy), s.r, p);
     }
   }
 
   @override
-  bool shouldRepaint(covariant _IslamicStarPainter oldDelegate) =>
-      oldDelegate.progress != progress;
+  bool shouldRepaint(covariant _SplashMotesPainter old) =>
+      old.t != t || old.fade != fade;
+}
+
+class _ObsidianStarPainter extends CustomPainter {
+  final double drawFactor;
+  const _ObsidianStarPainter(this.drawFactor);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = size.width * 0.44 * (0.85 + 0.15 * drawFactor);
+
+    final gold = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2
+      ..color = const Color(0xFFE8C57A);
+
+    canvas.drawCircle(center, radius * 1.03, gold);
+    canvas.drawCircle(center, radius * 0.72, gold);
+
+    for (var i = 0; i < 2; i++) {
+      canvas.save();
+      canvas.translate(center.dx, center.dy);
+      canvas.rotate(i * math.pi / 4);
+      canvas.drawRect(
+        Rect.fromCenter(
+            center: Offset.zero, width: radius * 1.32, height: radius * 1.32),
+        gold,
+      );
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ObsidianStarPainter old) =>
+      old.drawFactor != drawFactor;
 }

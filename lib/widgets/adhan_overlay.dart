@@ -124,16 +124,16 @@ class _AdhanOverlayScreenState extends State<AdhanOverlayScreen>
                 stops: const [0.0, 0.38, 0.72, 1.0],
                 colors: widget.isNight
                     ? [
-                        const Color(0xBB030C18),
-                        const Color(0x66041B19),
-                        const Color(0x99041D17),
-                        const Color(0xEE031410),
+                        const Color(0xC2141518),
+                        const Color(0x661E2025),
+                        const Color(0xA618191D),
+                        const Color(0xF0121316),
                       ]
                     : [
-                        const Color(0x9906211A),
-                        const Color(0x44041F18),
-                        const Color(0x99042119),
-                        const Color(0xEE031410),
+                        const Color(0x99212328),
+                        const Color(0x441C1E22),
+                        const Color(0x9E1B1C20),
+                        const Color(0xEE141518),
                       ],
               ),
             ),
@@ -263,7 +263,7 @@ class _AdhanOverlayScreenState extends State<AdhanOverlayScreen>
                                   end: Alignment.bottomLeft,
                                   colors: [
                                     Color(0xFF32353C),
-                                    Color(0xFF043027),
+                                    Color(0xFF18191D),
                                   ],
                                 ),
                                 border: Border.all(

@@ -1,15 +1,18 @@
 package app.mr1.taaa
 
 import android.app.AlarmManager
+import android.app.KeyguardManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.media.AudioAttributes
 import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
 import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import org.json.JSONArray
@@ -477,6 +480,59 @@ class AdhanOverlayReceiver : BroadcastReceiver() {
 
         // Exclusive overlay path: clear competing exact-prayer notifications only
         cancelCompetingPrayerNotifications(context)
+
+        // Check whether the device is locked or the screen is off.
+        // On Android 10–15, SYSTEM_ALERT_WINDOW cannot appear reliably above a secure
+        // lockscreen or wake a sleeping display; use USE_FULL_SCREEN_INTENT -> AdhanActivity!
+        val km = context.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+        val pm = context.getSystemService(Context.POWER_SERVICE) as PowerManager
+        val isLockedOrOff = km.isKeyguardLocked || !pm.isInteractive
+
+        if (isLockedOrOff) {
+            try {
+                @Suppress("DEPRECATION")
+                val wl = pm.newWakeLock(
+                    PowerManager.PARTIAL_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP,
+                    "taaa:adhan_wake"
+                )
+                wl.acquire(10_000L)
+            } catch (_: Exception) {}
+
+            val channelId = ensureFallbackChannel(context, playSound = false)
+            val activityIntent = Intent(context, AdhanActivity::class.java).apply {
+                addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or
+                        Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                        Intent.FLAG_ACTIVITY_SINGLE_TOP
+                )
+                putExtra(AdhanActivity.EXTRA_PRAYER_NAME, prayerName)
+                putExtra(AdhanActivity.EXTRA_PRAYER_INDEX, prayerIndex)
+                putExtra(AdhanActivity.EXTRA_PLAY_SOUND, playSound)
+                putExtra(AdhanActivity.EXTRA_VOICE_NAME, voiceName)
+            }
+            val fullScreenPi = PendingIntent.getActivity(
+                context,
+                AdhanActivity.LOCKSCREEN_NOTIF_ID,
+                activityIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            val notif = NotificationCompat.Builder(context, channelId)
+                .setSmallIcon(R.mipmap.ic_launcher)
+                .setContentTitle("حان وقت صلاة $prayerName")
+                .setContentText("حَيَّ عَلَى الصَّلَاةِ • حَيَّ عَلَى الْفَلَاحِ")
+                .setColor(Color.parseColor("#24262B"))
+                .setPriority(NotificationCompat.PRIORITY_MAX)
+                .setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setSilent(true)
+                .setAutoCancel(true)
+                .setContentIntent(fullScreenPi)
+                .setFullScreenIntent(fullScreenPi, true)
+                .build()
+            nm.notify(AdhanActivity.LOCKSCREEN_NOTIF_ID, notif)
+            return
+        }
 
         val serviceIntent = Intent(context, AdhanOverlayService::class.java).apply {
             this.action = AdhanOverlayService.ACTION_SHOW

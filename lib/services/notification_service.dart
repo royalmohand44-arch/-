@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:ui' show Color;
 import 'package:android_alarm_manager_plus/android_alarm_manager_plus.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -14,6 +15,10 @@ import 'widget_service.dart';
 const String kAzanChannelId = 'taaa_azan_channel_v2';
 const String kAzanChannelName = 'تنبيهات الأذان';
 const String kAzanSilentChannelId = 'taaa_azan_silent_v2';
+const String kPrePrayerChannelId = 'taaa_pre_prayer_v1';
+const String kAdhkarChannelId = 'taaa_adhkar_v1';
+const String kFastingChannelId = 'taaa_fasting_v1';
+const Color _kNotifAccent = Color(0xFF282A30);
 const String kLegacyAlarmManagerCleanupKey = 'taaa_legacy_alarm_mgr_cleanup_v1';
 
 @pragma('vm:entry-point')
@@ -69,6 +74,36 @@ class NotificationService {
           description: 'تنبيهات مواقيت الصلاة بدون صوت',
           importance: Importance.high,
           playSound: false,
+          enableVibration: true,
+        ),
+      );
+      await androidImpl?.createNotificationChannel(
+        const AndroidNotificationChannel(
+          kPrePrayerChannelId,
+          'تذكير قبل الصلاة',
+          description: 'تنبيه لطيف قبل دخول وقت الصلاة',
+          importance: Importance.high,
+          playSound: false,
+          enableVibration: true,
+        ),
+      );
+      await androidImpl?.createNotificationChannel(
+        const AndroidNotificationChannel(
+          kAdhkarChannelId,
+          'تذكير الأذكار الأساسية',
+          description: 'أذكار الصباح والمساء وما بعد الصلاة وقبل النوم',
+          importance: Importance.high,
+          playSound: true,
+          enableVibration: true,
+        ),
+      );
+      await androidImpl?.createNotificationChannel(
+        const AndroidNotificationChannel(
+          kFastingChannelId,
+          'تذكير صيام السنن',
+          description: 'تنبيهات الأيام البيض والاثنين والخميس',
+          importance: Importance.high,
+          playSound: true,
           enableVibration: true,
         ),
       );
@@ -247,6 +282,16 @@ class NotificationService {
               enableVibration: true,
               fullScreenIntent: true,
               category: AndroidNotificationCategory.alarm,
+              visibility: NotificationVisibility.public,
+              color: _kNotifAccent,
+              subText: 'نداء الصلاة',
+              largeIcon: const DrawableResourceAndroidBitmap(
+                  'ic_notification_large'),
+              styleInformation: BigTextStyleInformation(
+                'حَيَّ عَلَى الصَّلَاةِ • حَيَّ عَلَى الْفَلَاحِ\nأقبل إلى صلاة ${p.name} بطمأنينة وخشوع.',
+                contentTitle: 'حان الآن وقت صلاة ${p.name}',
+                summaryText: 'تطبيق طاعة',
+              ),
             ),
             iOS: DarwinNotificationDetails(
               presentAlert: true,
@@ -296,14 +341,23 @@ class NotificationService {
                 'تذكير قبل صلاة ${p.name}',
                 'متبقٍ ${settings.preMinutes} دقائق على أذان ${p.name}',
                 tz.TZDateTime.from(preTime, tz.local),
-                const NotificationDetails(
+                NotificationDetails(
                   android: AndroidNotificationDetails(
-                    kAzanSilentChannelId,
-                    'تنبيهات الصلاة (صامت)',
+                    kPrePrayerChannelId,
+                    'تذكير قبل الصلاة',
                     importance: Importance.high,
                     priority: Priority.high,
+                    color: _kNotifAccent,
+                    subText: 'تذكير مبكر',
+                    largeIcon: const DrawableResourceAndroidBitmap(
+                        'ic_notification_large'),
+                    styleInformation: BigTextStyleInformation(
+                      'متبقٍ ${settings.preMinutes} دقائق على أذان ${p.name} — استعد للوضوء والصلاة.',
+                      contentTitle: 'اقتربت صلاة ${p.name}',
+                      summaryText: 'تطبيق طاعة',
+                    ),
                   ),
-                  iOS: DarwinNotificationDetails(
+                  iOS: const DarwinNotificationDetails(
                     presentAlert: true,
                     presentBanner: true,
                     presentList: true,
@@ -348,14 +402,23 @@ class NotificationService {
                 title,
                 body,
                 tz.TZDateTime.from(fireAt, tz.local),
-                const NotificationDetails(
+                NotificationDetails(
                   android: AndroidNotificationDetails(
-                    kAzanSilentChannelId,
-                    'تنبيهات الصلاة (صامت)',
+                    kFastingChannelId,
+                    'تذكير صيام السنن',
                     importance: Importance.high,
                     priority: Priority.high,
+                    color: _kNotifAccent,
+                    subText: 'سنة الصيام',
+                    largeIcon: const DrawableResourceAndroidBitmap(
+                        'ic_notification_large'),
+                    styleInformation: BigTextStyleInformation(
+                      body,
+                      contentTitle: title,
+                      summaryText: 'تطبيق طاعة',
+                    ),
                   ),
-                  iOS: DarwinNotificationDetails(
+                  iOS: const DarwinNotificationDetails(
                     presentAlert: true,
                     presentBanner: true,
                     presentList: true,
@@ -377,20 +440,6 @@ class NotificationService {
     // - 5010..5011: Evening adhkar (15 min after Asr)
     // - 5020..5021: Before sleep adhkar (23:00 daily)
     // - 5030..5045: Post-prayer adhkar (10 min after each prayer Adhan)
-    const adhkarNotifDetails = NotificationDetails(
-      android: AndroidNotificationDetails(
-        kAzanSilentChannelId,
-        'تنبيهات الصلاة (صامت)',
-        importance: Importance.high,
-        priority: Priority.high,
-      ),
-      iOS: DarwinNotificationDetails(
-        presentAlert: true,
-        presentBanner: true,
-        presentList: true,
-        presentSound: true,
-      ),
-    );
     Future<void> scheduleAdhkar(
       int id,
       DateTime fireAt,
@@ -404,7 +453,29 @@ class NotificationService {
           title,
           body,
           tz.TZDateTime.from(fireAt, tz.local),
-          adhkarNotifDetails,
+          NotificationDetails(
+            android: AndroidNotificationDetails(
+              kAdhkarChannelId,
+              'تذكير الأذكار الأساسية',
+              importance: Importance.high,
+              priority: Priority.high,
+              color: _kNotifAccent,
+              subText: 'الأذكار اليومية',
+              largeIcon: const DrawableResourceAndroidBitmap(
+                  'ic_notification_large'),
+              styleInformation: BigTextStyleInformation(
+                body,
+                contentTitle: title,
+                summaryText: 'تطبيق طاعة',
+              ),
+            ),
+            iOS: const DarwinNotificationDetails(
+              presentAlert: true,
+              presentBanner: true,
+              presentList: true,
+              presentSound: true,
+            ),
+          ),
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
           uiLocalNotificationDateInterpretation:
               UILocalNotificationDateInterpretation.absoluteTime,
@@ -512,17 +583,26 @@ class NotificationService {
       999,
       'اختبار أذان $prayerName',
       'التنبيهات والأذان تعمل بنجاح',
-      const NotificationDetails(
+      NotificationDetails(
         android: AndroidNotificationDetails(
           kAzanChannelId,
           kAzanChannelName,
           importance: Importance.max,
           priority: Priority.max,
-          sound: RawResourceAndroidNotificationSound('azan'),
+          sound: const RawResourceAndroidNotificationSound('azan'),
           playSound: true,
           enableVibration: true,
+          color: _kNotifAccent,
+          subText: 'اختبار التنبيهات',
+          largeIcon:
+              const DrawableResourceAndroidBitmap('ic_notification_large'),
+          styleInformation: BigTextStyleInformation(
+            'التنبيهات والأذان تعمل بنجاح على جهازك بالشكل الجديد.',
+            contentTitle: 'اختبار أذان $prayerName',
+            summaryText: 'تطبيق طاعة',
+          ),
         ),
-        iOS: DarwinNotificationDetails(
+        iOS: const DarwinNotificationDetails(
           presentAlert: true,
           presentBadge: true,
           presentBanner: true,

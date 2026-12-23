@@ -7,6 +7,7 @@ import '../theme/app_theme.dart';
 import '../widgets/adhan_overlay.dart';
 import '../widgets/floating_pill_nav.dart';
 import '../widgets/mini_audio_bar.dart';
+import '../widgets/top_motion_ribbon.dart';
 import 'adhkar_screen.dart';
 import 'home_screen.dart';
 import 'more_screen.dart';
@@ -173,28 +174,61 @@ class _MainShellState extends State<MainShell> {
     return Scaffold(
       backgroundColor: c.bg,
       extendBody: true,
-      body: Stack(
-        children: [
-          // Main tab views (each reserves dynamic top & bottom clearance)
-          animatedPages,
-
-          // Soft status bar / camera cutout gradient scrim (never harsh black)
-          if (topInset > 0)
+      body: DecoratedBox(
+        decoration: BoxDecoration(gradient: AppGradients.scaffold(c)),
+        child: Stack(
+          children: [
+            // Live ambient motion graphic ribbon drifting smoothly across the top edge
             Positioned(
               top: 0,
               left: 0,
               right: 0,
-              height: topInset + 14,
+              child: TopMotionRibbon(height: topInset + 112),
+            ),
+
+            // Main tab views (each reserves dynamic top & bottom clearance)
+            animatedPages,
+
+            // Soft status bar / camera cutout gradient scrim (never harsh black)
+            if (topInset > 0)
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: topInset + 14,
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          c.bg.withValues(alpha: 0.45),
+                          c.bg.withValues(alpha: 0.16),
+                          Colors.transparent,
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+
+            // Soft bottom fade scrim extending all the way under Android nav buttons
+            Positioned(
+              bottom: 0,
+              left: 0,
+              right: 0,
+              height: bottomInset + 110,
               child: IgnorePointer(
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
+                      begin: Alignment.bottomCenter,
+                      end: Alignment.topCenter,
                       colors: [
-                        c.bg.withValues(alpha: 0.94),
-                        c.bg.withValues(alpha: 0.65),
-                        c.bg.withValues(alpha: 0.0),
+                        c.bg.withValues(alpha: 0.88),
+                        c.bg.withValues(alpha: 0.56),
+                        Colors.transparent,
                       ],
                     ),
                   ),
@@ -202,46 +236,24 @@ class _MainShellState extends State<MainShell> {
               ),
             ),
 
-          // Soft bottom fade scrim extending all the way under Android nav buttons
-          Positioned(
-            bottom: 0,
-            left: 0,
-            right: 0,
-            height: bottomInset + 110,
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.bottomCenter,
-                    end: Alignment.topCenter,
-                    colors: [
-                      c.bg.withValues(alpha: 0.96),
-                      c.bg.withValues(alpha: 0.78),
-                      c.bg.withValues(alpha: 0.0),
-                    ],
+            // Floating MiniAudioBar + FloatingPillNav safely above system nav buttons
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _UpdateReadyBanner(updates: AppServices.of(context).updates),
+                  const MiniAudioBar(),
+                  FloatingPillNav(
+                    currentIndex: _index,
+                    onTap: _setTab,
+                    items: _navItems,
                   ),
-                ),
+                ],
               ),
             ),
-          ),
-
-          // Floating MiniAudioBar + FloatingPillNav safely above system nav buttons
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _UpdateReadyBanner(updates: AppServices.of(context).updates),
-                const MiniAudioBar(),
-                FloatingPillNav(
-                  currentIndex: _index,
-                  onTap: _setTab,
-                  items: _navItems,
-                ),
-              ],
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
