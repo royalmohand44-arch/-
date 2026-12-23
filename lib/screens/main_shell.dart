@@ -8,7 +8,6 @@ import '../widgets/adhan_overlay.dart';
 import '../widgets/ambient_soft_backdrop.dart';
 import '../widgets/floating_pill_nav.dart';
 import '../widgets/mini_audio_bar.dart';
-import '../widgets/top_motion_ribbon.dart';
 import 'adhkar_screen.dart';
 import 'home_screen.dart';
 import 'more_screen.dart';
@@ -106,26 +105,10 @@ class _MainShellState extends State<MainShell> {
       const MoreScreen(),
     ];
 
-    // Keep state & scroll positions alive while giving every tab switch a silky fade/slide
+    // Instant zero-lag tab switching while keeping scroll positions alive
     final animatedPages = IndexedStack(
       index: _index,
-      children: List.generate(pages.length, (i) {
-        final active = i == _index;
-        return AnimatedOpacity(
-          duration: const Duration(milliseconds: 240),
-          curve: Curves.easeOutCubic,
-          opacity: active ? 1.0 : 0.0,
-          child: AnimatedSlide(
-            duration: const Duration(milliseconds: 260),
-            curve: Curves.easeOutCubic,
-            offset: active ? Offset.zero : const Offset(0, 0.025),
-            child: IgnorePointer(
-              ignoring: !active,
-              child: pages[i],
-            ),
-          ),
-        );
-      }),
+      children: pages,
     );
 
     if (isTablet) {
@@ -178,14 +161,6 @@ class _MainShellState extends State<MainShell> {
       body: AmbientSoftBackdrop(
         child: Stack(
           children: [
-            // Live ambient motion graphic ribbon drifting smoothly across the top edge
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              child: TopMotionRibbon(height: topInset + 112),
-            ),
-
             // Main tab views (each reserves dynamic top & bottom clearance)
             animatedPages,
 

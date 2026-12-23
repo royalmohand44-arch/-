@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../app_state.dart';
 import '../data/cities.dart';
@@ -9,7 +8,6 @@ import '../services/prayer_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/daily_checkin_cards.dart';
 import '../widgets/floating_pill_nav.dart';
-import '../widgets/living_home_widgets.dart';
 import '../widgets/photo_card.dart';
 import 'adhkar_screen.dart';
 import 'audio_screen.dart';
@@ -38,7 +36,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+    _timer = Timer.periodic(const Duration(seconds: 30), (_) {
       if (mounted) setState(() => _now = DateTime.now());
     });
   }
@@ -74,6 +72,15 @@ class _HomeScreenState extends State<HomeScreen> {
       'ديسمبر',
     ];
     return '${weekdays[d.weekday - 1]} ${d.day} ${months[d.month - 1]} ${d.year}';
+  }
+
+  String _shortRemaining(Duration d) {
+    final safe = d.isNegative ? Duration.zero : d;
+    final h = safe.inHours;
+    final m = safe.inMinutes % 60;
+    if (h > 0) return '$h س $m د';
+    if (m > 0) return '$m د';
+    return 'الآن';
   }
 
   @override
@@ -223,118 +230,65 @@ class _HomeScreenState extends State<HomeScreen> {
                               ),
                             ),
                           ),
-                          IgnorePointer(
-                            child: LivingHeroAtmosphere(now: _now),
-                          ),
-                          // Top row: translucent liquid-glass location chip + live countdown droplet
+                          // Top row: crisp lightweight translucent location & countdown pills
                           Positioned(
                             top: 14,
                             left: 14,
                             right: 14,
                             child: Row(
                               children: [
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(999),
-                                  child: BackdropFilter(
-                                    filter: ImageFilter.blur(
-                                        sigmaX: 14, sigmaY: 14),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 11, vertical: 5.5),
-                                      decoration: BoxDecoration(
-                                        color: Colors.white
-                                            .withValues(alpha: 0.14),
-                                        borderRadius:
-                                            BorderRadius.circular(999),
-                                        border: Border.all(
-                                          color: Colors.white
-                                              .withValues(alpha: 0.28),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 11, vertical: 5.5),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0x881A1B1E),
+                                    borderRadius: BorderRadius.circular(999),
+                                    border: Border.all(
+                                      color: Colors.white
+                                          .withValues(alpha: 0.24),
+                                    ),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(
+                                        Icons.location_on_rounded,
+                                        color: Color(0xFFE8C57A),
+                                        size: 13.5,
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        settings.cityName,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w700,
                                         ),
                                       ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          const Icon(
-                                            Icons.location_on_rounded,
-                                            color: Color(0xFFE8C57A),
-                                            size: 13.5,
-                                          ),
-                                          const SizedBox(width: 4),
-                                          Text(
-                                            settings.cityName,
-                                            style: const TextStyle(
-                                              color: Colors.white,
-                                              fontSize: 11.5,
-                                              fontWeight: FontWeight.w700,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
+                                    ],
                                   ),
                                 ),
                                 const Spacer(),
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(999),
-                                  child: BackdropFilter(
-                                    filter: ImageFilter.blur(
-                                        sigmaX: 14, sigmaY: 14),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 12, vertical: 5.5),
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFF1A1B1E)
-                                            .withValues(alpha: 0.56),
-                                        borderRadius:
-                                            BorderRadius.circular(999),
-                                        border: Border.all(
-                                          color: const Color(0xFFE8C57A)
-                                              .withValues(alpha: 0.55),
-                                        ),
-                                      ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          TweenAnimationBuilder<double>(
-                                            key: ValueKey(
-                                                'pulse_${_now.second % 2}'),
-                                            tween: Tween(
-                                              begin: _now.second % 2 == 0
-                                                  ? 0.45
-                                                  : 1.0,
-                                              end: _now.second % 2 == 0
-                                                  ? 1.0
-                                                  : 0.45,
-                                            ),
-                                            duration: const Duration(
-                                                milliseconds: 850),
-                                            builder: (_, v, __) => Opacity(
-                                              opacity: v,
-                                              child: Container(
-                                                width: 6.5,
-                                                height: 6.5,
-                                                decoration: const BoxDecoration(
-                                                  color: Color(0xFFE8C57A),
-                                                  shape: BoxShape.circle,
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                          const SizedBox(width: 6),
-                                          Text(
-                                            PrayerService.formatCountdown(
-                                                remaining),
-                                            style: const TextStyle(
-                                              color: Color(0xFFE8C57A),
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w800,
-                                              fontFeatures: [
-                                                FontFeature.tabularFigures()
-                                              ],
-                                            ),
-                                          ),
-                                        ],
-                                      ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 12, vertical: 5.5),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xA61A1B1E),
+                                    borderRadius: BorderRadius.circular(999),
+                                    border: Border.all(
+                                      color: const Color(0xFFE8C57A)
+                                          .withValues(alpha: 0.50),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    'متبقي ${_shortRemaining(remaining)}',
+                                    style: const TextStyle(
+                                      color: Color(0xFFE8C57A),
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w800,
+                                      fontFeatures: [
+                                        FontFeature.tabularFigures()
+                                      ],
                                     ),
                                   ),
                                 ),
@@ -463,27 +417,13 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 4),
-                          child: LivingCelestialArc(
-                            now: _now,
-                            fajr: todayTimes
-                                .firstWhere((e) => e.index == 0)
-                                .time,
-                            maghrib: todayTimes
-                                .firstWhere((e) => e.index == 4)
-                                .time,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
                         Row(
                           children: kActualPrayerIndices.map((idx) {
                             final p =
                                 todayTimes.firstWhere((e) => e.index == idx);
                             final isNext = p.index == next.index;
                             return Expanded(
-                              child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 280),
+                              child: Container(
                                 margin:
                                     const EdgeInsets.symmetric(horizontal: 2.5),
                                 padding: const EdgeInsets.symmetric(
@@ -568,14 +508,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 todayTimes: todayTimes,
                 settings: settings,
                 onOpenAdhkar: (key) => openPrimaryAdhkarByKey(context, key),
-              ),
-              const SizedBox(height: 12),
-
-              // Living breathing Dhikr ticker
-              LivingDhikrTicker(
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const TasbihScreen()),
-                ),
               ),
               const SizedBox(height: 12),
 

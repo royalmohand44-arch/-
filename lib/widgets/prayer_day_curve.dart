@@ -39,9 +39,10 @@ class _PrayerDayCurveCardState extends State<PrayerDayCurveCard>
     super.initState();
     _pulse = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 2600),
-    )..repeat(reverse: true);
-    _clock = Timer.periodic(const Duration(seconds: 1), (_) {
+      duration: const Duration(milliseconds: 1),
+      value: 0.5,
+    );
+    _clock = Timer.periodic(const Duration(seconds: 30), (_) {
       if (mounted) setState(() => _now = DateTime.now());
     });
   }
@@ -149,16 +150,13 @@ class _PrayerDayCurveCardState extends State<PrayerDayCurveCard>
                     Color(0x00FFFFFF),
                   ],
                 ).createShader(rect),
-                child: ImageFiltered(
-                  imageFilter: ImageFilter.blur(sigmaX: 2.2, sigmaY: 2.2),
-                  child: Opacity(
-                    opacity: 0.68,
-                    child: Image.asset(
-                      TaaaPhotos.prayerInterior,
-                      fit: BoxFit.cover,
-                      alignment: const Alignment(-0.2, 0.0),
-                      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                    ),
+                child: Opacity(
+                  opacity: 0.62,
+                  child: Image.asset(
+                    TaaaPhotos.prayerInterior,
+                    fit: BoxFit.cover,
+                    alignment: const Alignment(-0.2, 0.0),
+                    errorBuilder: (_, __, ___) => const SizedBox.shrink(),
                   ),
                 ),
               ),

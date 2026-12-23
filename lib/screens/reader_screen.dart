@@ -746,9 +746,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
               borderRadius: BorderRadius.circular(18),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(18),
-                child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-                  child: Container(
+                child: Container(
                     height: barHeight,
                     padding: const EdgeInsets.symmetric(horizontal: 6),
                     decoration: BoxDecoration(
@@ -890,7 +888,6 @@ class _ReaderScreenState extends State<ReaderScreen> {
                     ),
                   ),
                 ),
-              ),
             ),
             if (!showBelow)
               Padding(
@@ -1593,13 +1590,10 @@ class _ReaderScreenState extends State<ReaderScreen> {
             right: 0,
             child: IgnorePointer(
               ignoring: !_showControls,
-              child: ClipRRect(
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-                child: Container(
+              child: Container(
                   padding: EdgeInsets.fromLTRB(10, topPad + 5, 10, 8),
                   decoration: BoxDecoration(
-                    color: colors.card.withValues(alpha: 0.92),
+                    color: colors.card,
                     border: Border(bottom: BorderSide(color: colors.line)),
                   ),
                   child: Row(
@@ -1643,8 +1637,6 @@ class _ReaderScreenState extends State<ReaderScreen> {
                     ],
                   ),
                 ),
-              ),
-            ),
             ),
           ),
 
@@ -1656,13 +1648,10 @@ class _ReaderScreenState extends State<ReaderScreen> {
             right: 0,
             child: IgnorePointer(
               ignoring: !_showControls,
-              child: ClipRRect(
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-                child: Container(
+              child: Container(
                   padding: EdgeInsets.fromLTRB(14, 8, 14, bottomPad + 10),
                   decoration: BoxDecoration(
-                    color: colors.card.withValues(alpha: 0.94),
+                    color: colors.card,
                     border: Border(top: BorderSide(color: colors.line)),
                   ),
                   child: Column(
@@ -1861,8 +1850,6 @@ class _ReaderScreenState extends State<ReaderScreen> {
                     ],
                   ),
                 ),
-              ),
-            ),
             ),
           ),
         ],

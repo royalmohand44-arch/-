@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../app_state.dart';
@@ -86,23 +85,19 @@ class _VoiceDhikrScreenState extends State<VoiceDhikrScreen> {
             return ListView(
               padding: EdgeInsets.fromLTRB(16, topPad, 16, bottomPad),
               children: [
-                // Summary hero banner
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(24),
-                  child: BackdropFilter(
-                    filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-                    child: Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: c.isDark
-                            ? const Color(0xFF282B33).withValues(alpha: 0.78)
-                            : Colors.white.withValues(alpha: 0.9),
-                        borderRadius: BorderRadius.circular(24),
-                        border: Border.all(
-                          color: c.gold.withValues(alpha: 0.36),
-                        ),
-                      ),
-                      child: Column(
+                // Summary hero banner (zero blur — buttery smooth scrolling)
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: c.isDark
+                        ? const Color(0xFF282B33)
+                        : Colors.white,
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(
+                      color: c.gold.withValues(alpha: 0.36),
+                    ),
+                  ),
+                  child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(
@@ -224,8 +219,6 @@ class _VoiceDhikrScreenState extends State<VoiceDhikrScreen> {
                           ),
                         ],
                       ),
-                    ),
-                  ),
                 ),
 
                 const SizedBox(height: 16),
@@ -250,31 +243,24 @@ class _VoiceDhikrScreenState extends State<VoiceDhikrScreen> {
 
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 10),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(20),
-                      child: BackdropFilter(
-                        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 220),
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: c.isDark
-                                ? (active
-                                    ? const Color(0xFF2B2E38)
-                                        .withValues(alpha: 0.84)
-                                    : const Color(0xFF22242B)
-                                        .withValues(alpha: 0.68))
-                                : (active
-                                    ? Colors.white.withValues(alpha: 0.94)
-                                    : Colors.white.withValues(alpha: 0.72)),
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(
-                              color: active
-                                  ? c.gold.withValues(alpha: 0.44)
-                                  : c.line.withValues(alpha: 0.65),
-                            ),
-                          ),
-                          child: Column(
+                    child: Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: c.isDark
+                            ? (active
+                                ? const Color(0xFF2B2E38)
+                                : const Color(0xFF22242B))
+                            : (active
+                                ? Colors.white
+                                : const Color(0xFFF6F7FA)),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: active
+                              ? c.gold.withValues(alpha: 0.44)
+                              : c.line.withValues(alpha: 0.65),
+                        ),
+                      ),
+                      child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               Row(
@@ -476,8 +462,6 @@ class _VoiceDhikrScreenState extends State<VoiceDhikrScreen> {
                               ),
                             ],
                           ),
-                        ),
-                      ),
                     ),
                   );
                 }),

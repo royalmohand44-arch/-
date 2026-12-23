@@ -44,12 +44,14 @@ class _AdhanOverlayScreenState extends State<AdhanOverlayScreen>
     super.initState();
     _ambient = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 12),
-    )..repeat(reverse: true);
+      duration: const Duration(milliseconds: 1),
+      value: 0.5,
+    );
     _wave = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1400),
-    )..repeat();
+      duration: const Duration(milliseconds: 1),
+      value: 0.5,
+    );
 
     final rng = math.Random(widget.prayerIndex * 97 + 41);
     _motes = List.generate(

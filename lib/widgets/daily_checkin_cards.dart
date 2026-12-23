@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/prayer_models.dart';
@@ -133,39 +132,24 @@ class _GlassCheckCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.appColors;
     final borderColor = done
-        ? const Color(0xFF4FB07D).withValues(alpha: c.isDark ? 0.55 : 0.45)
-        : c.gold.withValues(alpha: c.isDark ? 0.40 : 0.42);
+        ? const Color(0xFF4FB07D).withValues(alpha: c.isDark ? 0.50 : 0.42)
+        : c.gold.withValues(alpha: c.isDark ? 0.36 : 0.38);
     final bgColor = c.isDark
         ? (done
-            ? const Color(0xFF1F2B26).withValues(alpha: 0.72)
-            : const Color(0xFF282B33).withValues(alpha: 0.76))
+            ? const Color(0xFF1F2B26)
+            : const Color(0xFF282B33))
         : (done
-            ? const Color(0xFFEEF7F2).withValues(alpha: 0.90)
-            : const Color(0xFFFFFFFF).withValues(alpha: 0.88));
+            ? const Color(0xFFEEF7F2)
+            : const Color(0xFFFFFFFF));
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(22),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 260),
-          curve: Curves.easeOutCubic,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-          decoration: BoxDecoration(
-            color: bgColor,
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: borderColor, width: 1.1),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: c.isDark ? 0.24 : 0.06),
-                blurRadius: 16,
-                offset: const Offset(0, 6),
-              ),
-            ],
-          ),
-          child: child,
-        ),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: borderColor, width: 1.0),
       ),
+      child: child,
     );
   }
 }
@@ -190,9 +174,7 @@ class _PrayerCheckInCard extends StatelessWidget {
 
     return _GlassCheckCard(
       done: done,
-      child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 240),
-        child: done
+      child: done
             ? Row(
                 key: const ValueKey('prayer_done'),
                 children: [
@@ -295,7 +277,6 @@ class _PrayerCheckInCard extends StatelessWidget {
                   ),
                 ],
               ),
-      ),
     );
   }
 }
@@ -320,9 +301,7 @@ class _AdhkarCheckInCard extends StatelessWidget {
 
     return _GlassCheckCard(
       done: done,
-      child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 240),
-        child: done
+      child: done
             ? Row(
                 key: const ValueKey('adhkar_done'),
                 children: [
@@ -459,7 +438,6 @@ class _AdhkarCheckInCard extends StatelessWidget {
                   ),
                 ],
               ),
-      ),
     );
   }
 }

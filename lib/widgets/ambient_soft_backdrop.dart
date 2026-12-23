@@ -1,9 +1,8 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
-/// Soft-light-black gradient backdrop with subtle blurred ambient light orbs
-/// so translucent cards and glass surfaces feel rich, calm, and dimensional.
+/// Ultra-lightweight soft-light-black gradient backdrop using pure GPU radial
+/// gradients (zero ImageFilter blur passes) for locked 60/120fps smoothness.
 class AmbientSoftBackdrop extends StatelessWidget {
   final Widget child;
 
@@ -18,91 +17,49 @@ class AmbientSoftBackdrop extends StatelessWidget {
         fit: StackFit.expand,
         children: [
           if (c.isDark) ...[
-            // Top-right warm champagne diffused glow
-            Positioned(
-              top: -90,
-              right: -70,
-              child: IgnorePointer(
-                child: ImageFiltered(
-                  imageFilter: ImageFilter.blur(sigmaX: 72, sigmaY: 72),
-                  child: Container(
-                    width: 260,
-                    height: 260,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: const Color(0xFFE8C57A).withValues(alpha: 0.14),
-                    ),
+            // Top-right subtle champagne atmospheric fade (pure gradient — 0ms blur cost)
+            const IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    center: Alignment(0.88, -0.82),
+                    radius: 0.72,
+                    colors: [
+                      Color(0x1EE8C57A),
+                      Color(0x08E8C57A),
+                      Colors.transparent,
+                    ],
                   ),
                 ),
               ),
             ),
-            // Mid-left soft steel-slate diffused veil for light-black depth
-            Positioned(
-              top: 240,
-              left: -110,
-              child: IgnorePointer(
-                child: ImageFiltered(
-                  imageFilter: ImageFilter.blur(sigmaX: 90, sigmaY: 90),
-                  child: Container(
-                    width: 320,
-                    height: 320,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: const Color(0xFF4A5060).withValues(alpha: 0.24),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            // Bottom-center gentle charcoal luminance behind floating glass dock
-            Positioned(
-              bottom: -100,
-              left: 40,
-              right: 40,
-              child: IgnorePointer(
-                child: ImageFiltered(
-                  imageFilter: ImageFilter.blur(sigmaX: 80, sigmaY: 80),
-                  child: Container(
-                    height: 240,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(200),
-                      color: const Color(0xFF3E424D).withValues(alpha: 0.28),
-                    ),
+            // Mid-left soft steel-slate lift for smooth light-black depth
+            const IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    center: Alignment(-0.92, -0.10),
+                    radius: 0.90,
+                    colors: [
+                      Color(0x364A5060),
+                      Color(0x124A5060),
+                      Colors.transparent,
+                    ],
                   ),
                 ),
               ),
             ),
           ] else ...[
-            Positioned(
-              top: -80,
-              right: -60,
-              child: IgnorePointer(
-                child: ImageFiltered(
-                  imageFilter: ImageFilter.blur(sigmaX: 70, sigmaY: 70),
-                  child: Container(
-                    width: 240,
-                    height: 240,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: const Color(0xFFE8C57A).withValues(alpha: 0.16),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              bottom: -70,
-              left: -70,
-              child: IgnorePointer(
-                child: ImageFiltered(
-                  imageFilter: ImageFilter.blur(sigmaX: 80, sigmaY: 80),
-                  child: Container(
-                    width: 260,
-                    height: 260,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: const Color(0xFFB8C0CE).withValues(alpha: 0.24),
-                    ),
+            const IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    center: Alignment(0.85, -0.82),
+                    radius: 0.70,
+                    colors: [
+                      Color(0x1CE8C57A),
+                      Colors.transparent,
+                    ],
                   ),
                 ),
               ),
