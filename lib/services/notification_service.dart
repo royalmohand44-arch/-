@@ -113,7 +113,7 @@ class NotificationService {
           AndroidNotificationChannel(
             item.channelId,
             'ذكر صوتي: ${item.shortTitle}',
-            description: 'تذكير يومي بصوت حقيقي — ${item.shortTitle}',
+            description: 'تذكير يومي — ${item.shortTitle}',
             importance: Importance.high,
             sound: RawResourceAndroidNotificationSound(item.rawName),
             playSound: true,
@@ -678,7 +678,7 @@ class NotificationService {
                 playSound: true,
                 enableVibration: true,
                 color: _kNotifAccent,
-                subText: 'ذكر يومي بصوت حقيقي',
+                subText: 'ذكر يومي',
                 largeIcon: const DrawableResourceAndroidBitmap(
                     'ic_notification_large'),
                 styleInformation: BigTextStyleInformation(

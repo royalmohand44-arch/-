@@ -1671,71 +1671,14 @@ class _ReaderScreenState extends State<ReaderScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          InkWell(
-                            borderRadius: BorderRadius.circular(20),
-                            onTap: () {
-                              HapticFeedback.selectionClick();
-                              setState(() => _toneOverride = null);
-                            },
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 200),
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 9, vertical: 5),
-                              decoration: BoxDecoration(
-                                color: _toneOverride == null
-                                    ? colors.soft
-                                    : Colors.transparent,
-                                borderRadius: BorderRadius.circular(20),
-                                border: Border.all(
-                                  color: _toneOverride == null
-                                      ? colors.main
-                                      : colors.line,
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.brightness_auto_rounded,
-                                    size: 13,
-                                    color: _toneOverride == null
-                                        ? colors.main
-                                        : colors.muted,
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    'تلقائي',
-                                    style: TextStyle(
-                                      fontSize: 10.5,
-                                      fontWeight: _toneOverride == null
-                                          ? FontWeight.w800
-                                          : FontWeight.w600,
-                                      color: _toneOverride == null
-                                          ? colors.main
-                                          : colors.muted,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
                           _toneDot(
                             _ReaderTone.parchment,
                             const Color(0xFFFCF7EB),
-                            'كريمي',
+                            'نهاري',
                             tone,
                             colors,
                           ),
-                          const SizedBox(width: 6),
-                          _toneDot(
-                            _ReaderTone.pure,
-                            const Color(0xFFFFFFFF),
-                            'أبيض',
-                            tone,
-                            colors,
-                          ),
-                          const SizedBox(width: 6),
+                          const SizedBox(width: 10),
                           _toneDot(
                             _ReaderTone.night,
                             const Color(0xFF191919),

@@ -601,129 +601,61 @@ class _PrayerScreenState extends State<PrayerScreen>
 
               if (_tab == 0) ...[
                 // Clean 2x2 quick action buttons grid
-                Row(
-                  children: [
-                    Expanded(
-                      child: _actionTile(
-                        icon: settings.notifEnabled
-                            ? Icons.notifications_active_rounded
-                            : Icons.notifications_off_rounded,
-                        label: settings.notifEnabled
-                            ? 'التنبيهات مفعّلة'
-                            : 'تفعيل التنبيهات',
-                        highlighted: settings.notifEnabled,
-                        onTap: () async {
-                          final nextVal = !settings.notifEnabled;
-                          if (nextVal) {
-                            await services.notifications.requestPermissions();
-                          }
-                          await settings.setNotifEnabled(nextVal);
-                          await services.notifications.scheduleDailyPrayers(
-                            settings: settings,
-                            prayerService: services.prayer,
-                          );
-                        },
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _actionTile(
-                        icon: Icons.alarm_on_rounded,
-                        label: 'اختبار إشعار',
-                        onTap: () =>
-                            services.notifications.showTestNotification('الظهر'),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _actionTile(
-                        icon: Icons.wb_sunny_rounded,
-                        label: 'معاينة أذان نهاري',
-                        onTap: () => _openOverlay(
-                          2,
-                          'الظهر',
-                          PrayerService.formatTime(times[2].time),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _actionTile(
-                        icon: Icons.nightlight_round,
-                        label: 'معاينة أذان ليلي',
-                        onTap: () => _openOverlay(
-                          4,
-                          'المغرب',
-                          PrayerService.formatTime(times[4].time),
-                        ),
-                      ),
-                    ),
-                  ],
+                // Notifications toggle (clean — no test/preview/overlay clutter)
+                _actionTile(
+                  icon: settings.notifEnabled
+                      ? Icons.notifications_active_rounded
+                      : Icons.notifications_off_rounded,
+                  label: settings.notifEnabled
+                      ? 'التنبيهات مفعّلة'
+                      : 'تفعيل التنبيهات',
+                  highlighted: settings.notifEnabled,
+                  onTap: () async {
+                    final nextVal = !settings.notifEnabled;
+                    if (nextVal) {
+                      await services.notifications.requestPermissions();
+                    }
+                    await settings.setNotifEnabled(nextVal);
+                    await services.notifications.scheduleDailyPrayers(
+                      settings: settings,
+                      prayerService: services.prayer,
+                    );
+                  },
                 ),
                 if (Platform.isAndroid) ...[
                   const SizedBox(height: 10),
                   Card(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 8),
-                      child: Column(
-                        children: [
-                          LuxuryToggleTile(
-                            title: 'العرض فوق التطبيقات للأذان',
-                            subtitle: _overlayGranted
-                                ? 'مفعّل — تظهر نافذة الأذان تلقائياً فوق التطبيقات'
-                                : 'اضغط لمنح الإذن لتشغيل نافذة الأذان فوق التطبيقات',
-                            icon: Icons.layers_rounded,
-                            value: _overlayGranted,
-                            onChanged: (_) => _requestOverlayPermission(),
+                          horizontal: 14, vertical: 6),
+                      child: ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(
+                          Icons.battery_charging_full_rounded,
+                          color: _batteryIgnoring ? c.main : c.gold,
+                        ),
+                        title: Text(
+                          'استثناء من توفير البطارية',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13.5,
+                            color: c.text,
                           ),
-                          if (_overlayGranted) ...[
-                            const SizedBox(height: 6),
-                            Align(
-                              alignment: Alignment.centerLeft,
-                              child: TextButton.icon(
-                                onPressed: _testNativeOverlay,
-                                icon: const Icon(Icons.open_in_new_rounded,
-                                    size: 16),
-                                label: const Text('تجربة نافذة الأذان الآن'),
-                              ),
-                            ),
-                          ],
-                          const Divider(height: 12),
-                          ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            leading: Icon(
-                              Icons.battery_charging_full_rounded,
-                              color: _batteryIgnoring ? c.main : c.gold,
-                            ),
-                            title: Text(
-                              'استثناء من توفير البطارية',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 13.5,
-                                color: c.text,
-                              ),
-                            ),
-                            subtitle: Text(
-                              _batteryIgnoring
-                                  ? 'مُستثنى — الأذان سيعمل بدقة في الخلفية'
-                                  : 'يُنصح باستثناء «طاعة» لمنع النظام من إيقاف الأذان',
-                              style: TextStyle(fontSize: 11.5, color: c.muted),
-                            ),
-                            trailing: Icon(
-                              _batteryIgnoring
-                                  ? Icons.check_circle_rounded
-                                  : Icons.arrow_back_ios_new_rounded,
-                              size: _batteryIgnoring ? 20 : 14,
-                              color: _batteryIgnoring ? c.main : c.muted,
-                            ),
-                            onTap: _openBatterySettings,
-                          ),
-                        ],
+                        ),
+                        subtitle: Text(
+                          _batteryIgnoring
+                              ? 'مُستثنى — الأذان سيعمل بدقة في الخلفية'
+                              : 'يُنصح باستثناء «طاعة» لمنع النظام من إيقاف الأذان',
+                          style: TextStyle(fontSize: 11.5, color: c.muted),
+                        ),
+                        trailing: Icon(
+                          _batteryIgnoring
+                              ? Icons.check_circle_rounded
+                              : Icons.arrow_back_ios_new_rounded,
+                          size: _batteryIgnoring ? 20 : 14,
+                          color: _batteryIgnoring ? c.main : c.muted,
+                        ),
+                        onTap: _openBatterySettings,
                       ),
                     ),
                   ),
@@ -766,7 +698,7 @@ class _PrayerScreenState extends State<PrayerScreen>
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'أصوات الأذان (14 مؤذناً)',
+                          'أصوات الأذان',
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w800,

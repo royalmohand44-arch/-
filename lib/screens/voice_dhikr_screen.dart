@@ -130,7 +130,7 @@ class _VoiceDhikrScreenState extends State<VoiceDhikrScreen> {
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
-                                      'تسجيلات صوتية بشرية حقيقية (حصن المسلم) • تعمل بدون إنترنت',
+                                      'تعمل بدون إنترنت وتُوزَّع بهدوء طوال يومك',
                                       style: TextStyle(
                                         fontSize: 11.3,
                                         color: c.muted,

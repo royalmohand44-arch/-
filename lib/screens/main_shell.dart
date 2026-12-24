@@ -1,5 +1,7 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../app_state.dart';
 import '../services/prayer_service.dart';
 import '../services/update_service.dart';
@@ -30,8 +32,37 @@ class _MainShellState extends State<MainShell> {
     super.didChangeDependencies();
     if (!_checkedPendingAdhan) {
       _checkedPendingAdhan = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) => _openPendingAdhan());
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        await _requestInitialPermissionsOnce();
+        await _openPendingAdhan();
+      });
     }
+  }
+
+  /// Automatically requests notifications, exact alarms, and Android overlay
+  /// permission once on first launch so the user never has to hunt inside Settings.
+  Future<void> _requestInitialPermissionsOnce() async {
+    const flagKey = 'taaa_requested_initial_perms_v1';
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool(flagKey) == true) return;
+      await prefs.setBool(flagKey, true);
+      if (!mounted) return;
+      final services = AppServices.of(context);
+      await services.notifications.requestPermissions();
+      if (Platform.isAndroid) {
+        const ch = MethodChannel('app.mr1.taaa/overlay');
+        final granted =
+            await ch.invokeMethod<bool>('canDrawOverlays') ?? false;
+        if (!granted) {
+          await ch.invokeMethod('requestOverlayPermission');
+        }
+      }
+      await services.notifications.scheduleDailyPrayers(
+        settings: services.settings,
+        prayerService: services.prayer,
+      );
+    } catch (_) {}
   }
 
   Future<void> _openPendingAdhan() async {

@@ -108,7 +108,7 @@ class MoreScreen extends StatelessWidget {
     final utilityRows = [
       (
         Icons.graphic_eq_rounded,
-        'منبّه الذكر الصوتي (بصوت حقيقي)',
+        'منبّه الذكر الصوتي',
         'تخصيص عدد مرات الصلاة على النبي والاستغفار والتهليل يومياً',
         const VoiceDhikrScreen(),
       ),
@@ -127,7 +127,7 @@ class MoreScreen extends StatelessWidget {
       (
         Icons.settings_rounded,
         'الإعدادات وحول التطبيق',
-        'المظهر، القراءة، الصلاة، النسخ الاحتياطي وتفضيلاتك',
+        'المظهر، الصلاة، الأذكار وتفضيلاتك',
         const SettingsScreen(),
       ),
     ];
@@ -331,50 +331,26 @@ class MoreScreen extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: FilledButton.icon(
-                              style: FilledButton.styleFrom(
-                                backgroundColor: Colors.white,
-                                foregroundColor: const Color(0xFF282A30),
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 10),
-                              ),
-                              onPressed: () => shareTaaaApp(context),
-                              icon: const Icon(Icons.share_rounded, size: 17),
-                              label: const Text(
-                                'مشاركة التطبيق',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 13,
-                                ),
-                              ),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Colors.white,
+                            side: BorderSide(
+                              color: Colors.white.withValues(alpha: 0.34),
+                            ),
+                            padding: const EdgeInsets.symmetric(vertical: 10),
+                          ),
+                          onPressed: () => openDeveloperInstagram(context),
+                          icon: const InstagramGlyph(size: 17),
+                          label: const Text(
+                            'حساب المطور',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
                             ),
                           ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: Colors.white,
-                                side: BorderSide(
-                                  color: Colors.white.withValues(alpha: 0.34),
-                                ),
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 10),
-                              ),
-                              onPressed: () => openDeveloperInstagram(context),
-                              icon: const InstagramGlyph(size: 17),
-                              label: const Text(
-                                'حساب المطور',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 13,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
                     ],
                   ),

@@ -132,64 +132,6 @@ class SettingsScreen extends StatelessWidget {
                 icon: Icons.menu_book_rounded,
                 title: 'المصحف والقراءة',
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'حجم خط المصحف',
-                          style: TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w700,
-                            color: c.text,
-                          ),
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: c.soft,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          '${(settings.mushafFontScale * 100).round()}%',
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w800,
-                            color: c.main,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  Slider(
-                    value: settings.mushafFontScale.clamp(0.75, 1.5),
-                    min: 0.75,
-                    max: 1.5,
-                    divisions: 15,
-                    onChanged: settings.setMushafFontScale,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'لون ورق المصحف الافتراضي',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: c.muted,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 6,
-                    children: [
-                      _toneChip(settings, 'auto', 'تلقائي', c),
-                      _toneChip(settings, 'parchment', 'كريمي', c),
-                      _toneChip(settings, 'pure', 'أبيض', c),
-                      _toneChip(settings, 'night', 'ليلي', c),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
                   LuxuryToggleTile(
                     title: 'إبقاء الشاشة مضاءة',
                     subtitle: 'منع إطفاء الشاشة أثناء قراءة القرآن',
@@ -219,11 +161,11 @@ class SettingsScreen extends StatelessWidget {
               ),
               const SizedBox(height: 12),
 
-              // 3. Adhkar & Tasbih Preferences
+              // 3. Adhkar Preferences
               _sectionCard(
                 c: c,
                 icon: Icons.spa_rounded,
-                title: 'الأذكار والسبحة',
+                title: 'الأذكار',
                 children: [
                   LuxuryToggleTile(
                     title: 'التمرير التلقائي للأذكار',
@@ -231,35 +173,6 @@ class SettingsScreen extends StatelessWidget {
                     icon: Icons.swipe_vertical_rounded,
                     value: settings.autoAdvanceAdhkar,
                     onChanged: settings.setAutoAdvanceAdhkar,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'هدف الدورة الافتراضي في السبحة',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: c.muted,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    children: [33, 99, 100].map((target) {
-                      final active = settings.tasbihTarget == target;
-                      return ChoiceChip(
-                        selected: active,
-                        showCheckmark: false,
-                        selectedColor: c.main,
-                        label: Text(
-                          '$target تسبيحة',
-                          style: TextStyle(
-                            color: active ? Colors.white : c.text,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        onSelected: (_) => settings.setTasbihTarget(target),
-                      );
-                    }).toList(),
                   ),
                 ],
               ),
@@ -509,7 +422,7 @@ class SettingsScreen extends StatelessWidget {
                       ),
                     ),
                     subtitle: Text(
-                      'مفعّل ${settings.totalDailyVoiceDhikrCount} مرة يومياً • صوت حقيقي (حصن المسلم)',
+                      'تخصيص عدد مرات الأذكار وساعات التنبيه',
                       style: TextStyle(fontSize: 11.5, color: c.muted),
                     ),
                     trailing: const Icon(Icons.chevron_left_rounded),
@@ -518,57 +431,6 @@ class SettingsScreen extends StatelessWidget {
                         builder: (_) => const VoiceDhikrScreen(),
                       ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-
-              // 5. Safe Preferences Reset
-              _sectionCard(
-                c: c,
-                icon: Icons.tune_rounded,
-                title: 'إدارة التفضيلات والنسخ الاحتياطي',
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: FilledButton.tonalIcon(
-                          onPressed: () {
-                            final json = BackupService.createBackupJson(
-                              settings: settings,
-                              cache: services.cache,
-                            );
-                            Share.share(
-                              json,
-                              subject: 'نسخة احتياطية — تطبيق طاعة',
-                            );
-                          },
-                          icon: const Icon(Icons.upload_file_rounded, size: 18),
-                          label: const Text('تصدير نسخة'),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            side: BorderSide(color: c.line),
-                          ),
-                          onPressed: () => _showRestoreDialog(context, services),
-                          icon: const Icon(Icons.download_rounded, size: 18),
-                          label: const Text('استعادة نسخة'),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size.fromHeight(46),
-                      side: BorderSide(color: c.line),
-                    ),
-                    onPressed: () => _confirmResetPrefs(context, settings),
-                    icon: const Icon(Icons.restore_rounded, size: 19),
-                    label: const Text('إعادة ضبط المظهر وخيارات القراءة'),
                   ),
                 ],
               ),
@@ -758,47 +620,23 @@ class SettingsScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: FilledButton.icon(
-                            style: FilledButton.styleFrom(
-                              backgroundColor: Colors.white,
-                              foregroundColor: const Color(0xFF282A30),
-                            ),
-                            onPressed: () => shareTaaaApp(context),
-                            icon: const Icon(Icons.share_rounded, size: 18),
-                            label: const Text(
-                              'مشاركة التطبيق بالرابط',
-                              style: TextStyle(fontWeight: FontWeight.w800),
-                            ),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          side: BorderSide(
+                            color: Colors.white.withValues(alpha: 0.34),
                           ),
+                          padding: const EdgeInsets.symmetric(vertical: 11),
                         ),
-                        const SizedBox(width: 8),
-                        IconButton.filledTonal(
-                          tooltip: 'نسخ رابط التحميل المباشر',
-                          style: IconButton.styleFrom(
-                            backgroundColor:
-                                Colors.white.withValues(alpha: 0.18),
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.all(12),
-                          ),
-                          onPressed: () async {
-                            await Clipboard.setData(
-                              const ClipboardData(
-                                  text: AppInfo.latestApkDownloadUrl),
-                            );
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('تم نسخ رابط تحميل التطبيق'),
-                                ),
-                              );
-                            }
-                          },
-                          icon: const Icon(Icons.link_rounded, size: 20),
+                        onPressed: () => openDeveloperInstagram(context),
+                        icon: const InstagramGlyph(size: 18),
+                        label: const Text(
+                          'حساب المطور',
+                          style: TextStyle(fontWeight: FontWeight.w800),
                         ),
-                      ],
+                      ),
                     ),
                   ],
                 ),

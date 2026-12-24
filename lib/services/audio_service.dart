@@ -422,7 +422,7 @@ class AudioService extends ChangeNotifier {
     required String id,
     required String assetPath,
     required String title,
-    String subtitle = 'تسجيل صوتي حقيقي • حصن المسلم',
+    String subtitle = 'حصن المسلم',
   }) async {
     onAyahCompleted = null;
     playingAyahKey = null;
