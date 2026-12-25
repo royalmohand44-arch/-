@@ -202,7 +202,7 @@ class SettingsScreen extends StatelessWidget {
                   ),
                   LuxuryToggleTile(
                     title: 'تشغيل صوت الأذان',
-                    subtitle: 'إشعارات بصوت المؤذن المختار',
+                    subtitle: 'تشغيل صوت الأذان مع تنبيهات الصلاة',
                     icon: Icons.volume_up_rounded,
                     value: settings.notifSound,
                     onChanged: (v) async {
