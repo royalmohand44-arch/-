@@ -174,27 +174,40 @@ jobs:
             echo "- **Fingerprint Match:** ${MATCH_STATUS}"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Publish Release to royalmohand44-arch/TAAA-APK
+      - name: Publish verified release to TAA'A and optional TAAA-APK mirror
         if: ${{ inputs.publish_to_taaa_apk == true }}
         env:
-          GH_TOKEN: ${{ secrets.TAAA_APK_REPO_TOKEN || github.token }}
-          TARGET_REPO: ${{ secrets.TAAA_APK_REPO_TOKEN != '' && 'royalmohand44-arch/TAAA-APK' || github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          REMOTE_GH_TOKEN: ${{ secrets.TAAA_APK_REPO_TOKEN }}
           VERSION: ${{ inputs.version }}
           BUILD: ${{ inputs.build_number }}
           NOTES: ${{ inputs.release_notes }}
         run: |
           set -euo pipefail
           TAG="v${VERSION}"
-          BODY="$(printf -- "- **طاعة | TAA'A v%s (Build %s)** — إصدار كامل متوافق مع **Shorebird OTA**\n- %s\n- تطوير وتصميم: **MR1 | مهند**\n" "$VERSION" "$BUILD" "$NOTES")"
+          BODY="$(printf -- "- **طاعة | TAA'A v%s (Build %s)** — إصدار كامل متوافق مع **Shorebird OTA**\\n- %s\\n- تطوير وتصميم: **MR1 | مهند**\\n" "$VERSION" "$BUILD" "$NOTES")"
           ASSETS="out/MR1-TAAA.apk out/app-release.apk out/app-release.aab"
-          if gh release view "$TAG" --repo "$TARGET_REPO" >/dev/null 2>&1; then
-            gh release upload "$TAG" $ASSETS --repo "$TARGET_REPO" --clobber
-            gh release edit "$TAG" --repo "$TARGET_REPO" --title "طاعة | TAA'A v${VERSION}" --notes "$BODY" --latest
+
+          publish_release() {
+            local target_repo="$1"
+            local token="$2"
+            if GH_TOKEN="$token" gh release view "$TAG" --repo "$target_repo" >/dev/null 2>&1; then
+              GH_TOKEN="$token" gh release upload "$TAG" $ASSETS --repo "$target_repo" --clobber
+              GH_TOKEN="$token" gh release edit "$TAG" --repo "$target_repo" --title "طاعة | TAA'A v${VERSION}" --notes "$BODY" --latest
+            else
+              GH_TOKEN="$token" gh release create "$TAG" $ASSETS \\
+                --repo "$target_repo" \\
+                --title "طاعة | TAA'A v${VERSION}" \\
+                --notes "$BODY" \\
+                --latest
+            fi
+          }
+
+          # Publish to the source repository first so in-app download links stay valid.
+          publish_release "$GITHUB_REPOSITORY" "$GH_TOKEN"
+
+          if [ -n "$REMOTE_GH_TOKEN" ]; then
+            publish_release "royalmohand44-arch/TAAA-APK" "$REMOTE_GH_TOKEN"
           else
-            gh release create "$TAG" $ASSETS \
-              --repo "$TARGET_REPO" \
-              --title "طاعة | TAA'A v${VERSION}" \
-              --notes "$BODY" \
-              --latest
+            echo "::notice::TAAA_APK_REPO_TOKEN is absent; the verified release was published to the source repository only."
           fi
-          echo "::notice::PUBLISHED_TAAA_APK_TAG=${TAG}"
