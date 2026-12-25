@@ -81,6 +81,19 @@ class _HomeScreenState extends State<HomeScreen> {
     return '$count يوماً';
   }
 
+  String _countLabel(
+    int count, {
+    required String one,
+    required String two,
+    required String few,
+    required String many,
+  }) {
+    if (count == 1) return one;
+    if (count == 2) return two;
+    if (count >= 3 && count <= 10) return '$count $few';
+    return '$count $many';
+  }
+
   String _remainingPrayersLabel(int count) {
     if (count == 1) return 'تبقّت صلاة واحدة';
     if (count == 2) return 'تبقّت صلاتان';
@@ -746,7 +759,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'اليوم: $logged/5 صلوات • $pagesToday صفحة • $tasbihToday تسبيحة',
+                      'اليوم: $logged/5 صلوات • ${_countLabel(pagesToday, one: 'صفحة واحدة', two: 'صفحتان', few: 'صفحات', many: 'صفحة')} • ${_countLabel(tasbihToday, one: 'تسبيحة واحدة', two: 'تسبيحتان', few: 'تسبيحات', many: 'تسبيحة')}',
                       style: TextStyle(
                         fontSize: 11.5,
                         color: c.muted,
