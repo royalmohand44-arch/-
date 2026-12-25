@@ -55,7 +55,7 @@ const List<_FeaturedMoreCard> _kTopFour = [
   _FeaturedMoreCard(
     icon: Icons.fingerprint_rounded,
     title: 'السبحة الإلكترونية',
-    subtitle: 'خرز حي وعداد لكل ذكر',
+    subtitle: 'تسبيح مع عدّاد مستقل لكل ذكر',
     assetPath: TaaaPhotos.tasbihWooden,
     alignment: Alignment(0.0, 0.0),
     destination: TasbihScreen(),
