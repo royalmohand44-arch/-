@@ -405,10 +405,11 @@ jobs:
           retention-days: 90
 
       - name: Publish release to TAA'A and optional TAAA-APK mirror
-        if: ${{ inputs.publish_to_taaa_apk == true && inputs.dry_run != true }}
+        if: ${{ inputs.dry_run != true }}
         env:
           GH_TOKEN: ${{ github.token }}
           REMOTE_GH_TOKEN: ${{ secrets.TAAA_APK_REPO_TOKEN }}
+          PUBLISH_TO_TAAA_APK: ${{ inputs.publish_to_taaa_apk }}
           VERSION: ${{ steps.meta.outputs.version }}
           BUILD: ${{ steps.meta.outputs.build }}
           NOTES: ${{ inputs.release_notes }}
@@ -437,8 +438,10 @@ jobs:
           publish_release "$GITHUB_REPOSITORY" "$GH_TOKEN"
 
           # Mirror to TAAA-APK only when its scoped token is configured.
-          if [ -n "$REMOTE_GH_TOKEN" ]; then
+          if [ "$PUBLISH_TO_TAAA_APK" = "true" ] && [ -n "$REMOTE_GH_TOKEN" ]; then
             publish_release "royalmohand44-arch/TAAA-APK" "$REMOTE_GH_TOKEN"
+          elif [ "$PUBLISH_TO_TAAA_APK" = "true" ]; then
+            echo "::warning::TAAA-APK mirror requested but TAAA_APK_REPO_TOKEN is absent; source release is available."
           else
-            echo "::notice::TAAA_APK_REPO_TOKEN is absent; the verified release was published to the source repository only."
+            echo "::notice::Source release published; external mirror was not requested."
           fi
