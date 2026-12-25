@@ -76,7 +76,9 @@ class _PrayerScreenState extends State<PrayerScreen>
     if (!Platform.isAndroid) return;
     try {
       final services = AppServices.of(context);
-      final voice = findAdhanVoice(services.settings.adhanVoiceForPrayer(3));
+      final voiceId = services.settings.adhanVoiceForPrayer(3);
+      final voice = findAdhanVoice(voiceId);
+      final voicePath = await services.audio.getAdhanVoicePath(voiceId);
       final ok = await _overlayChannel.invokeMethod<bool>(
         'testOverlayNow',
         {
@@ -85,6 +87,7 @@ class _PrayerScreenState extends State<PrayerScreen>
           'playSound': true,
           'playDuaa': services.settings.postAdhanDuaaEnabled,
           'voiceName': voice.name,
+          'voicePath': voicePath ?? '',
         },
       );
       if (!mounted) return;
