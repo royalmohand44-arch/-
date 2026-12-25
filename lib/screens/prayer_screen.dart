@@ -823,8 +823,24 @@ class _PrayerScreenState extends State<PrayerScreen>
                                   if (!voice.bundled)
                                     IconButton(
                                       visualDensity: VisualDensity.compact,
-                                      onPressed: () => services.audio
-                                          .deleteAdhanVoice(voice),
+                                      onPressed: () async {
+                                        await services.audio.deleteAdhanVoice(voice);
+                                        if (settings.adhanVoice == voice.id) {
+                                          await settings.setAdhanVoice(kDefaultAdhanId);
+                                        }
+                                        final overrides = Map<int, String>.from(
+                                          settings.prayerAdhanVoices,
+                                        );
+                                        for (final entry in overrides.entries) {
+                                          if (entry.value == voice.id) {
+                                            await settings.setPrayerAdhanVoice(entry.key, null);
+                                          }
+                                        }
+                                        await services.notifications.scheduleDailyPrayers(
+                                          settings: settings,
+                                          prayerService: services.prayer,
+                                        );
+                                      },
                                       icon: Icon(Icons.delete_outline_rounded,
                                           size: 18, color: c.muted),
                                     ),
