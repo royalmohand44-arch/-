@@ -54,6 +54,7 @@ class AppColors {
       isDark: false,
     );
   }
+}
 
 class AppGradients {
   /// Deep sapphire atmosphere for dark mode and a cool sky wash for light mode.
