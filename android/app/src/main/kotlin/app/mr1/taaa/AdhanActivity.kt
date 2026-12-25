@@ -8,6 +8,7 @@ import android.content.Intent
 import android.graphics.Color
 import android.media.AudioAttributes
 import android.media.MediaPlayer
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -16,6 +17,7 @@ import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
+import java.io.File
 
 /**
  * Full-screen lockscreen Adhan Activity launched via [setFullScreenIntent] on
@@ -30,6 +32,7 @@ class AdhanActivity : Activity() {
         const val EXTRA_PLAY_SOUND = "play_sound"
         const val EXTRA_PLAY_DUAA = "play_duaa"
         const val EXTRA_VOICE_NAME = "voice_name"
+        const val EXTRA_VOICE_PATH = "voice_path"
         const val LOCKSCREEN_NOTIF_ID = 7745
     }
 
@@ -39,6 +42,7 @@ class AdhanActivity : Activity() {
     private val autoDismissRunnable = Runnable { finishAndCleanup() }
     private var isAudioPlaying = false
     private var playDuaaAfterAdhan = true
+    private var currentVoicePath: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -114,6 +118,7 @@ class AdhanActivity : Activity() {
         val playSound = intent.getBooleanExtra(EXTRA_PLAY_SOUND, true)
         playDuaaAfterAdhan = intent.getBooleanExtra(EXTRA_PLAY_DUAA, true)
         val voiceName = intent.getStringExtra(EXTRA_VOICE_NAME) ?: ""
+        currentVoicePath = intent.getStringExtra(EXTRA_VOICE_PATH)
 
         // Cancel competing prayer notification banners (keep no duplicate sounds)
         AdhanOverlayReceiver.cancelCompetingPrayerNotifications(this)
@@ -166,7 +171,11 @@ class AdhanActivity : Activity() {
         releasePlayer()
         mainHandler.post { viewHandle?.showAdhanPlaying() }
         try {
-            val mp = MediaPlayer.create(this, R.raw.azan) ?: return
+            val selectedFile = currentVoicePath?.let { path ->
+                File(path).takeIf { it.isFile && it.length() > 1024L }
+            }
+            val mp = (selectedFile?.let { MediaPlayer.create(this, Uri.fromFile(it)) }
+                ?: MediaPlayer.create(this, R.raw.azan)) ?: return
             mp.setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_ALARM)
