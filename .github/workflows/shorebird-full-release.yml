@@ -319,7 +319,14 @@ jobs:
           ARGS+=(-- --no-tree-shake-icons)
 
           echo "Running: shorebird ${ARGS[*]}"
-          shorebird "${ARGS[@]}"
+          if ! shorebird "${ARGS[@]}" > /tmp/sb_build.log 2>&1; then
+            cat /tmp/sb_build.log
+            while IFS= read -r line; do
+              [ -n "$line" ] && echo "::error title=shorebird_build::$line"
+            done <<< "$(tail -n 15 /tmp/sb_build.log)"
+            exit 70
+          fi
+          cat /tmp/sb_build.log
 
       - name: Prepare & verify release artifacts (APK and AAB both required)
         id: meta
