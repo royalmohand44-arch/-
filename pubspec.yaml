@@ -119,3 +119,6 @@ flutter:
     - family: ElgharibAlBasmala
       fonts:
         - asset: assets/fonts/Elgharib-Al-Basmala.ttf
+    - family: AzaharDisplay
+      fonts:
+        - asset: assets/fonts/alfont_com_29lt-azahar-display-al-tn-trial-black.otf (1).ttf

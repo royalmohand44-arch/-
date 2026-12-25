@@ -67,6 +67,64 @@ class TaaaBrand {
   static const Color errorDark = Color(0xFFE58A8A);
 }
 
+/// Centralized font family registry for TAA'A.
+///
+/// NOTE: `AzaharDisplay` currently points to **29LT Azahar Display AL TN Trial Black**
+/// (copyright 2024 29Letters Type Foundry S.L. — *Trial license only*).
+/// Swap the asset path in `pubspec.yaml` with the licensed production font
+/// file before commercial/public store release.
+abstract final class AppFonts {
+  static const String body = 'Tajawal';
+  static const String display = 'AzaharDisplay';
+  static const String quran = 'UthmanicHafs';
+}
+
+/// Centralized Display typography styles using `29LT Azahar Display Black`.
+///
+/// Kept intentionally at `FontWeight.normal` (the font file itself is already
+/// OS/2 weight 900 / Black) to prevent Android faux-bolding/smearing, with
+/// generous line-height (`1.26–1.34`) so Arabic diacritics & ascenders breathe.
+abstract final class AppTextStyles {
+  static TextStyle splashBrand(Color color) => TextStyle(
+        fontFamily: AppFonts.display,
+        fontSize: 40,
+        fontWeight: FontWeight.normal,
+        height: 1.26,
+        color: color,
+      );
+
+  static TextStyle screenTitle(Color color, {double size = 21}) => TextStyle(
+        fontFamily: AppFonts.display,
+        fontSize: size,
+        fontWeight: FontWeight.normal,
+        height: 1.30,
+        color: color,
+      );
+
+  static TextStyle sectionHeading(Color color, {double size = 16.5}) =>
+      TextStyle(
+        fontFamily: AppFonts.display,
+        fontSize: size,
+        fontWeight: FontWeight.normal,
+        height: 1.34,
+        color: color,
+      );
+
+  static TextStyle cardTitle(
+    Color color, {
+    double size = 15.5,
+    List<Shadow>? shadows,
+  }) =>
+      TextStyle(
+        fontFamily: AppFonts.display,
+        fontSize: size,
+        fontWeight: FontWeight.normal,
+        height: 1.32,
+        color: color,
+        shadows: shadows,
+      );
+}
+
 /// Unified corner radius scale across TAA'A.
 class AppRadii {
   const AppRadii._();
@@ -280,12 +338,7 @@ class AppTheme {
           systemStatusBarContrastEnforced: false,
           systemNavigationBarContrastEnforced: false,
         ),
-        titleTextStyle: TextStyle(
-          fontFamily: 'Tajawal',
-          fontSize: 20,
-          fontWeight: FontWeight.w800,
-          color: c.text,
-        ),
+        titleTextStyle: AppTextStyles.screenTitle(c.text, size: 20),
       ),
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {

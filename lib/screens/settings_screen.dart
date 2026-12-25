@@ -56,7 +56,16 @@ class SettingsScreen extends StatelessWidget {
     return AmbientSoftBackdrop(
       child: Scaffold(
         backgroundColor: Colors.transparent,
-      appBar: AppBar(title: const Text('الإعدادات')),
+        appBar: AppBar(
+          title: const Text(
+            'الإعدادات',
+            style: TextStyle(
+              fontFamily: AppFonts.body,
+              fontWeight: FontWeight.w800,
+              fontSize: 20,
+            ),
+          ),
+        ),
       body: ListenableBuilder(
         listenable: settings,
         builder: (context, _) {

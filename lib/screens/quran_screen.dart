@@ -124,11 +124,7 @@ class _QuranScreenState extends State<QuranScreen> {
                       children: [
                         Text(
                           'القرآن الكريم',
-                          style: TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w800,
-                            color: c.text,
-                          ),
+                          style: AppTextStyles.screenTitle(c.text, size: 22),
                         ),
                         const Spacer(),
                         IconButton.outlined(

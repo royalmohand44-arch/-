@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
 import 'main_shell.dart';
 
 /// Fast, clean static splash screen (Sapphire Blue & Deep Navy identity)
@@ -59,11 +60,11 @@ class _SplashScreenState extends State<SplashScreen> {
                 Text(
                   'طاعة',
                   style: TextStyle(
-                    fontFamily: 'Tajawal',
-                    fontSize: 34,
-                    fontWeight: FontWeight.w800,
+                    fontFamily: AppFonts.display,
+                    fontSize: 40,
+                    fontWeight: FontWeight.normal,
+                    height: 1.26,
                     color: Color(0xFFD8E2F0),
-                    letterSpacing: 0.5,
                   ),
                 ),
                 SizedBox(height: 6),

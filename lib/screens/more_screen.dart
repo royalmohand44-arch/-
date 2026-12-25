@@ -149,11 +149,7 @@ class MoreScreen extends StatelessWidget {
                   children: [
                     Text(
                       'المزيد',
-                      style: TextStyle(
-                        fontSize: 23,
-                        fontWeight: FontWeight.w800,
-                        color: c.text,
-                      ),
+                      style: AppTextStyles.screenTitle(c.text, size: 23),
                     ),
                     const SizedBox(height: 2),
                     Text(

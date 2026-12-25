@@ -124,11 +124,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       children: [
                         Text(
                           'طاعة',
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w800,
-                            color: c.text,
-                          ),
+                          style: AppTextStyles.screenTitle(c.text, size: 22),
                         ),
                         GestureDetector(
                           onTap: () => Navigator.of(context).push(
@@ -335,10 +331,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                       else
                                         Text(
                                           next.name,
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 22,
-                                            fontWeight: FontWeight.w800,
+                                          style: AppTextStyles.screenTitle(
+                                            Colors.white,
+                                            size: 21,
                                           ),
                                         ),
                                     ],
@@ -636,10 +631,9 @@ class _HomeScreenState extends State<HomeScreen> {
                               const SizedBox(width: 6),
                               Text(
                                 'آية اليوم',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                  color: c.main,
-                                  fontSize: 14,
+                                style: AppTextStyles.sectionHeading(
+                                  c.main,
+                                  size: 15,
                                 ),
                               ),
                               const Spacer(),
@@ -803,12 +797,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'متابعة القراءة',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 15.5,
-                        color: Colors.white,
+                      style: AppTextStyles.cardTitle(
+                        Colors.white,
+                        size: 16,
                       ),
                     ),
                     const SizedBox(height: 2),

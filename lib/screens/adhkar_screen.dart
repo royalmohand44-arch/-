@@ -240,11 +240,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
                   children: [
                     Text(
                       'الأذكار والأدعية',
-                      style: TextStyle(
-                        fontSize: 23,
-                        fontWeight: FontWeight.w800,
-                        color: c.text,
-                      ),
+                      style: AppTextStyles.screenTitle(c.text, size: 23),
                     ),
                     const SizedBox(height: 2),
                     Text(
@@ -497,11 +493,10 @@ class _CompactAdhkarPhotoCard extends StatelessWidget {
                     title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                      shadows: [
+                    style: AppTextStyles.cardTitle(
+                      Colors.white,
+                      size: 14.5,
+                      shadows: const [
                         Shadow(
                           color: Colors.black54,
                           blurRadius: 6,

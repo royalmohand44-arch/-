@@ -112,11 +112,7 @@ class _NamesScreenState extends State<NamesScreen> {
                     ),
                     title: Text(
                       n.name,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 18,
-                        color: c.main,
-                      ),
+                      style: AppTextStyles.cardTitle(c.main, size: 19),
                     ),
                     subtitle: Text(
                       n.meaning,

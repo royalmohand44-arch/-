@@ -437,11 +437,7 @@ class _PrayerScreenState extends State<PrayerScreen>
                 children: [
                   Text(
                     'مواقيت الصلاة والأذان',
-                    style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
-                      color: c.text,
-                    ),
+                    style: AppTextStyles.screenTitle(c.text, size: 22),
                   ),
                   const Spacer(),
                   FilledButton.tonalIcon(
@@ -699,10 +695,9 @@ class _PrayerScreenState extends State<PrayerScreen>
                       children: [
                         Text(
                           'أصوات الأذان',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                            color: c.text,
+                          style: AppTextStyles.sectionHeading(
+                            c.text,
+                            size: 16,
                           ),
                         ),
                         const SizedBox(height: 2),
