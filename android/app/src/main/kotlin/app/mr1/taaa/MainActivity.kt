@@ -104,6 +104,7 @@ class MainActivity : FlutterActivity() {
                         val playSound = call.argument<Boolean>("playSound") ?: true
                         val playDuaa = call.argument<Boolean>("playDuaa") ?: true
                         val voiceName = call.argument<String>("voiceName") ?: ""
+                        val voicePath = call.argument<String>("voicePath") ?: ""
                         val svc = Intent(applicationContext, AdhanOverlayService::class.java).apply {
                             action = AdhanOverlayService.ACTION_SHOW
                             putExtra(AdhanOverlayService.EXTRA_PRAYER_NAME, prayerName)
@@ -111,6 +112,7 @@ class MainActivity : FlutterActivity() {
                             putExtra(AdhanOverlayService.EXTRA_PLAY_SOUND, playSound)
                             putExtra(AdhanOverlayService.EXTRA_PLAY_DUAA, playDuaa)
                             putExtra(AdhanOverlayService.EXTRA_VOICE_NAME, voiceName)
+                            putExtra(AdhanOverlayService.EXTRA_VOICE_PATH, voicePath)
                         }
                         try {
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
