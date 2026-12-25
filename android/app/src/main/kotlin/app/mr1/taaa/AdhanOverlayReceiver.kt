@@ -541,6 +541,19 @@ class AdhanOverlayReceiver : BroadcastReceiver() {
             return
         }
 
+        // If Android denied exact-alarm access, an inexact receiver should not
+        // attempt to launch a background foreground-service. Fall back to a
+        // normal audible notification instead.
+        val canScheduleExactAlarms =
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+                (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager)
+                    .canScheduleExactAlarms()
+        if (!canScheduleExactAlarms) {
+            postFallbackNotification(context, prayerName, epochDay, prayerIndex, playSound)
+            reschedulePersistedAlarms(context, isTimezoneChanged = false)
+            return
+        }
+
         val serviceIntent = Intent(context, AdhanOverlayService::class.java).apply {
             this.action = AdhanOverlayService.ACTION_SHOW
             putExtra(AdhanOverlayService.EXTRA_PRAYER_NAME, prayerName)
