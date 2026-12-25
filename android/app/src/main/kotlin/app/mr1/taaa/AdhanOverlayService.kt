@@ -20,6 +20,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.media.AudioAttributes
 import android.media.MediaPlayer
+import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -36,6 +37,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.app.NotificationCompat
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -99,6 +101,7 @@ class AdhanOverlayService : Service() {
         const val EXTRA_PLAY_SOUND = "play_sound"
         const val EXTRA_PLAY_DUAA = "play_duaa"
         const val EXTRA_VOICE_NAME = "voice_name"
+        const val EXTRA_VOICE_PATH = "voice_path"
         private const val CHANNEL_ID = "taaa_overlay_silent_fg_v2"
         private const val NOTIF_ID = 7744
 
@@ -555,6 +558,9 @@ class AdhanOverlayService : Service() {
                 )
             )
 
+            if (voiceName.isNotBlank()) {
+                voiceLabelView.text = "الأذان بصوت $voiceName"
+            }
             return AdhanViewHandle(root, animators, voiceLabelView, duaa, context)
         }
     }
@@ -564,6 +570,7 @@ class AdhanOverlayService : Service() {
     private var mediaPlayer: MediaPlayer? = null
     private var isAudioPlaying = false
     private var playDuaaAfterAdhan = true
+    private var currentVoicePath: String? = null
     private val mainHandler = Handler(Looper.getMainLooper())
     private val autoDismissRunnable = Runnable { stopAndCleanUp() }
 
@@ -580,6 +587,7 @@ class AdhanOverlayService : Service() {
         val playSound = intent?.getBooleanExtra(EXTRA_PLAY_SOUND, true) ?: true
         playDuaaAfterAdhan = intent?.getBooleanExtra(EXTRA_PLAY_DUAA, true) ?: true
         val voiceName = intent?.getStringExtra(EXTRA_VOICE_NAME) ?: ""
+        currentVoicePath = intent?.getStringExtra(EXTRA_VOICE_PATH)
 
         // Cancel any competing prayer notification banners immediately
         AdhanOverlayReceiver.cancelCompetingPrayerNotifications(this)
@@ -746,7 +754,11 @@ class AdhanOverlayService : Service() {
         releasePlayer()
         mainHandler.post { viewHandle?.showAdhanPlaying() }
         try {
-            val mp = MediaPlayer.create(this, R.raw.azan) ?: return
+            val selectedFile = currentVoicePath?.let { path ->
+                File(path).takeIf { it.isFile && it.length() > 1024L }
+            }
+            val mp = (selectedFile?.let { MediaPlayer.create(this, Uri.fromFile(it)) }
+                ?: MediaPlayer.create(this, R.raw.azan)) ?: return
             mp.setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_ALARM)
