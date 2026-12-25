@@ -178,8 +178,11 @@ class _PrayerScreenState extends State<PrayerScreen>
                                 style:
                                     TextStyle(fontSize: 12, color: c.muted)),
                             onTap: () async {
-                              await settings.setPrayerAdhanVoice(
-                                  prayerIndex, null);
+                              await settings.setPrayerAdhanVoice(prayerIndex, null);
+                              await services.notifications.scheduleDailyPrayers(
+                                settings: settings,
+                                prayerService: services.prayer,
+                              );
                               if (sheetCtx.mounted) Navigator.pop(sheetCtx);
                             },
                           ),
@@ -226,8 +229,11 @@ class _PrayerScreenState extends State<PrayerScreen>
                                     services.audio.playAdhan(v.id),
                               ),
                               onTap: () async {
-                                await settings.setPrayerAdhanVoice(
-                                    prayerIndex, v.id);
+                                await settings.setPrayerAdhanVoice(prayerIndex, v.id);
+                                await services.notifications.scheduleDailyPrayers(
+                                  settings: settings,
+                                  prayerService: services.prayer,
+                                );
                                 if (sheetCtx.mounted) Navigator.pop(sheetCtx);
                               },
                             );
@@ -798,8 +804,13 @@ class _PrayerScreenState extends State<PrayerScreen>
                                       padding: const EdgeInsets.symmetric(
                                           horizontal: 12),
                                     ),
-                                    onPressed: () =>
-                                        settings.setAdhanVoice(voice.id),
+                                    onPressed: () async {
+                                      await settings.setAdhanVoice(voice.id);
+                                      await services.notifications.scheduleDailyPrayers(
+                                        settings: settings,
+                                        prayerService: services.prayer,
+                                      );
+                                    },
                                     child: Text(
                                       active ? 'مُفعّل' : 'اختيار',
                                       style: const TextStyle(fontSize: 12),
