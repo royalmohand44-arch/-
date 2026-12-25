@@ -447,7 +447,7 @@ class SettingsScreen extends StatelessWidget {
                   return _sectionCard(
                     c: c,
                     icon: Icons.system_update_rounded,
-                    title: 'التحديثات الذكية (OTA)',
+                    title: 'تحديثات التطبيق',
                     children: [
                       Row(
                         children: [
@@ -468,7 +468,7 @@ class SettingsScreen extends StatelessWidget {
                                   upd.statusMessage ??
                                       (upd.isShorebirdAvailable
                                           ? 'يتم تنزيل التحسينات الصغيرة تلقائياً وتطبيقها عند إعادة فتح التطبيق.'
-                                          : 'هذه النسخة تعتمد حالياً على التحديث الكامل عبر APK حتى اكتمال ربط Shorebird.'),
+                                          : 'التحديثات الداخلية غير متاحة في هذه النسخة؛ استخدم ملف APK للحصول على إصدار أحدث.'),
                                   style: TextStyle(
                                     fontSize: 12,
                                     color: isReady ? c.gold : c.muted,
