@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
-import '../theme/app_theme.dart';
 import 'main_shell.dart';
 
-/// Fast, clean static splash screen showcasing the official **Deep Trench**
-/// gradient (`#0F2027 → #203A43 → #2C5364`) with **Crystal Falls** highlight.
+/// Fast, clean static splash screen (Sapphire Blue & Deep Navy identity)
+/// with zero looping animations so the app launches instantaneously.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -34,14 +33,23 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: TaaaBrand.deepTrenchStart,
+      backgroundColor: const Color(0xFF0F2027),
       body: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: _goHome,
         child: const SizedBox.expand(
           child: DecoratedBox(
             decoration: BoxDecoration(
-              gradient: AppGradients.deepTrench,
+              gradient: LinearGradient(
+                begin: Alignment.topRight,
+                end: Alignment.bottomLeft,
+                stops: [0.0, 0.50, 1.0],
+                colors: [
+                  Color(0xFF0F2027),
+                  Color(0xFF203A43),
+                  Color(0xFF2C5364),
+                ],
+              ),
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -54,7 +62,7 @@ class _SplashScreenState extends State<SplashScreen> {
                     fontFamily: 'Tajawal',
                     fontSize: 34,
                     fontWeight: FontWeight.w800,
-                    color: TaaaBrand.blueSteelEnd,
+                    color: Color(0xFFD8E2F0),
                     letterSpacing: 0.5,
                   ),
                 ),
@@ -65,7 +73,7 @@ class _SplashScreenState extends State<SplashScreen> {
                     fontFamily: 'Tajawal',
                     fontSize: 13.5,
                     fontWeight: FontWeight.w600,
-                    color: TaaaBrand.crystalFallsEnd,
+                    color: Color(0xFFD8E2F0),
                   ),
                 ),
               ],
@@ -88,7 +96,7 @@ class _SplashEmblem extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(28),
         border: Border.all(
-          color: const Color(0x666DD5ED),
+          color: const Color(0x66D8E2F0),
           width: 1.2,
         ),
       ),

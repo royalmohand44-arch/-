@@ -132,7 +132,7 @@ class _GlassCheckCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.appColors;
     final borderColor = done
-        ? (c.isDark ? TaaaBrand.crystalFallsEnd : TaaaBrand.crystalFallsStart)
+        ? (c.isDark ? TaaaBrand.softSky : TaaaBrand.sapphireBlue)
             .withValues(alpha: 0.50)
         : c.line;
     final bgColor = done
@@ -167,7 +167,7 @@ class _PrayerCheckInCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.appColors;
-    final green = c.isDark ? TaaaBrand.blueSteelEnd : TaaaBrand.blueSteelStart;
+    final green = c.isDark ? TaaaBrand.softSky : TaaaBrand.sapphireBlue;
 
     return _GlassCheckCard(
       done: done,
@@ -255,8 +255,8 @@ class _PrayerCheckInCard extends StatelessWidget {
                   FilledButton.icon(
                     onPressed: onToggle,
                     style: FilledButton.styleFrom(
-                      backgroundColor: TaaaBrand.blueSteelStart,
-                      foregroundColor: TaaaBrand.blueSteelEnd,
+                      backgroundColor: TaaaBrand.sapphireBlue,
+                      foregroundColor: TaaaBrand.softSky,
                       padding: const EdgeInsets.symmetric(
                           horizontal: 14, vertical: 10),
                       shape: RoundedRectangleBorder(
@@ -294,7 +294,7 @@ class _AdhkarCheckInCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.appColors;
-    final green = c.isDark ? TaaaBrand.blueSteelEnd : TaaaBrand.blueSteelStart;
+    final green = c.isDark ? TaaaBrand.softSky : TaaaBrand.sapphireBlue;
 
     return _GlassCheckCard(
       done: done,
@@ -414,8 +414,8 @@ class _AdhkarCheckInCard extends StatelessWidget {
                         child: FilledButton.icon(
                           onPressed: () => onMark(true),
                           style: FilledButton.styleFrom(
-                            backgroundColor: TaaaBrand.blueSteelStart,
-                            foregroundColor: TaaaBrand.blueSteelEnd,
+                            backgroundColor: TaaaBrand.sapphireBlue,
+                            foregroundColor: TaaaBrand.softSky,
                             padding: const EdgeInsets.symmetric(vertical: 9),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(13),

@@ -153,7 +153,7 @@ class _MainShellState extends State<MainShell> {
                 child: NavigationRail(
                   selectedIndex: _index,
                   onDestinationSelected: _setTab,
-                  backgroundColor: c.card.withValues(alpha: 0.92),
+                  backgroundColor: c.card,
                   indicatorColor: c.soft,
                   labelType: NavigationRailLabelType.all,
                   destinations: _navItems

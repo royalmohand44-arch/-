@@ -162,13 +162,13 @@ class _TasbihScreenState extends State<TasbihScreen> {
                     padding: const EdgeInsets.symmetric(
                         horizontal: 14, vertical: 10),
                     scrimColors: [
-                      const Color(0xFF0F2027).withValues(alpha: 0.45),
-                      const Color(0xFF0F2027).withValues(alpha: 0.86),
+                      const Color(0xFF0A1631).withValues(alpha: 0.45),
+                      const Color(0xFF0A1631).withValues(alpha: 0.86),
                     ],
                     child: const Row(
                       children: [
                         Icon(Icons.auto_awesome_rounded,
-                            color: Color(0xFF6DD5ED), size: 18),
+                            color: Color(0xFFD8E2F0), size: 18),
                         SizedBox(width: 8),
                         Expanded(
                           child: Text(

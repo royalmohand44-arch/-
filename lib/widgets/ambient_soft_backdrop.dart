@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
-/// Unified, GPU-cached diagonal **Deep Trench** backdrop (`#0F2027 → #203A43 → #2C5364`)
-/// for dark mode, or serene **Blue Steel** airy mist (`#F4F7F9 → #ECEFF1 → #E4E5E6`)
-/// for light mode.
+/// Unified, GPU-cached diagonal screen backdrop:
+/// - **Dark Mode:** **Deep Trench** (`#0F2027 → #203A43 → #2C5364`).
+/// - **Light Mode:** Original **Soft Sky** gradient (`#E8EEF7 → #D8E2F0 → #CBD4E3`).
 ///
-/// Wrapped in a [RepaintBoundary] over a `const` [DecoratedBox] so scrolling
-/// lists and interactive widgets never trigger expensive backdrop repaints.
+/// Wrapped in a [RepaintBoundary] so scrolling and interactions never cause
+/// expensive backdrop repaints.
 class AmbientSoftBackdrop extends StatelessWidget {
   final Widget child;
 
@@ -14,13 +14,11 @@ class AmbientSoftBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final c = context.appColors;
     return RepaintBoundary(
       child: DecoratedBox(
         decoration: BoxDecoration(
-          gradient: isDark
-              ? AppGradients.deepTrench
-              : AppGradients.lightCanvas,
+          gradient: AppGradients.scaffold(c),
         ),
         child: child,
       ),

@@ -85,7 +85,7 @@ class SettingsScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'الهوية الرسمية: Deep Trench',
+                    'الهوية الرسمية: الياقوتي والكحلي',
                     style: TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w700,
@@ -95,7 +95,7 @@ class SettingsScreen extends StatelessWidget {
                   const SizedBox(height: 8),
                   Container(
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 10, vertical: 10),
+                        horizontal: 12, vertical: 10),
                     decoration: BoxDecoration(
                       color: c.cardElevated,
                       borderRadius: BorderRadius.circular(14),
@@ -104,40 +104,36 @@ class SettingsScreen extends StatelessWidget {
                     child: Row(
                       children: [
                         for (final entry in const [
-                          (AppGradients.deepTrench, 'Deep Trench'),
-                          (AppGradients.crystalFalls, 'Crystal Falls'),
-                          (AppGradients.blueSteel, 'Blue Steel'),
+                          (TaaaBrand.deepNavy, 'كحلي'),
+                          (TaaaBrand.sapphireBlue, 'ياقوتي'),
+                          (TaaaBrand.softSky, 'سماوي'),
+                          (TaaaBrand.brightSilver, 'فضي'),
                         ])
                           Expanded(
-                            child: Padding(
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 4),
-                              child: Column(
-                                children: [
-                                  Container(
-                                    height: 22,
-                                    decoration: BoxDecoration(
-                                      gradient: entry.$1,
-                                      borderRadius: BorderRadius.circular(8),
-                                      border: Border.all(
-                                        color: c.line,
-                                        width: 0.8,
-                                      ),
+                            child: Column(
+                              children: [
+                                Container(
+                                  width: 26,
+                                  height: 26,
+                                  decoration: BoxDecoration(
+                                    color: entry.$1,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: c.line,
+                                      width: 1.0,
                                     ),
                                   ),
-                                  const SizedBox(height: 5),
-                                  Text(
-                                    entry.$2,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 9.8,
-                                      fontWeight: FontWeight.w700,
-                                      color: c.muted,
-                                    ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  entry.$2,
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: c.muted,
                                   ),
-                                ],
-                              ),
+                                ),
+                              ],
                             ),
                           ),
                       ],
@@ -560,8 +556,8 @@ class SettingsScreen extends StatelessWidget {
                     begin: Alignment.topRight,
                     end: Alignment.bottomLeft,
                     colors: c.isDark
-                        ? [const Color(0xFF00416A), const Color(0xFF0F2027)]
-                        : [const Color(0xFF00416A), const Color(0xFF0F2027)],
+                        ? [const Color(0xFF1B3A73), const Color(0xFF0A1631)]
+                        : [const Color(0xFF1B3A73), const Color(0xFF0A1631)],
                   ),
                   boxShadow: [
                     BoxShadow(
@@ -586,7 +582,7 @@ class SettingsScreen extends StatelessWidget {
                               height: 52,
                               color: Colors.white.withValues(alpha: 0.14),
                               child: const Icon(Icons.mosque_rounded,
-                                  color: Color(0xFF6DD5ED)),
+                                  color: Color(0xFFD8E2F0)),
                             ),
                           ),
                         ),
@@ -629,7 +625,7 @@ class SettingsScreen extends StatelessWidget {
                       child: Row(
                         children: [
                           const Icon(Icons.code_rounded,
-                              color: Color(0xFF6DD5ED), size: 18),
+                              color: Color(0xFFD8E2F0), size: 18),
                           const SizedBox(width: 8),
                           const Expanded(
                             child: Column(
@@ -646,7 +642,7 @@ class SettingsScreen extends StatelessWidget {
                                 Text(
                                   AppInfo.developer,
                                   style: TextStyle(
-                                    color: Color(0xFF6DD5ED),
+                                    color: Color(0xFFD8E2F0),
                                     fontSize: 14.5,
                                     fontWeight: FontWeight.w800,
                                   ),

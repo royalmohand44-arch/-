@@ -61,12 +61,12 @@ class HijriScreen extends StatelessWidget {
                 padding: const EdgeInsets.all(20),
                 scrimColors: c.isDark
                     ? [
-                        const Color(0xFF00416A).withValues(alpha: 0.74),
-                        const Color(0xFF0F2027).withValues(alpha: 0.90),
+                        const Color(0xFF1B3A73).withValues(alpha: 0.74),
+                        const Color(0xFF0A1631).withValues(alpha: 0.90),
                       ]
                     : [
-                        const Color(0xFF00416A).withValues(alpha: 0.64),
-                        const Color(0xFF00416A).withValues(alpha: 0.86),
+                        const Color(0xFF1B3A73).withValues(alpha: 0.64),
+                        const Color(0xFF1B3A73).withValues(alpha: 0.86),
                       ],
                 boxShadow: [
                   BoxShadow(
@@ -90,7 +90,7 @@ class HijriScreen extends StatelessWidget {
                     Text(
                       todayHijri.format(),
                       style: const TextStyle(
-                        color: Color(0xFF6DD5ED),
+                        color: Color(0xFFD8E2F0),
                         fontSize: 26,
                         fontWeight: FontWeight.w800,
                       ),
@@ -109,13 +109,13 @@ class HijriScreen extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 12, vertical: 5),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF6DD5ED).withValues(alpha: 0.22),
+                          color: const Color(0xFFD8E2F0).withValues(alpha: 0.22),
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
                           todayHijri.occasion!,
                           style: const TextStyle(
-                            color: Color(0xFF6DD5ED),
+                            color: Color(0xFFD8E2F0),
                             fontSize: 12.5,
                             fontWeight: FontWeight.w800,
                           ),
@@ -320,7 +320,7 @@ class HijriScreen extends StatelessWidget {
                                       fontSize: 9.5,
                                       fontWeight: FontWeight.w700,
                                       color: isToday
-                                          ? const Color(0xFF6DD5ED)
+                                          ? const Color(0xFFD8E2F0)
                                           : isWhite
                                               ? c.gold
                                               : c.muted,

@@ -449,8 +449,8 @@ class _CompactAdhkarPhotoCard extends StatelessWidget {
             ),
           ],
           scrimColors: [
-            const Color(0xFF0F2027).withValues(alpha: 0.32),
-            const Color(0xFF0F2027).withValues(alpha: 0.86),
+            const Color(0xFF0A1631).withValues(alpha: 0.32),
+            const Color(0xFF0A1631).withValues(alpha: 0.86),
           ],
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -464,17 +464,17 @@ class _CompactAdhkarPhotoCard extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF00416A).withValues(alpha: 0.92),
+                        color: const Color(0xFF1B3A73).withValues(alpha: 0.92),
                         borderRadius: BorderRadius.circular(999),
                         border: Border.all(
-                          color: const Color(0xFF6DD5ED),
+                          color: const Color(0xFFD8E2F0),
                           width: 0.8,
                         ),
                       ),
                       child: Text(
                         countLabel,
                         style: const TextStyle(
-                          color: Color(0xFF6DD5ED),
+                          color: Color(0xFFD8E2F0),
                           fontSize: 10.5,
                           fontWeight: FontWeight.w800,
                         ),
@@ -485,7 +485,7 @@ class _CompactAdhkarPhotoCard extends StatelessWidget {
                   Icon(
                     fallbackIcon,
                     size: 16,
-                    color: const Color(0xFF6DD5ED),
+                    color: const Color(0xFFD8E2F0),
                   ),
                 ],
               ),

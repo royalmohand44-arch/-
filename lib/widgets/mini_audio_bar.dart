@@ -27,8 +27,8 @@ class MiniAudioBar extends StatelessWidget {
             child: Container(
               decoration: BoxDecoration(
                 color: c.isDark
-                    ? TaaaBrand.deepTrenchStart.withValues(alpha: 0.92)
-                    : TaaaBrand.lightCard.withValues(alpha: 0.96),
+                    ? TaaaBrand.darkCard.withValues(alpha: 0.95)
+                    : TaaaBrand.lightCard.withValues(alpha: 0.97),
                 borderRadius: BorderRadius.circular(24),
                 border: Border.all(
                   color: c.line,
@@ -44,26 +44,20 @@ class MiniAudioBar extends StatelessWidget {
                       children: [
                         IconButton.filled(
                           style: IconButton.styleFrom(
-                            backgroundColor: c.isDark
-                                ? TaaaBrand.crystalFallsStart
-                                : TaaaBrand.blueSteelStart,
-                            foregroundColor: c.isDark
-                                ? TaaaBrand.deepTrenchStart
-                                : TaaaBrand.blueSteelEnd,
+                            backgroundColor: TaaaBrand.sapphireBlue,
+                            foregroundColor: TaaaBrand.softSky,
                             minimumSize: const Size(38, 38),
                           ),
                                     onPressed: audio.isLoading
                                         ? null
                                         : audio.togglePlayPause,
                                     icon: audio.isLoading
-                                        ? SizedBox(
+                                        ? const SizedBox(
                                             width: 16,
                                             height: 16,
                                             child: CircularProgressIndicator(
                                               strokeWidth: 2,
-                                              color: c.isDark
-                                                  ? TaaaBrand.deepTrenchStart
-                                                  : TaaaBrand.blueSteelEnd,
+                                              color: TaaaBrand.softSky,
                                             ),
                                           )
                                         : AnimatedSwitcher(

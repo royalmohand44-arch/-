@@ -76,13 +76,13 @@ class _HadithScreenState extends State<HadithScreen> {
                   padding: const EdgeInsets.symmetric(
                       horizontal: 16, vertical: 14),
                   scrimColors: [
-                    const Color(0xFF0F2027).withValues(alpha: 0.48),
-                    const Color(0xFF0F2027).withValues(alpha: 0.88),
+                    const Color(0xFF0A1631).withValues(alpha: 0.48),
+                    const Color(0xFF0A1631).withValues(alpha: 0.88),
                   ],
                   child: Row(
                     children: [
                       const Icon(Icons.menu_book_outlined,
-                          color: Color(0xFF6DD5ED), size: 22),
+                          color: Color(0xFFD8E2F0), size: 22),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Column(
