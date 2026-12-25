@@ -90,6 +90,41 @@ class _HisnChapter {
   });
 }
 
+/// Opens one of the 4 primary adhkar chapters ('morning', 'evening', 'sleep',
+/// 'after_prayer') directly from anywhere in the app (e.g. Home check-in card).
+Future<void> openPrimaryAdhkarByKey(BuildContext context, String key) async {
+  _PrimaryAdhkarCard? found;
+  for (final c in _kPrimaryCards) {
+    if (c.key == key) {
+      found = c;
+      break;
+    }
+  }
+  if (found == null) return;
+  final selected = found;
+  final services = AppServices.of(context);
+  final items = services.repo.hisn
+      .where((h) => h.normalizedName == selected.hisnNormalizedName)
+      .toList();
+  await Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (_) => AdhkarChapterScreen(
+        title: selected.title,
+        items: items,
+        heroAsset: selected.assetPath,
+        heroAlignment: selected.alignment,
+        heroIcon: selected.fallbackIcon,
+        initialDone: const <int>{},
+        onDoneChanged: (updated) {
+          if (items.isNotEmpty && updated.length >= items.length) {
+            services.settings.setAdhkarLogged(key, true);
+          }
+        },
+      ),
+    ),
+  );
+}
+
 class AdhkarScreen extends StatefulWidget {
   const AdhkarScreen({super.key});
 
@@ -101,7 +136,6 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
   final Map<String, Set<int>> _completedByChapter = {};
   final TextEditingController _searchCtrl = TextEditingController();
   String _query = '';
-  int _sectionFilter = 0; // 0 = all, 1 = other adhkar, 2 = duas from hisn
 
   @override
   void dispose() {
@@ -177,28 +211,15 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
           .toList();
     }
 
-    // Build remaining chapters (باقي الأذكار + الأدعية من حصن المسلم).
+    // Unified remaining chapters (no splitting, no filtering, zero counts).
     final normQ = HisnItem.stripArabicTashkeel(_query).trim();
-    final allOther = _buildOtherChapters(allHisn);
-
-    bool matchesQuery(_HisnChapter ch) {
+    final remainingChapters = _buildOtherChapters(allHisn).where((ch) {
       if (normQ.isEmpty) return true;
       if (ch.normalizedName.contains(normQ)) return true;
-      return ch.items.any((it) =>
-          HisnItem.stripArabicTashkeel(it.content).contains(normQ));
-    }
-
-    final otherAdhkar = allOther
-        .where((ch) => !ch.isDua && matchesQuery(ch))
-        .toList();
-    final duaChapters = allOther
-        .where((ch) => ch.isDua && matchesQuery(ch))
-        .toList();
-    final totalDuaItems =
-        duaChapters.fold<int>(0, (acc, ch) => acc + ch.items.length);
-
-    final showOther = _sectionFilter == 0 || _sectionFilter == 1;
-    final showDuas = _sectionFilter == 0 || _sectionFilter == 2;
+      return ch.items.any(
+        (it) => HisnItem.stripArabicTashkeel(it.content).contains(normQ),
+      );
+    }).toList();
 
     return ListenableBuilder(
       listenable: services.audio,
@@ -209,51 +230,35 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
 
         return CustomScrollView(
           slivers: [
-            // Header + Search
+            // Header + Search (zero numeric counts)
             SliverPadding(
               padding: EdgeInsets.fromLTRB(16, topPad, 16, 12),
               sliver: SliverToBoxAdapter(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'الأذكار والأدعية',
-                                style: TextStyle(
-                                  fontSize: 23,
-                                  fontWeight: FontWeight.w800,
-                                  color: c.text,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                'حصن المسلم كاملاً • يعمل بدون إنترنت',
-                                style: TextStyle(
-                                  fontSize: 12.5,
-                                  color: c.muted,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        LuxuryStatusBadge(
-                          label: '${allHisn.length} ذكر ودعاء',
-                          active: true,
-                          icon: Icons.auto_awesome_rounded,
-                        ),
-                      ],
+                    Text(
+                      'الأذكار والأدعية',
+                      style: TextStyle(
+                        fontSize: 23,
+                        fontWeight: FontWeight.w800,
+                        color: c.text,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'حصن المسلم كاملاً • يعمل بدون إنترنت',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: c.muted,
+                      ),
                     ),
                     const SizedBox(height: 12),
                     TextField(
                       controller: _searchCtrl,
                       onChanged: (v) => setState(() => _query = v),
                       decoration: InputDecoration(
-                        hintText: 'ابحث في الأذكار أو أدعية حصن المسلم…',
+                        hintText: 'ابحث في الأذكار أو الأدعية…',
                         prefixIcon: const Icon(Icons.search_rounded),
                         suffixIcon: _query.isNotEmpty
                             ? IconButton(
@@ -271,7 +276,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
               ),
             ),
 
-            // 4 Primary Compact Photo Cards (2×2 Grid)
+            // 4 Primary Compact Photo Cards (2×2 Grid — clean, no counts)
             if (normQ.isEmpty)
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -296,11 +301,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
                         assetPath: card.assetPath,
                         alignment: card.alignment,
                         fallbackIcon: card.fallbackIcon,
-                        countLabel: allDone
-                            ? 'تمت ✓'
-                            : (doneCount > 0
-                                ? '$doneCount / ${items.length}'
-                                : '${items.length} ذكر'),
+                        countLabel: allDone ? 'تمت ✓' : '',
                         completed: allDone,
                         onTap: items.isEmpty
                             ? null
@@ -319,98 +320,45 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
                 ),
               ),
 
-            // Filter pills for sections underneath
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-              sliver: SliverToBoxAdapter(
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      _filterChip(0, 'الكل'),
-                      const SizedBox(width: 8),
-                      _filterChip(1, 'باقي الأذكار (${otherAdhkar.length})'),
-                      const SizedBox(width: 8),
-                      _filterChip(
-                          2, 'أدعية حصن المسلم (${duaChapters.length})'),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-
-            // Section 1: Remaining Adhkar normally underneath
-            if (showOther && otherAdhkar.isNotEmpty) ...[
+            // Unified list of all remaining adhkar & duas without splitting or filter chips
+            if (remainingChapters.isNotEmpty) ...[
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+                padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
                 sliver: SliverToBoxAdapter(
-                  child: _SectionHeader(
-                    icon: Icons.menu_book_rounded,
-                    title: 'باقي الأذكار',
-                    trailing: '${otherAdhkar.length} باباً',
+                  child: Text(
+                    'باقي الأذكار والأدعية',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      color: c.text,
+                    ),
                   ),
                 ),
               ),
               SliverPadding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 sliver: SliverList.separated(
-                  itemCount: otherAdhkar.length,
+                  itemCount: remainingChapters.length,
                   separatorBuilder: (_, __) => const SizedBox(height: 8),
                   itemBuilder: (context, i) {
-                    final ch = otherAdhkar[i];
+                    final ch = remainingChapters[i];
                     final key = 'other:${ch.normalizedName}';
                     final doneCount = _completedByChapter[key]?.length ?? 0;
+                    final accent = ch.isDua ? c.gold : c.main;
+                    final icon = ch.isDua
+                        ? Icons.volunteer_activism_outlined
+                        : Icons.auto_awesome_outlined;
                     return _ChapterRowCard(
                       title: ch.normalizedName,
                       itemCount: ch.items.length,
                       doneCount: doneCount,
-                      icon: Icons.auto_awesome_outlined,
-                      accentColor: c.main,
+                      icon: icon,
+                      accentColor: accent,
                       onTap: () => _openChapter(
                         chapterKey: key,
                         title: ch.normalizedName,
                         items: ch.items,
-                        heroIcon: Icons.auto_awesome_outlined,
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ],
-
-            // Section 2: Supplications (الأدعية) from Hisn Al-Muslim
-            if (showDuas && duaChapters.isNotEmpty) ...[
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
-                sliver: SliverToBoxAdapter(
-                  child: _SectionHeader(
-                    icon: Icons.volunteer_activism_rounded,
-                    title: 'الأدعية من حصن المسلم',
-                    trailing: '$totalDuaItems دعاء',
-                    goldAccent: true,
-                  ),
-                ),
-              ),
-              SliverPadding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                sliver: SliverList.separated(
-                  itemCount: duaChapters.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 8),
-                  itemBuilder: (context, i) {
-                    final ch = duaChapters[i];
-                    final key = 'dua:${ch.normalizedName}';
-                    final doneCount = _completedByChapter[key]?.length ?? 0;
-                    return _ChapterRowCard(
-                      title: ch.normalizedName,
-                      itemCount: ch.items.length,
-                      doneCount: doneCount,
-                      icon: Icons.volunteer_activism_outlined,
-                      accentColor: c.gold,
-                      onTap: () => _openChapter(
-                        chapterKey: key,
-                        title: ch.normalizedName,
-                        items: ch.items,
-                        heroIcon: Icons.volunteer_activism_rounded,
+                        heroIcon: icon,
                       ),
                     );
                   },
@@ -419,7 +367,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
             ],
 
             // Empty search state
-            if (otherAdhkar.isEmpty && duaChapters.isEmpty)
+            if (remainingChapters.isEmpty)
               SliverPadding(
                 padding: const EdgeInsets.all(32),
                 sliver: SliverToBoxAdapter(
@@ -443,28 +391,6 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
           ],
         );
       },
-    );
-  }
-
-  Widget _filterChip(int idx, String label) {
-    final c = context.appColors;
-    final active = _sectionFilter == idx;
-    return ChoiceChip(
-      selected: active,
-      showCheckmark: false,
-      selectedColor: c.main,
-      backgroundColor: c.card,
-      side: BorderSide(color: active ? c.main : c.line),
-      shape: const StadiumBorder(),
-      label: Text(
-        label,
-        style: TextStyle(
-          fontWeight: FontWeight.w700,
-          color: active ? (c.isDark ? c.bg : Colors.white) : c.text,
-          fontSize: 12.5,
-        ),
-      ),
-      onSelected: (_) => setState(() => _sectionFilter = idx),
     );
   }
 }
@@ -522,8 +448,8 @@ class _CompactAdhkarPhotoCard extends StatelessWidget {
             ),
           ],
           scrimColors: [
-            const Color(0xFF061E18).withValues(alpha: 0.32),
-            const Color(0xFF041410).withValues(alpha: 0.86),
+            const Color(0xFF1A1B1E).withValues(alpha: 0.32),
+            const Color(0xFF1A1B1E).withValues(alpha: 0.86),
           ],
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -532,32 +458,29 @@ class _CompactAdhkarPhotoCard extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: completed
-                          ? const Color(0xFFD4AF37).withValues(alpha: 0.92)
-                          : Colors.black.withValues(alpha: 0.42),
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(
-                        color: completed
-                            ? const Color(0xFFFFE59A)
-                            : Colors.white.withValues(alpha: 0.22),
-                        width: 0.8,
+                  if (countLabel.isNotEmpty)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFD4AF37).withValues(alpha: 0.92),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: const Color(0xFFFFE59A),
+                          width: 0.8,
+                        ),
                       ),
-                    ),
-                    child: Text(
-                      countLabel,
-                      style: TextStyle(
-                        color: completed
-                            ? const Color(0xFF1A1405)
-                            : Colors.white,
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w800,
+                      child: Text(
+                        countLabel,
+                        style: const TextStyle(
+                          color: Color(0xFF1A1405),
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
-                    ),
-                  ),
+                    )
+                  else
+                    const SizedBox.shrink(),
                   Icon(
                     fallbackIcon,
                     size: 16,
@@ -701,18 +624,16 @@ class _ChapterRowCard extends StatelessWidget {
             color: c.text,
           ),
         ),
-        subtitle: Text(
-          complete
-              ? 'مكتمل • $itemCount / $itemCount'
-              : (doneCount > 0
-                  ? 'التقدم: $doneCount / $itemCount'
-                  : '$itemCount ${itemCount == 1 ? 'ذكر' : 'أذكار'}'),
-          style: TextStyle(
-            fontSize: 11.5,
-            color: complete ? c.gold : c.muted,
-            fontWeight: complete ? FontWeight.w700 : FontWeight.w500,
-          ),
-        ),
+        subtitle: complete
+            ? Text(
+                'مكتمل ✓',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  color: c.gold,
+                  fontWeight: FontWeight.w700,
+                ),
+              )
+            : null,
         trailing: Icon(
           Icons.arrow_back_ios_new_rounded,
           size: 14,

@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taaa/data/sajdah_ayahs.dart';
+import 'package:taaa/models/prayer_models.dart';
+import 'package:taaa/widgets/daily_checkin_cards.dart';
 import 'package:taaa/services/hadith_service.dart';
 import 'package:taaa/services/hijri_service.dart';
 import 'package:taaa/services/prayer_service.dart';
@@ -38,6 +40,25 @@ void main() {
       expect(norm.contains('بسم'), isTrue);
       expect(norm.contains('انما'), isTrue);
       expect(norm.contains('الاعمال'), isTrue);
+    });
+  });
+
+  group('Daily prayer check-in selection', () {
+    final prayers = [
+      PrayerEntry(index: 0, name: 'الفجر', time: DateTime(2026, 12, 25, 5)),
+      PrayerEntry(index: 1, name: 'الشروق', time: DateTime(2026, 12, 25, 6)),
+      PrayerEntry(index: 2, name: 'الظهر', time: DateTime(2026, 12, 25, 12)),
+      PrayerEntry(index: 3, name: 'العصر', time: DateTime(2026, 12, 25, 15)),
+      PrayerEntry(index: 4, name: 'المغرب', time: DateTime(2026, 12, 25, 17)),
+      PrayerEntry(index: 5, name: 'العشاء', time: DateTime(2026, 12, 25, 19)),
+    ];
+
+    test('does not show yesterday Isha before today Fajr', () {
+      expect(currentDuePrayer(prayers, DateTime(2026, 12, 25, 4, 30)), isNull);
+    });
+
+    test('returns the most recent prayer already due today', () {
+      expect(currentDuePrayer(prayers, DateTime(2026, 12, 25, 13))?.index, 2);
     });
   });
 

@@ -31,23 +31,23 @@ class AppColors {
       switch (palette) {
         case AppPalette.emerald:
           return const AppColors(
-            bg: Color(0xFFF7F9F6),
+            bg: Color(0xFFF4F4F6),
             card: Color(0xFFFFFFFF),
-            text: Color(0xFF152F2A),
-            muted: Color(0xFF657773),
-            line: Color(0xFFE3EAE5),
-            main: Color(0xFF04735B),
-            soft: Color(0xFFE6F4ED),
-            gold: Color(0xFFB88837),
+            text: Color(0xFF1B1C20),
+            muted: Color(0xFF686C75),
+            line: Color(0xFFE2E4E9),
+            main: Color(0xFF2A2C32),
+            soft: Color(0xFFEAEBEF),
+            gold: Color(0xFFC29648),
             isDark: false,
           );
         case AppPalette.royal:
           return const AppColors(
-            bg: Color(0xFFF7F9F6),
+            bg: Color(0xFFF4F4F6),
             card: Color(0xFFFFFFFF),
-            text: Color(0xFF152F2A),
-            muted: Color(0xFF657773),
-            line: Color(0xFFE3EAE5),
+            text: Color(0xFF1B1C20),
+            muted: Color(0xFF686C75),
+            line: Color(0xFFE2E4E9),
             main: Color(0xFF1D4E89),
             soft: Color(0xFFE6EFF9),
             gold: Color(0xFFC29B38),
@@ -55,26 +55,26 @@ class AppColors {
           );
         case AppPalette.amber:
           return const AppColors(
-            bg: Color(0xFFF7F9F6),
+            bg: Color(0xFFF4F4F6),
             card: Color(0xFFFFFFFF),
-            text: Color(0xFF152F2A),
-            muted: Color(0xFF657773),
-            line: Color(0xFFE3EAE5),
+            text: Color(0xFF1B1C20),
+            muted: Color(0xFF686C75),
+            line: Color(0xFFE2E4E9),
             main: Color(0xFF9A5B13),
             soft: Color(0xFFFBF1E2),
-            gold: Color(0xFFB88837),
+            gold: Color(0xFFC29648),
             isDark: false,
           );
         case AppPalette.plum:
           return const AppColors(
-            bg: Color(0xFFF7F9F6),
+            bg: Color(0xFFF4F4F6),
             card: Color(0xFFFFFFFF),
-            text: Color(0xFF152F2A),
-            muted: Color(0xFF657773),
-            line: Color(0xFFE3EAE5),
+            text: Color(0xFF1B1C20),
+            muted: Color(0xFF686C75),
+            line: Color(0xFFE2E4E9),
             main: Color(0xFF6A3D7A),
             soft: Color(0xFFF2EAF5),
-            gold: Color(0xFFB88837),
+            gold: Color(0xFFC29648),
             isDark: false,
           );
       }
@@ -82,55 +82,101 @@ class AppColors {
       switch (palette) {
         case AppPalette.emerald:
           return const AppColors(
-            bg: Color(0xFF0C1C19),
-            card: Color(0xFF142C27),
-            text: Color(0xFFF1F8F5),
-            muted: Color(0xFFB2C9C1),
-            line: Color(0xFF28463F),
-            main: Color(0xFF70DCBA),
-            soft: Color(0xFF21453C),
-            gold: Color(0xFFEFC87B),
+            bg: Color(0xFF1F2127),
+            card: Color(0xFF282B33),
+            text: Color(0xFFF3F4F6),
+            muted: Color(0xFFA9AFBA),
+            line: Color(0xFF393D47),
+            main: Color(0xFFE4E7EC),
+            soft: Color(0xFF313540),
+            gold: Color(0xFFE8C57A),
             isDark: true,
           );
         case AppPalette.royal:
           return const AppColors(
-            bg: Color(0xFF0C1C19),
-            card: Color(0xFF142C27),
-            text: Color(0xFFF1F8F5),
-            muted: Color(0xFFB2C9C1),
-            line: Color(0xFF28463F),
-            main: Color(0xFF7CB6F5),
-            soft: Color(0xFF1A3352),
+            bg: Color(0xFF1A1B1E),
+            card: Color(0xFF24262B),
+            text: Color(0xFFF2F3F5),
+            muted: Color(0xFFA4A9B3),
+            line: Color(0xFF34373E),
+            main: Color(0xFF90C2FA),
+            soft: Color(0xFF1F2B3D),
             gold: Color(0xFFF0CF7B),
             isDark: true,
           );
         case AppPalette.amber:
           return const AppColors(
-            bg: Color(0xFF0C1C19),
-            card: Color(0xFF142C27),
-            text: Color(0xFFF1F8F5),
-            muted: Color(0xFFB2C9C1),
-            line: Color(0xFF28463F),
+            bg: Color(0xFF1A1B1E),
+            card: Color(0xFF24262B),
+            text: Color(0xFFF2F3F5),
+            muted: Color(0xFFA4A9B3),
+            line: Color(0xFF34373E),
             main: Color(0xFFF0B86C),
-            soft: Color(0xFF3C2B17),
-            gold: Color(0xFFEFC87B),
+            soft: Color(0xFF382C1D),
+            gold: Color(0xFFE8C57A),
             isDark: true,
           );
         case AppPalette.plum:
           return const AppColors(
-            bg: Color(0xFF0C1C19),
-            card: Color(0xFF142C27),
-            text: Color(0xFFF1F8F5),
-            muted: Color(0xFFB2C9C1),
-            line: Color(0xFF28463F),
+            bg: Color(0xFF1A1B1E),
+            card: Color(0xFF24262B),
+            text: Color(0xFFF2F3F5),
+            muted: Color(0xFFA4A9B3),
+            line: Color(0xFF34373E),
             main: Color(0xFFD1A3E2),
-            soft: Color(0xFF36223E),
-            gold: Color(0xFFEFC87B),
+            soft: Color(0xFF332638),
+            gold: Color(0xFFE8C57A),
             isDark: true,
           );
       }
     }
   }
+}
+
+class AppGradients {
+  /// Living soft-light-black gradient with subtle atmospheric lift (dark) or
+  /// pearlescent alabaster gradient (light) so surfaces feel smooth & deep.
+  static LinearGradient scaffold(AppColors c) => LinearGradient(
+        begin: Alignment.topRight,
+        end: Alignment.bottomLeft,
+        stops: const [0.0, 0.48, 1.0],
+        colors: c.isDark
+            ? const [
+                Color(0xFF2D313A),
+                Color(0xFF22252C),
+                Color(0xFF181A20),
+              ]
+            : const [
+                Color(0xFFFAFAFC),
+                Color(0xFFF1F2F6),
+                Color(0xFFE7EAF0),
+              ],
+      );
+
+  static LinearGradient card(AppColors c) => LinearGradient(
+        begin: Alignment.topRight,
+        end: Alignment.bottomLeft,
+        colors: c.isDark
+            ? const [
+                Color(0xFF2B2E36),
+                Color(0xFF202227),
+              ]
+            : const [
+                Color(0xFFFFFFFF),
+                Color(0xFFF6F7FA),
+              ],
+      );
+
+  static LinearGradient obsidianHero() => const LinearGradient(
+        begin: Alignment.topRight,
+        end: Alignment.bottomLeft,
+        stops: [0.0, 0.52, 1.0],
+        colors: [
+          Color(0xFF32353E),
+          Color(0xFF212328),
+          Color(0xFF15161A),
+        ],
+      );
 }
 
 class AppTheme {
@@ -139,7 +185,7 @@ class AppTheme {
     final scheme = ColorScheme(
       brightness: dark ? Brightness.dark : Brightness.light,
       primary: c.main,
-      onPrimary: dark ? const Color(0xFF0C1C19) : Colors.white,
+      onPrimary: dark ? const Color(0xFF1A1B1E) : Colors.white,
       secondary: c.gold,
       onSecondary: Colors.white,
       error: const Color(0xFFC0392B),
@@ -198,7 +244,7 @@ class AppTheme {
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: c.main,
-          foregroundColor: dark ? const Color(0xFF0C1C19) : Colors.white,
+          foregroundColor: dark ? const Color(0xFF081322) : Colors.white,
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
           shape: const StadiumBorder(),
@@ -278,7 +324,7 @@ extension AppColorsContext on BuildContext {
     final brightness = Theme.of(this).brightness;
     final primary = Theme.of(this).colorScheme.primary;
     final dark = brightness == Brightness.dark;
-    if (primary.toARGB32() == 0xFF1D4E89 || primary.toARGB32() == 0xFF7CB6F5) {
+    if (primary.toARGB32() == 0xFF1D4E89 || primary.toARGB32() == 0xFF90C2FA) {
       return AppColors.of(AppPalette.royal, dark);
     }
     if (primary.toARGB32() == 0xFF9A5B13 || primary.toARGB32() == 0xFFF0B86C) {

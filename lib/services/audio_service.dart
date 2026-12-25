@@ -252,6 +252,18 @@ class AudioService extends ChangeNotifier {
     await playStream(id: id, title: title, subtitle: subtitle, url: url);
   }
 
+  /// Returns the on-device file for a selected downloaded Adhan voice.
+  /// A null result means the bundled default voice should be used.
+  Future<String?> getAdhanVoicePath(String voiceId) async {
+    final voice = findAdhanVoice(voiceId);
+    if (voice.bundled) return null;
+    try {
+      final file = await _voiceFile(voice);
+      if (await file.exists() && await file.length() > 1024) return file.path;
+    } catch (_) {}
+    return null;
+  }
+
   Future<void> refreshDownloadedVoices() async {
     downloadedVoices
       ..clear()
@@ -415,6 +427,32 @@ class AudioService extends ChangeNotifier {
 
   Future<void> seek(Duration to) async {
     await _player.seek(to);
+  }
+
+  /// Plays a bundled short asset clip (e.g. a real-voice dhikr preview).
+  Future<void> playAssetClip({
+    required String id,
+    required String assetPath,
+    required String title,
+    String subtitle = 'حصن المسلم',
+  }) async {
+    onAyahCompleted = null;
+    playingAyahKey = null;
+    isAzan = false;
+    currentId = id;
+    currentTitle = title;
+    currentSubtitle = subtitle;
+    isLoading = true;
+    notifyListeners();
+    try {
+      await _player.stop();
+      await _player.setAsset(assetPath);
+      await _player.play();
+    } catch (_) {
+      isLoading = false;
+      isPlaying = false;
+      notifyListeners();
+    }
   }
 
   Future<void> stop() async {

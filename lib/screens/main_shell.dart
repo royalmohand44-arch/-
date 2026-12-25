@@ -1,10 +1,13 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../app_state.dart';
 import '../services/prayer_service.dart';
 import '../services/update_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/adhan_overlay.dart';
+import '../widgets/ambient_soft_backdrop.dart';
 import '../widgets/floating_pill_nav.dart';
 import '../widgets/mini_audio_bar.dart';
 import 'adhkar_screen.dart';
@@ -20,17 +23,68 @@ class MainShell extends StatefulWidget {
   State<MainShell> createState() => _MainShellState();
 }
 
-class _MainShellState extends State<MainShell> {
+class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   int _index = 0;
   bool _checkedPendingAdhan = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed || !mounted) return;
+    final services = AppServices.of(context);
+    services.notifications.scheduleIfStale(
+      settings: services.settings,
+      prayerService: services.prayer,
+    );
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (!_checkedPendingAdhan) {
       _checkedPendingAdhan = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) => _openPendingAdhan());
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        await _requestInitialPermissionsOnce();
+        await _openPendingAdhan();
+      });
     }
+  }
+
+  /// Automatically requests notifications, exact alarms, and Android overlay
+  /// permission once on first launch so the user never has to hunt inside Settings.
+  Future<void> _requestInitialPermissionsOnce() async {
+    const flagKey = 'taaa_requested_initial_perms_v1';
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool(flagKey) == true) return;
+      if (!mounted) return;
+      final services = AppServices.of(context);
+      await services.notifications.requestPermissions();
+      if (Platform.isAndroid) {
+        const ch = MethodChannel('app.mr1.taaa/overlay');
+        final granted =
+            await ch.invokeMethod<bool>('canDrawOverlays') ?? false;
+        if (!granted) {
+          await ch.invokeMethod('requestOverlayPermission');
+        }
+      }
+      await services.notifications.scheduleDailyPrayers(
+        settings: services.settings,
+        prayerService: services.prayer,
+      );
+      await prefs.setBool(flagKey, true);
+    } catch (_) {}
   }
 
   Future<void> _openPendingAdhan() async {
@@ -104,26 +158,10 @@ class _MainShellState extends State<MainShell> {
       const MoreScreen(),
     ];
 
-    // Keep state & scroll positions alive while giving every tab switch a silky fade/slide
+    // Instant zero-lag tab switching while keeping scroll positions alive
     final animatedPages = IndexedStack(
       index: _index,
-      children: List.generate(pages.length, (i) {
-        final active = i == _index;
-        return AnimatedOpacity(
-          duration: const Duration(milliseconds: 240),
-          curve: Curves.easeOutCubic,
-          opacity: active ? 1.0 : 0.0,
-          child: AnimatedSlide(
-            duration: const Duration(milliseconds: 260),
-            curve: Curves.easeOutCubic,
-            offset: active ? Offset.zero : const Offset(0, 0.025),
-            child: IgnorePointer(
-              ignoring: !active,
-              child: pages[i],
-            ),
-          ),
-        );
-      }),
+      children: pages,
     );
 
     if (isTablet) {
@@ -173,28 +211,52 @@ class _MainShellState extends State<MainShell> {
     return Scaffold(
       backgroundColor: c.bg,
       extendBody: true,
-      body: Stack(
-        children: [
-          // Main tab views (each reserves dynamic top & bottom clearance)
-          animatedPages,
+      body: AmbientSoftBackdrop(
+        child: Stack(
+          children: [
+            // Main tab views (each reserves dynamic top & bottom clearance)
+            animatedPages,
 
-          // Soft status bar / camera cutout gradient scrim (never harsh black)
-          if (topInset > 0)
+            // Soft status bar / camera cutout gradient scrim (never harsh black)
+            if (topInset > 0)
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: topInset + 14,
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          c.bg.withValues(alpha: 0.45),
+                          c.bg.withValues(alpha: 0.16),
+                          Colors.transparent,
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+
+            // Soft bottom fade scrim extending all the way under Android nav buttons
             Positioned(
-              top: 0,
+              bottom: 0,
               left: 0,
               right: 0,
-              height: topInset + 14,
+              height: bottomInset + 110,
               child: IgnorePointer(
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
+                      begin: Alignment.bottomCenter,
+                      end: Alignment.topCenter,
                       colors: [
-                        c.bg.withValues(alpha: 0.94),
-                        c.bg.withValues(alpha: 0.65),
-                        c.bg.withValues(alpha: 0.0),
+                        c.bg.withValues(alpha: 0.88),
+                        c.bg.withValues(alpha: 0.56),
+                        Colors.transparent,
                       ],
                     ),
                   ),
@@ -202,46 +264,24 @@ class _MainShellState extends State<MainShell> {
               ),
             ),
 
-          // Soft bottom fade scrim extending all the way under Android nav buttons
-          Positioned(
-            bottom: 0,
-            left: 0,
-            right: 0,
-            height: bottomInset + 110,
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.bottomCenter,
-                    end: Alignment.topCenter,
-                    colors: [
-                      c.bg.withValues(alpha: 0.96),
-                      c.bg.withValues(alpha: 0.78),
-                      c.bg.withValues(alpha: 0.0),
-                    ],
+            // Floating MiniAudioBar + FloatingPillNav safely above system nav buttons
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _UpdateReadyBanner(updates: AppServices.of(context).updates),
+                  const MiniAudioBar(),
+                  FloatingPillNav(
+                    currentIndex: _index,
+                    onTap: _setTab,
+                    items: _navItems,
                   ),
-                ),
+                ],
               ),
             ),
-          ),
-
-          // Floating MiniAudioBar + FloatingPillNav safely above system nav buttons
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _UpdateReadyBanner(updates: AppServices.of(context).updates),
-                const MiniAudioBar(),
-                FloatingPillNav(
-                  currentIndex: _index,
-                  onTap: _setTab,
-                  items: _navItems,
-                ),
-              ],
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

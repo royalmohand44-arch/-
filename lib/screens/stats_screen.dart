@@ -59,8 +59,8 @@ class StatsScreen extends StatelessWidget {
                       colors: [
                         c.main,
                         c.isDark
-                            ? const Color(0xFF0E3C31)
-                            : const Color(0xFF0B4F3E),
+                            ? const Color(0xFF282A30)
+                            : const Color(0xFF282A30),
                       ],
                     ),
                     boxShadow: [

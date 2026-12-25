@@ -159,8 +159,8 @@ class _TasbihScreenState extends State<TasbihScreen> {
                     padding: const EdgeInsets.symmetric(
                         horizontal: 14, vertical: 10),
                     scrimColors: [
-                      const Color(0xFF06251D).withValues(alpha: 0.45),
-                      const Color(0xFF041510).withValues(alpha: 0.86),
+                      const Color(0xFF212328).withValues(alpha: 0.45),
+                      const Color(0xFF1A1B1E).withValues(alpha: 0.86),
                     ],
                     child: const Row(
                       children: [

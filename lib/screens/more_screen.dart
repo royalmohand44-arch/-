@@ -15,6 +15,7 @@ import 'saved_screen.dart';
 import 'settings_screen.dart';
 import 'stats_screen.dart';
 import 'tasbih_screen.dart';
+import 'voice_dhikr_screen.dart';
 
 class _FeaturedMoreCard {
   final IconData icon;
@@ -38,7 +39,7 @@ const List<_FeaturedMoreCard> _kTopFour = [
   _FeaturedMoreCard(
     icon: Icons.headphones_rounded,
     title: 'التلاوات والإذاعات',
-    subtitle: 'بث مباشر وتنزيل أوفلاين',
+    subtitle: 'بث مباشر وتنزيل للاستماع دون إنترنت',
     assetPath: TaaaPhotos.audioRecitation,
     alignment: Alignment(0.0, -0.2),
     destination: AudioScreen(),
@@ -54,7 +55,7 @@ const List<_FeaturedMoreCard> _kTopFour = [
   _FeaturedMoreCard(
     icon: Icons.fingerprint_rounded,
     title: 'السبحة الإلكترونية',
-    subtitle: 'خرز حي وعداد لكل ذكر',
+    subtitle: 'تسبيح مع عدّاد مستقل لكل ذكر',
     assetPath: TaaaPhotos.tasbihWooden,
     alignment: Alignment(0.0, 0.0),
     destination: TasbihScreen(),
@@ -106,6 +107,12 @@ class MoreScreen extends StatelessWidget {
 
     final utilityRows = [
       (
+        Icons.graphic_eq_rounded,
+        'منبّه الذكر الصوتي',
+        'تخصيص عدد مرات الصلاة على النبي والاستغفار والتهليل يومياً',
+        const VoiceDhikrScreen(),
+      ),
+      (
         Icons.insights_rounded,
         'سجل الطاعة الأسبوعي',
         'سلسلة الأيام المتصلة وإحصاءاتك اليومية محلياً',
@@ -120,7 +127,7 @@ class MoreScreen extends StatelessWidget {
       (
         Icons.settings_rounded,
         'الإعدادات وحول التطبيق',
-        'المظهر، القراءة، الصلاة، النسخ الاحتياطي وتفضيلاتك',
+        'المظهر، الصلاة، الأذكار وتفضيلاتك',
         const SettingsScreen(),
       ),
     ];
@@ -257,8 +264,8 @@ class MoreScreen extends StatelessWidget {
                       begin: Alignment.topRight,
                       end: Alignment.bottomLeft,
                       colors: c.isDark
-                          ? const [Color(0xFF0E3C31), Color(0xFF081A16)]
-                          : const [Color(0xFF04735B), Color(0xFF054236)],
+                          ? const [Color(0xFF282A30), Color(0xFF1A1B1E)]
+                          : const [Color(0xFF282A30), Color(0xFF212328)],
                     ),
                     border: Border.all(
                       color: const Color(0xFFEFC87B).withValues(alpha: 0.28),
@@ -324,50 +331,26 @@ class MoreScreen extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: FilledButton.icon(
-                              style: FilledButton.styleFrom(
-                                backgroundColor: Colors.white,
-                                foregroundColor: const Color(0xFF04735B),
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 10),
-                              ),
-                              onPressed: () => shareTaaaApp(context),
-                              icon: const Icon(Icons.share_rounded, size: 17),
-                              label: const Text(
-                                'مشاركة التطبيق',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 13,
-                                ),
-                              ),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Colors.white,
+                            side: BorderSide(
+                              color: Colors.white.withValues(alpha: 0.34),
+                            ),
+                            padding: const EdgeInsets.symmetric(vertical: 10),
+                          ),
+                          onPressed: () => openDeveloperInstagram(context),
+                          icon: const InstagramGlyph(size: 17),
+                          label: const Text(
+                            'حساب المطور',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
                             ),
                           ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: Colors.white,
-                                side: BorderSide(
-                                  color: Colors.white.withValues(alpha: 0.34),
-                                ),
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 10),
-                              ),
-                              onPressed: () => openDeveloperInstagram(context),
-                              icon: const InstagramGlyph(size: 17),
-                              label: const Text(
-                                'حساب المطور',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 13,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
                     ],
                   ),
@@ -417,8 +400,8 @@ class _MorePhotoGridCard extends StatelessWidget {
             ),
           ],
           scrimColors: [
-            const Color(0xFF061E18).withValues(alpha: 0.24),
-            const Color(0xFF041410).withValues(alpha: 0.88),
+            const Color(0xFF1A1B1E).withValues(alpha: 0.24),
+            const Color(0xFF1A1B1E).withValues(alpha: 0.88),
           ],
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -522,8 +505,8 @@ class _MoreWidePhotoCard extends StatelessWidget {
             width: 0.9,
           ),
           scrimColors: [
-            const Color(0xFF06251D).withValues(alpha: 0.42),
-            const Color(0xFF041410).withValues(alpha: 0.88),
+            const Color(0xFF212328).withValues(alpha: 0.42),
+            const Color(0xFF1A1B1E).withValues(alpha: 0.88),
           ],
           child: Row(
             children: [

@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../data/adhan_voices.dart';
 import '../data/cities.dart';
+import '../data/voice_dhikr.dart';
 import '../theme/app_theme.dart';
 
 class SettingsService extends ChangeNotifier {
@@ -28,6 +29,11 @@ class SettingsService extends ChangeNotifier {
   static const _kFontScale = 'taaa_mushaf_scale';
   static const _kWhiteDaysReminder = 'taaa_white_days_rem';
   static const _kMonThuReminder = 'taaa_mon_thu_rem';
+  static const _kMorningAdhkarRem = 'taaa_morning_adhkar_rem';
+  static const _kEveningAdhkarRem = 'taaa_evening_adhkar_rem';
+  static const _kAfterPrayerAdhkarRem = 'taaa_after_prayer_adhkar_rem';
+  static const _kSleepAdhkarRem = 'taaa_sleep_adhkar_rem';
+  static const _kPostAdhanDuaa = 'taaa_post_adhan_duaa';
   static const _kKeepScreenOn = 'taaa_keep_screen_on';
   static const _kHapticEnabled = 'taaa_haptic_enabled';
   static const _kReaderToneDefault = 'taaa_reader_tone_default';
@@ -41,10 +47,15 @@ class SettingsService extends ChangeNotifier {
   static const _kTasbihByPhrase = 'taaa_tasbih_by_phrase';
   static const _kTasbihPhraseIdx = 'taaa_tasbih_phrase_idx';
   static const _kPrayerAdhanVoices = 'taaa_prayer_adhan_voices';
+  static const _kAdhkarLog = 'taaa_adhkar_log';
+  static const _kVoiceDhikrEnabled = 'taaa_voice_dhikr_enabled';
+  static const _kVoiceDhikrCounts = 'taaa_voice_dhikr_counts';
+  static const _kVoiceDhikrStartHour = 'taaa_voice_dhikr_start_hour';
+  static const _kVoiceDhikrEndHour = 'taaa_voice_dhikr_end_hour';
 
   late SharedPreferences _prefs;
 
-  bool dark = false;
+  bool dark = true;
   AppPalette palette = AppPalette.emerald;
   String calcMethod = 'egyptian';
   String madhab = 'shafi';
@@ -66,6 +77,13 @@ class SettingsService extends ChangeNotifier {
   double mushafFontScale = 1.0;
   bool whiteDaysReminder = false;
   bool monThuReminder = false;
+  // Core daily adhkar reminders — enabled by default.
+  bool morningAdhkarReminder = true;
+  bool eveningAdhkarReminder = true;
+  bool afterPrayerAdhkarReminder = true;
+  bool sleepAdhkarReminder = true;
+  // Post-Adhan Duaa ("اللهم رب هذه الدعوة التامة") by Sheikh Al-Shaarawi — ON by default.
+  bool postAdhanDuaaEnabled = true;
   bool keepScreenOn = true;
   bool hapticEnabled = true;
   String readerToneDefault = 'auto'; // auto, parchment, pure, night
@@ -82,10 +100,19 @@ class SettingsService extends ChangeNotifier {
   int tasbihSelectedPhrase = 0;
   /// Optional per-prayer custom Adhan voice override (0=Fajr, 2=Dhuhr, 3=Asr, 4=Maghrib, 5=Isha).
   Map<int, String> prayerAdhanVoices = {};
+  /// Daily completed adhkar check-in keys per YYYY-MM-DD ('morning', 'evening', 'sleep', 'after_prayer').
+  Map<String, List<String>> adhkarLog = {};
+  /// Master switch for scheduled real-voice dhikr reminders.
+  bool voiceDhikrEnabled = true;
+  /// Per-dhikr daily notification count (0..24).
+  Map<String, int> voiceDhikrCounts = defaultVoiceDhikrCounts();
+  /// Active waking hours for voice dhikr notifications (inclusive start, inclusive end).
+  int voiceDhikrStartHour = 8;
+  int voiceDhikrEndHour = 22;
 
   Future<void> init() async {
     _prefs = await SharedPreferences.getInstance();
-    dark = _prefs.getBool(_kDark) ?? false;
+    dark = _prefs.getBool(_kDark) ?? true;
     final palIdx = _prefs.getInt(_kPalette) ?? 0;
     palette = AppPalette.values[palIdx.clamp(0, AppPalette.values.length - 1)];
     calcMethod = _prefs.getString(_kCalcMethod) ?? 'egyptian';
@@ -105,6 +132,12 @@ class SettingsService extends ChangeNotifier {
     mushafFontScale = (_prefs.getDouble(_kFontScale) ?? 1.0).clamp(0.75, 1.5);
     whiteDaysReminder = _prefs.getBool(_kWhiteDaysReminder) ?? false;
     monThuReminder = _prefs.getBool(_kMonThuReminder) ?? false;
+    morningAdhkarReminder = _prefs.getBool(_kMorningAdhkarRem) ?? true;
+    eveningAdhkarReminder = _prefs.getBool(_kEveningAdhkarRem) ?? true;
+    afterPrayerAdhkarReminder =
+        _prefs.getBool(_kAfterPrayerAdhkarRem) ?? true;
+    sleepAdhkarReminder = _prefs.getBool(_kSleepAdhkarRem) ?? true;
+    postAdhanDuaaEnabled = _prefs.getBool(_kPostAdhanDuaa) ?? true;
     keepScreenOn = _prefs.getBool(_kKeepScreenOn) ?? true;
     hapticEnabled = _prefs.getBool(_kHapticEnabled) ?? true;
     readerToneDefault = _prefs.getString(_kReaderToneDefault) ?? 'auto';
@@ -184,6 +217,33 @@ class SettingsService extends ChangeNotifier {
         );
       } catch (_) {}
     }
+
+    final rawAdhkarLog = _prefs.getString(_kAdhkarLog);
+    if (rawAdhkarLog != null) {
+      try {
+        final decoded = jsonDecode(rawAdhkarLog) as Map<String, dynamic>;
+        adhkarLog = decoded.map(
+          (k, v) => MapEntry(k, (v as List).map((e) => e.toString()).toList()),
+        );
+      } catch (_) {}
+    }
+
+    voiceDhikrEnabled = _prefs.getBool(_kVoiceDhikrEnabled) ?? true;
+    voiceDhikrStartHour = (_prefs.getInt(_kVoiceDhikrStartHour) ?? 8).clamp(4, 14);
+    voiceDhikrEndHour = (_prefs.getInt(_kVoiceDhikrEndHour) ?? 22).clamp(16, 23);
+    final rawVoiceCounts = _prefs.getString(_kVoiceDhikrCounts);
+    if (rawVoiceCounts != null) {
+      try {
+        final decoded = jsonDecode(rawVoiceCounts) as Map<String, dynamic>;
+        final merged = defaultVoiceDhikrCounts();
+        for (final entry in decoded.entries) {
+          if (merged.containsKey(entry.key)) {
+            merged[entry.key] = ((entry.value as num).toInt()).clamp(0, 24);
+          }
+        }
+        voiceDhikrCounts = merged;
+      } catch (_) {}
+    }
   }
 
   /// Returns the effective Adhan voice id for [prayerIndex], falling back to
@@ -228,6 +288,49 @@ class SettingsService extends ChangeNotifier {
     }
     prayerLog[key] = cur;
     await _prefs.setString(_kPrayerLog, jsonEncode(prayerLog));
+    notifyListeners();
+  }
+
+  bool isAdhkarLogged(String adhkarKey) =>
+      (adhkarLog[_todayKey()] ?? []).contains(adhkarKey);
+
+  Future<void> setAdhkarLogged(String adhkarKey, bool done) async {
+    final key = _todayKey();
+    final cur = List<String>.from(adhkarLog[key] ?? []);
+    if (done) {
+      if (!cur.contains(adhkarKey)) cur.add(adhkarKey);
+    } else {
+      cur.remove(adhkarKey);
+    }
+    adhkarLog[key] = cur;
+    await _prefs.setString(_kAdhkarLog, jsonEncode(adhkarLog));
+    notifyListeners();
+  }
+
+  int voiceDhikrCountFor(String id) => voiceDhikrCounts[id] ?? 0;
+
+  int get totalDailyVoiceDhikrCount =>
+      voiceDhikrCounts.values.fold<int>(0, (a, b) => a + b);
+
+  Future<void> setVoiceDhikrEnabled(bool v) async {
+    voiceDhikrEnabled = v;
+    await _prefs.setBool(_kVoiceDhikrEnabled, v);
+    notifyListeners();
+  }
+
+  Future<void> setVoiceDhikrCount(String id, int count) async {
+    voiceDhikrCounts[id] = count.clamp(0, 24);
+    await _prefs.setString(_kVoiceDhikrCounts, jsonEncode(voiceDhikrCounts));
+    notifyListeners();
+  }
+
+  Future<void> setVoiceDhikrWindow(int startHour, int endHour) async {
+    final s = startHour.clamp(4, 14);
+    final e = endHour.clamp(s + 2, 23);
+    voiceDhikrStartHour = s;
+    voiceDhikrEndHour = e;
+    await _prefs.setInt(_kVoiceDhikrStartHour, s);
+    await _prefs.setInt(_kVoiceDhikrEndHour, e);
     notifyListeners();
   }
 
@@ -595,6 +698,36 @@ class SettingsService extends ChangeNotifier {
   Future<void> setMonThuReminder(bool v) async {
     monThuReminder = v;
     await _prefs.setBool(_kMonThuReminder, v);
+    notifyListeners();
+  }
+
+  Future<void> setMorningAdhkarReminder(bool v) async {
+    morningAdhkarReminder = v;
+    await _prefs.setBool(_kMorningAdhkarRem, v);
+    notifyListeners();
+  }
+
+  Future<void> setEveningAdhkarReminder(bool v) async {
+    eveningAdhkarReminder = v;
+    await _prefs.setBool(_kEveningAdhkarRem, v);
+    notifyListeners();
+  }
+
+  Future<void> setAfterPrayerAdhkarReminder(bool v) async {
+    afterPrayerAdhkarReminder = v;
+    await _prefs.setBool(_kAfterPrayerAdhkarRem, v);
+    notifyListeners();
+  }
+
+  Future<void> setSleepAdhkarReminder(bool v) async {
+    sleepAdhkarReminder = v;
+    await _prefs.setBool(_kSleepAdhkarRem, v);
+    notifyListeners();
+  }
+
+  Future<void> setPostAdhanDuaaEnabled(bool v) async {
+    postAdhanDuaaEnabled = v;
+    await _prefs.setBool(_kPostAdhanDuaa, v);
     notifyListeners();
   }
 

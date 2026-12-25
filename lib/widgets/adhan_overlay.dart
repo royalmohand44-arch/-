@@ -44,12 +44,14 @@ class _AdhanOverlayScreenState extends State<AdhanOverlayScreen>
     super.initState();
     _ambient = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 12),
-    )..repeat(reverse: true);
+      duration: const Duration(milliseconds: 1),
+      value: 0.5,
+    );
     _wave = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1400),
-    )..repeat();
+      duration: const Duration(milliseconds: 1),
+      value: 0.5,
+    );
 
     final rng = math.Random(widget.prayerIndex * 97 + 41);
     _motes = List.generate(
@@ -97,7 +99,7 @@ class _AdhanOverlayScreenState extends State<AdhanOverlayScreen>
         PrayerCalligraphy.glyphForName(widget.prayerName);
 
     return Scaffold(
-      backgroundColor: const Color(0xFF031410),
+      backgroundColor: const Color(0xFF1A1B1E),
       body: Stack(
         fit: StackFit.expand,
         children: [
@@ -124,16 +126,16 @@ class _AdhanOverlayScreenState extends State<AdhanOverlayScreen>
                 stops: const [0.0, 0.38, 0.72, 1.0],
                 colors: widget.isNight
                     ? [
-                        const Color(0xBB030C18),
-                        const Color(0x66041B19),
-                        const Color(0x99041D17),
-                        const Color(0xEE031410),
+                        const Color(0xC2141518),
+                        const Color(0x661E2025),
+                        const Color(0xA618191D),
+                        const Color(0xF0121316),
                       ]
                     : [
-                        const Color(0x9906211A),
-                        const Color(0x44041F18),
-                        const Color(0x99042119),
-                        const Color(0xEE031410),
+                        const Color(0x99212328),
+                        const Color(0x441C1E22),
+                        const Color(0x9E1B1C20),
+                        const Color(0xEE141518),
                       ],
               ),
             ),
@@ -262,8 +264,8 @@ class _AdhanOverlayScreenState extends State<AdhanOverlayScreen>
                                   begin: Alignment.topRight,
                                   end: Alignment.bottomLeft,
                                   colors: [
-                                    Color(0xFF0E6A55),
-                                    Color(0xFF043027),
+                                    Color(0xFF32353C),
+                                    Color(0xFF18191D),
                                   ],
                                 ),
                                 border: Border.all(
@@ -432,16 +434,35 @@ class _AdhanOverlayScreenState extends State<AdhanOverlayScreen>
                             color: Colors.white.withValues(alpha: 0.16),
                           ),
                         ),
-                        child: const Text(
-                          'اللَّهُمَّ رَبَّ هَٰذِهِ الدَّعْوَةِ التَّامَّةِ، وَالصَّلَاةِ الْقَائِمَةِ، آتِ مُحَمَّدًا الْوَسِيلَةَ وَالْفَضِيلَةَ، وَابْعَثْهُ مَقَامًا مَحْمُودًا الَّذِي وَعَدْتَهُ',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontFamily: 'UthmanicHafs',
-                            color: Colors.white,
-                            fontSize: 17.5,
-                            height: 1.9,
-                            fontWeight: FontWeight.w500,
-                          ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Text(
+                              'اللَّهُمَّ رَبَّ هَٰذِهِ الدَّعْوَةِ التَّامَّةِ، وَالصَّلَاةِ الْقَائِمَةِ، آتِ مُحَمَّدًا الْوَسِيلَةَ وَالْفَضِيلَةَ، وَابْعَثْهُ مَقَامًا مَحْمُودًا الَّذِي وَعَدْتَهُ',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontFamily: 'UthmanicHafs',
+                                color: Colors.white,
+                                fontSize: 17.5,
+                                height: 1.9,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            if (services.settings.postAdhanDuaaEnabled) ...[
+                              const SizedBox(height: 6),
+                              Text(
+                                'يتبعه دعاء ما بعد الأذان بصوت الشيخ محمد متولي الشعراوي',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontFamily: 'Tajawal',
+                                  color: const Color(0xFFE8C57A)
+                                      .withValues(alpha: 0.90),
+                                  fontSize: 11.2,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
                       ),
                     ),
@@ -486,12 +507,12 @@ class _AdhanOverlayScreenState extends State<AdhanOverlayScreen>
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
                                     Icon(Icons.stop_circle_rounded,
-                                        color: Color(0xFF04261E), size: 22),
+                                        color: Color(0xFF212328), size: 22),
                                     SizedBox(width: 8),
                                     Text(
                                       'إيقاف الأذان وإغلاق',
                                       style: TextStyle(
-                                        color: Color(0xFF04261E),
+                                        color: Color(0xFF212328),
                                         fontSize: 16,
                                         fontWeight: FontWeight.w800,
                                       ),

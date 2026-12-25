@@ -39,7 +39,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     permissions:
-      contents: read
+      contents: write
 
     steps:
       - name: Checkout source repository
@@ -258,8 +258,20 @@ jobs:
         run: |
           set -euo pipefail
           "$FLUTTER_BIN" pub get
-          "$FLUTTER_BIN" analyze --no-fatal-infos --no-fatal-warnings
-          "$FLUTTER_BIN" test
+          if ! ANALYZE_OUT="$("$FLUTTER_BIN" analyze --no-fatal-infos --no-fatal-warnings 2>&1)"; then
+            echo "$ANALYZE_OUT"
+            while IFS= read -r line; do
+              [ -n "$line" ] && echo "::error title=flutter_analyze::$line"
+            done <<< "$(echo "$ANALYZE_OUT" | grep -E "error •|error -" | head -n 20)"
+            exit 1
+          fi
+          echo "$ANALYZE_OUT"
+          if ! TEST_OUT="$("$FLUTTER_BIN" test 2>&1)"; then
+            echo "$TEST_OUT"
+            echo "::error title=flutter_test::$(echo "$TEST_OUT" | tail -n 10 | tr '\n' ' ')"
+            exit 1
+          fi
+          echo "$TEST_OUT"
 
       - name: Build Shorebird Android Release (AAB baseline + APK in one command)
         id: build
@@ -392,29 +404,44 @@ jobs:
           path: out/
           retention-days: 90
 
-      - name: Publish Release to royalmohand44-arch/TAAA-APK (optional)
-        if: ${{ inputs.publish_to_taaa_apk == true && inputs.dry_run != true }}
+      - name: Publish release to TAA'A and optional TAAA-APK mirror
+        if: ${{ inputs.dry_run != true }}
         env:
-          GH_TOKEN: ${{ secrets.TAAA_APK_REPO_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          REMOTE_GH_TOKEN: ${{ secrets.TAAA_APK_REPO_TOKEN }}
+          PUBLISH_TO_TAAA_APK: ${{ inputs.publish_to_taaa_apk }}
           VERSION: ${{ steps.meta.outputs.version }}
           BUILD: ${{ steps.meta.outputs.build }}
           NOTES: ${{ inputs.release_notes }}
         run: |
           set -euo pipefail
-          if [ -z "$GH_TOKEN" ]; then
-            echo "::error::TAAA_APK_REPO_TOKEN secret (scoped fine-grained PAT with Contents write on TAAA-APK only) is required to publish."
-            exit 1
-          fi
           TAG="v${VERSION}"
-          BODY="$(printf -- "- **طاعة | TAA'A v%s (Build %s)** — إصدار كامل متوافق مع **Shorebird OTA**\n- %s\n- تطوير وتصميم: **MR1 | مهند**\n" "$VERSION" "$BUILD" "$NOTES")"
+          BODY="$(printf -- "- **طاعة | TAA'A v%s (Build %s)** — إصدار كامل متوافق مع **Shorebird OTA**\\n- %s\\n- تطوير وتصميم: **MR1 | مهند**\\n" "$VERSION" "$BUILD" "$NOTES")"
           ASSETS="out/MR1-TAAA.apk out/app-release.apk out/app-release.aab"
-          if gh release view "$TAG" --repo royalmohand44-arch/TAAA-APK >/dev/null 2>&1; then
-            gh release upload "$TAG" $ASSETS --repo royalmohand44-arch/TAAA-APK --clobber
-            gh release edit "$TAG" --repo royalmohand44-arch/TAAA-APK --title "طاعة | TAA'A v${VERSION}" --notes "$BODY" --latest
+
+          publish_release() {
+            local target_repo="$1"
+            local token="$2"
+            if GH_TOKEN="$token" gh release view "$TAG" --repo "$target_repo" >/dev/null 2>&1; then
+              GH_TOKEN="$token" gh release upload "$TAG" $ASSETS --repo "$target_repo" --clobber
+              GH_TOKEN="$token" gh release edit "$TAG" --repo "$target_repo" --title "طاعة | TAA'A v${VERSION}" --notes "$BODY" --latest
+            else
+              GH_TOKEN="$token" gh release create "$TAG" $ASSETS \
+                --repo "$target_repo" \
+                --title "طاعة | TAA'A v${VERSION}" \
+                --notes "$BODY" \
+                --latest
+            fi
+          }
+
+          # The app's built-in download URL always points to this repository.
+          publish_release "$GITHUB_REPOSITORY" "$GH_TOKEN"
+
+          # Mirror to TAAA-APK only when its scoped token is configured.
+          if [ "$PUBLISH_TO_TAAA_APK" = "true" ] && [ -n "$REMOTE_GH_TOKEN" ]; then
+            publish_release "royalmohand44-arch/TAAA-APK" "$REMOTE_GH_TOKEN"
+          elif [ "$PUBLISH_TO_TAAA_APK" = "true" ]; then
+            echo "::warning::TAAA-APK mirror requested but TAAA_APK_REPO_TOKEN is absent; source release is available."
           else
-            gh release create "$TAG" $ASSETS \
-              --repo royalmohand44-arch/TAAA-APK \
-              --title "طاعة | TAA'A v${VERSION}" \
-              --notes "$BODY" \
-              --latest
+            echo "::notice::Source release published; external mirror was not requested."
           fi

@@ -76,21 +76,25 @@ class _PrayerScreenState extends State<PrayerScreen>
     if (!Platform.isAndroid) return;
     try {
       final services = AppServices.of(context);
-      final voice = findAdhanVoice(services.settings.adhanVoiceForPrayer(3));
+      final voiceId = services.settings.adhanVoiceForPrayer(3);
+      final voice = findAdhanVoice(voiceId);
+      final voicePath = await services.audio.getAdhanVoicePath(voiceId);
       final ok = await _overlayChannel.invokeMethod<bool>(
         'testOverlayNow',
         {
           'prayerName': 'العصر',
           'prayerIndex': 3,
           'playSound': true,
+          'playDuaa': services.settings.postAdhanDuaaEnabled,
           'voiceName': voice.name,
+          'voicePath': voicePath ?? '',
         },
       );
       if (!mounted) return;
       if (ok != true) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('تأكد من تفعيل إذن «العرض فوق التطبيقات» أولاً'),
+            content: Text('تعذّر تشغيل اختبار الأذان. تحقّق من أذونات التنبيهات والمنبّهات.'),
           ),
         );
       }
@@ -174,14 +178,19 @@ class _PrayerScreenState extends State<PrayerScreen>
                                 style:
                                     TextStyle(fontSize: 12, color: c.muted)),
                             onTap: () async {
-                              await settings.setPrayerAdhanVoice(
-                                  prayerIndex, null);
+                              await settings.setPrayerAdhanVoice(prayerIndex, null);
+                              await services.notifications.scheduleDailyPrayers(
+                                settings: settings,
+                                prayerService: services.prayer,
+                              );
                               if (sheetCtx.mounted) Navigator.pop(sheetCtx);
                             },
                           ),
                           const SizedBox(height: 4),
                           ...kAdhanVoices.map((v) {
                             final selected = customId == v.id;
+                            final ready =
+                                v.bundled || services.audio.downloadedVoices.contains(v.id);
                             return ListTile(
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(14),
@@ -207,9 +216,9 @@ class _PrayerScreenState extends State<PrayerScreen>
                               subtitle: Text(
                                 v.bundled
                                     ? 'مدمج ويعمل بدون إنترنت'
-                                    : (v.fajr
-                                        ? 'موصى به للفجر • ${v.sizeLabel}'
-                                        : v.sizeLabel),
+                                    : ready
+                                        ? v.sizeLabel
+                                        : 'حمّل المؤذن من مكتبة الأصوات أولاً • ${v.sizeLabel}',
                                 style:
                                     TextStyle(fontSize: 11.5, color: c.muted),
                               ),
@@ -221,11 +230,16 @@ class _PrayerScreenState extends State<PrayerScreen>
                                 onPressed: () =>
                                     services.audio.playAdhan(v.id),
                               ),
-                              onTap: () async {
-                                await settings.setPrayerAdhanVoice(
-                                    prayerIndex, v.id);
-                                if (sheetCtx.mounted) Navigator.pop(sheetCtx);
-                              },
+                              onTap: ready
+                                  ? () async {
+                                      await settings.setPrayerAdhanVoice(prayerIndex, v.id);
+                                      await services.notifications.scheduleDailyPrayers(
+                                        settings: settings,
+                                        prayerService: services.prayer,
+                                      );
+                                      if (sheetCtx.mounted) Navigator.pop(sheetCtx);
+                                    }
+                                  : null,
                             );
                           }),
                         ],
@@ -406,8 +420,8 @@ class _PrayerScreenState extends State<PrayerScreen>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(res != null
-              ? 'تمت مطابقة المواقيت بنجاح مع AlAdhan API'
-              : 'تعذر الاتصال بالخادم، التطبيق يعمل بالحساب المحلي بدقة'),
+              ? 'تمت مطابقة مواقيت الصلاة عبر الإنترنت'
+              : 'تعذّر الاتصال بالخادم؛ يتم استخدام الحساب المحلي لحساب مواقيت الصلاة.'),
         ),
       );
     }
@@ -600,129 +614,61 @@ class _PrayerScreenState extends State<PrayerScreen>
 
               if (_tab == 0) ...[
                 // Clean 2x2 quick action buttons grid
-                Row(
-                  children: [
-                    Expanded(
-                      child: _actionTile(
-                        icon: settings.notifEnabled
-                            ? Icons.notifications_active_rounded
-                            : Icons.notifications_off_rounded,
-                        label: settings.notifEnabled
-                            ? 'التنبيهات مفعّلة'
-                            : 'تفعيل التنبيهات',
-                        highlighted: settings.notifEnabled,
-                        onTap: () async {
-                          final nextVal = !settings.notifEnabled;
-                          if (nextVal) {
-                            await services.notifications.requestPermissions();
-                          }
-                          await settings.setNotifEnabled(nextVal);
-                          await services.notifications.scheduleDailyPrayers(
-                            settings: settings,
-                            prayerService: services.prayer,
-                          );
-                        },
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _actionTile(
-                        icon: Icons.alarm_on_rounded,
-                        label: 'اختبار إشعار',
-                        onTap: () =>
-                            services.notifications.showTestNotification('الظهر'),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _actionTile(
-                        icon: Icons.wb_sunny_rounded,
-                        label: 'معاينة أذان نهاري',
-                        onTap: () => _openOverlay(
-                          2,
-                          'الظهر',
-                          PrayerService.formatTime(times[2].time),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _actionTile(
-                        icon: Icons.nightlight_round,
-                        label: 'معاينة أذان ليلي',
-                        onTap: () => _openOverlay(
-                          4,
-                          'المغرب',
-                          PrayerService.formatTime(times[4].time),
-                        ),
-                      ),
-                    ),
-                  ],
+                // Notifications toggle (clean — no test/preview/overlay clutter)
+                _actionTile(
+                  icon: settings.notifEnabled
+                      ? Icons.notifications_active_rounded
+                      : Icons.notifications_off_rounded,
+                  label: settings.notifEnabled
+                      ? 'التنبيهات مفعّلة'
+                      : 'تفعيل التنبيهات',
+                  highlighted: settings.notifEnabled,
+                  onTap: () async {
+                    final nextVal = !settings.notifEnabled;
+                    if (nextVal) {
+                      await services.notifications.requestPermissions();
+                    }
+                    await settings.setNotifEnabled(nextVal);
+                    await services.notifications.scheduleDailyPrayers(
+                      settings: settings,
+                      prayerService: services.prayer,
+                    );
+                  },
                 ),
                 if (Platform.isAndroid) ...[
                   const SizedBox(height: 10),
                   Card(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 8),
-                      child: Column(
-                        children: [
-                          LuxuryToggleTile(
-                            title: 'العرض فوق التطبيقات للأذان',
-                            subtitle: _overlayGranted
-                                ? 'مفعّل — تظهر نافذة الأذان تلقائياً فوق التطبيقات'
-                                : 'اضغط لمنح الإذن لتشغيل نافذة الأذان فوق التطبيقات',
-                            icon: Icons.layers_rounded,
-                            value: _overlayGranted,
-                            onChanged: (_) => _requestOverlayPermission(),
+                          horizontal: 14, vertical: 6),
+                      child: ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: Icon(
+                          Icons.battery_charging_full_rounded,
+                          color: _batteryIgnoring ? c.main : c.gold,
+                        ),
+                        title: Text(
+                          'استثناء من توفير البطارية',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13.5,
+                            color: c.text,
                           ),
-                          if (_overlayGranted) ...[
-                            const SizedBox(height: 6),
-                            Align(
-                              alignment: Alignment.centerLeft,
-                              child: TextButton.icon(
-                                onPressed: _testNativeOverlay,
-                                icon: const Icon(Icons.open_in_new_rounded,
-                                    size: 16),
-                                label: const Text('تجربة نافذة الأذان الآن'),
-                              ),
-                            ),
-                          ],
-                          const Divider(height: 12),
-                          ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            leading: Icon(
-                              Icons.battery_charging_full_rounded,
-                              color: _batteryIgnoring ? c.main : c.gold,
-                            ),
-                            title: Text(
-                              'استثناء من توفير البطارية',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 13.5,
-                                color: c.text,
-                              ),
-                            ),
-                            subtitle: Text(
-                              _batteryIgnoring
-                                  ? 'مُستثنى — الأذان سيعمل بدقة في الخلفية'
-                                  : 'يُنصح باستثناء «طاعة» لمنع النظام من إيقاف الأذان',
-                              style: TextStyle(fontSize: 11.5, color: c.muted),
-                            ),
-                            trailing: Icon(
-                              _batteryIgnoring
-                                  ? Icons.check_circle_rounded
-                                  : Icons.arrow_back_ios_new_rounded,
-                              size: _batteryIgnoring ? 20 : 14,
-                              color: _batteryIgnoring ? c.main : c.muted,
-                            ),
-                            onTap: _openBatterySettings,
-                          ),
-                        ],
+                        ),
+                        subtitle: Text(
+                          _batteryIgnoring
+                              ? 'مُستثنى — يقل احتمال إيقاف التنبيهات في الخلفية'
+                              : 'يُنصح باستثناء «طاعة» لمنع النظام من إيقاف الأذان',
+                          style: TextStyle(fontSize: 11.5, color: c.muted),
+                        ),
+                        trailing: Icon(
+                          _batteryIgnoring
+                              ? Icons.check_circle_rounded
+                              : Icons.arrow_back_ios_new_rounded,
+                          size: _batteryIgnoring ? 20 : 14,
+                          color: _batteryIgnoring ? c.main : c.muted,
+                        ),
+                        onTap: _openBatterySettings,
                       ),
                     ),
                   ),
@@ -765,7 +711,7 @@ class _PrayerScreenState extends State<PrayerScreen>
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'أصوات الأذان (14 مؤذناً)',
+                          'أصوات الأذان',
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w800,
@@ -862,8 +808,13 @@ class _PrayerScreenState extends State<PrayerScreen>
                                       padding: const EdgeInsets.symmetric(
                                           horizontal: 12),
                                     ),
-                                    onPressed: () =>
-                                        settings.setAdhanVoice(voice.id),
+                                    onPressed: () async {
+                                      await settings.setAdhanVoice(voice.id);
+                                      await services.notifications.scheduleDailyPrayers(
+                                        settings: settings,
+                                        prayerService: services.prayer,
+                                      );
+                                    },
                                     child: Text(
                                       active ? 'مُفعّل' : 'اختيار',
                                       style: const TextStyle(fontSize: 12),
@@ -872,8 +823,24 @@ class _PrayerScreenState extends State<PrayerScreen>
                                   if (!voice.bundled)
                                     IconButton(
                                       visualDensity: VisualDensity.compact,
-                                      onPressed: () => services.audio
-                                          .deleteAdhanVoice(voice),
+                                      onPressed: () async {
+                                        await services.audio.deleteAdhanVoice(voice);
+                                        if (settings.adhanVoice == voice.id) {
+                                          await settings.setAdhanVoice(kDefaultAdhanId);
+                                        }
+                                        final overrides = Map<int, String>.from(
+                                          settings.prayerAdhanVoices,
+                                        );
+                                        for (final entry in overrides.entries) {
+                                          if (entry.value == voice.id) {
+                                            await settings.setPrayerAdhanVoice(entry.key, null);
+                                          }
+                                        }
+                                        await services.notifications.scheduleDailyPrayers(
+                                          settings: settings,
+                                          prayerService: services.prayer,
+                                        );
+                                      },
                                       icon: Icon(Icons.delete_outline_rounded,
                                           size: 18, color: c.muted),
                                     ),
@@ -1036,7 +1003,7 @@ class _PrayerScreenState extends State<PrayerScreen>
                           icon: const Icon(Icons.sync_rounded, size: 16),
                           label: Text(_apiLoading
                               ? 'جارٍ المطابقة…'
-                              : 'مطابقة احتياطية عبر AlAdhan API'),
+                              : 'مطابقة احتياطية عبر الإنترنت'),
                         ),
                         if (_aladhanTimes != null) ...[
                           const SizedBox(height: 8),
@@ -1194,8 +1161,8 @@ class _PrayerScreenState extends State<PrayerScreen>
                 begin: Alignment.topRight,
                 end: Alignment.bottomLeft,
                 colors: c.isDark
-                    ? [const Color(0xFF0E4A3B), const Color(0xFF0A241E)]
-                    : [const Color(0xFF04735B), const Color(0xFF064C3F)],
+                    ? [const Color(0xFF282A30), const Color(0xFF212328)]
+                    : [const Color(0xFF282A30), const Color(0xFF212328)],
               ),
             ),
             child: Row(

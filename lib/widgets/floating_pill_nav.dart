@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../theme/app_theme.dart';
@@ -36,10 +35,12 @@ double navBottomClearance(BuildContext context, {bool hasAudio = false}) {
   if (isTablet) {
     return sysBottom + (hasAudio ? 92.0 : 28.0);
   }
-  // pill height (66) + bottom gap (10) + breathing space (24) + optional MiniAudioBar (68)
-  return sysBottom + 100.0 + (hasAudio ? 70.0 : 0.0);
+  return sysBottom + 96.0 + (hasAudio ? 68.0 : 0.0);
 }
 
+/// Clean, zero-lag floating navigation pill bar.
+/// No BackdropFilter blur, no AnimationControllers, no CustomPainter shader overhead —
+/// instant crisp tab response at full refresh rate.
 class FloatingPillNav extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
@@ -56,124 +57,85 @@ class FloatingPillNav extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.appColors;
     final bottomInset = systemBottomInset(context);
+    final isDark = c.isDark;
 
     return Padding(
       padding: EdgeInsets.fromLTRB(14, 0, 14, bottomInset + 10),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(36),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-          child: Container(
-            height: 66,
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-            decoration: BoxDecoration(
-              color: c.card.withValues(alpha: c.isDark ? 0.86 : 0.90),
-              borderRadius: BorderRadius.circular(36),
-              border: Border.all(
-                color: c.isDark
-                    ? Colors.white.withValues(alpha: 0.10)
-                    : c.line.withValues(alpha: 0.95),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: c.isDark ? 0.42 : 0.10),
-                  blurRadius: 24,
-                  offset: const Offset(0, 10),
-                ),
-              ],
+      child: Container(
+        height: 64,
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+        decoration: BoxDecoration(
+          color: isDark
+              ? const Color(0xEC252830)
+              : const Color(0xF5FFFFFF),
+          borderRadius: BorderRadius.circular(32),
+          border: Border.all(
+            color: isDark
+                ? Colors.white.withValues(alpha: 0.10)
+                : Colors.black.withValues(alpha: 0.07),
+            width: 0.9,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isDark ? 0.28 : 0.09),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
             ),
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final itemWidth = constraints.maxWidth / items.length;
-                return Stack(
-                  children: [
-                    // Smooth sliding active pill indicator (RTL-aware)
-                    AnimatedPositioned(
-                      duration: const Duration(milliseconds: 280),
-                      curve: Curves.easeOutCubic,
-                      top: 0,
-                      bottom: 0,
-                      width: itemWidth,
-                      right: itemWidth * currentIndex,
-                      child: Container(
-                        margin: const EdgeInsets.symmetric(horizontal: 2),
-                        decoration: BoxDecoration(
-                          color: c.soft,
-                          borderRadius: BorderRadius.circular(30),
-                          border: Border.all(
-                            color: c.main.withValues(alpha: c.isDark ? 0.28 : 0.16),
-                          ),
+          ],
+        ),
+        child: Row(
+          children: List.generate(items.length, (i) {
+            final item = items[i];
+            final active = i == currentIndex;
+            final fg = active
+                ? (isDark ? const Color(0xFFE8C57A) : c.main)
+                : (isDark ? const Color(0xFF9EA5B2) : c.muted);
+
+            return Expanded(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  if (!active) {
+                    HapticFeedback.selectionClick();
+                    onTap(i);
+                  }
+                },
+                child: Container(
+                  height: double.infinity,
+                  decoration: BoxDecoration(
+                    color: active
+                        ? (isDark
+                            ? const Color(0x28E8C57A)
+                            : c.soft)
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(26),
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        active ? item.activeIcon : item.icon,
+                        size: 21,
+                        color: fg,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        item.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 10.2,
+                          fontWeight:
+                              active ? FontWeight.w800 : FontWeight.w600,
+                          color: fg,
                         ),
                       ),
-                    ),
-                    Row(
-                      children: List.generate(items.length, (i) {
-                        final active = i == currentIndex;
-                        final item = items[i];
-                        return Expanded(
-                          child: Material(
-                            color: Colors.transparent,
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(30),
-                              splashColor: c.main.withValues(alpha: 0.10),
-                              highlightColor: Colors.transparent,
-                              onTap: () {
-                                if (!active) {
-                                  HapticFeedback.selectionClick();
-                                }
-                                onTap(i);
-                              },
-                              child: AnimatedScale(
-                                duration: const Duration(milliseconds: 220),
-                                curve: Curves.easeOutBack,
-                                scale: active ? 1.04 : 0.96,
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    AnimatedSwitcher(
-                                      duration: const Duration(milliseconds: 200),
-                                      transitionBuilder: (child, anim) =>
-                                          ScaleTransition(
-                                        scale: anim,
-                                        child: child,
-                                      ),
-                                      child: Icon(
-                                        active ? item.activeIcon : item.icon,
-                                        key: ValueKey('${item.label}_$active'),
-                                        size: 22,
-                                        color: active ? c.main : c.muted,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    AnimatedDefaultTextStyle(
-                                      duration: const Duration(milliseconds: 200),
-                                      style: TextStyle(
-                                        fontFamily: 'Tajawal',
-                                        fontSize: 10.5,
-                                        fontWeight: active
-                                            ? FontWeight.w800
-                                            : FontWeight.w600,
-                                        color: active ? c.main : c.muted,
-                                      ),
-                                      child: Text(
-                                        item.label,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        );
-                      }),
-                    ),
-                  ],
-                );
-              },
-            ),
-          ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }),
         ),
       ),
     );

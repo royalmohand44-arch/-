@@ -24,6 +24,26 @@ class KhatmaScreen extends StatelessWidget {
     'حم', 'قال فما خطبكم', 'قد سمع الله', 'تبارك الذي', 'عم',
   ];
 
+  static String _juzCountLabel(int count) {
+    if (count == 1) return 'جزء واحد';
+    if (count == 2) return 'جزآن';
+    if (count >= 3 && count <= 10) return '$count أجزاء';
+    return '$count جزءاً';
+  }
+
+  static String _dayCountLabel(int count) {
+    if (count == 1) return 'يوم واحد';
+    if (count == 2) return 'يومين';
+    if (count >= 3 && count <= 10) return '$count أيام';
+    return '$count يوماً';
+  }
+
+  static String _durationLabel(int count) {
+    if (count == 2) return 'يومان';
+    if (count >= 3 && count <= 10) return '$count أيام';
+    return '$count يوماً';
+  }
+
   Future<void> _confirmReset(BuildContext context, dynamic settings) async {
     final ok = await showDialog<bool>(
       context: context,
@@ -111,8 +131,8 @@ class KhatmaScreen extends StatelessWidget {
                   color: const Color(0xFFEFC87B).withValues(alpha: 0.35),
                 ),
                 scrimColors: [
-                  const Color(0xFF06251D).withValues(alpha: 0.50),
-                  const Color(0xFF041410).withValues(alpha: 0.90),
+                  const Color(0xFF212328).withValues(alpha: 0.50),
+                  const Color(0xFF1A1B1E).withValues(alpha: 0.90),
                 ],
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -176,7 +196,7 @@ class KhatmaScreen extends StatelessWidget {
                               Text(
                                 doneJuz >= 30
                                     ? 'تقبّل الله منك وبارك في وقتك'
-                                    : 'متبقٍ $remainingJuz جزءاً • قرابة $estDaysLeft ${estDaysLeft <= 10 ? 'أيام' : 'يوماً'}',
+                                    : 'متبقٍ: ${_juzCountLabel(remainingJuz)} • قرابة ${_dayCountLabel(estDaysLeft)}',
                                 style: TextStyle(
                                   color: Colors.white.withValues(alpha: 0.82),
                                   fontSize: 12.5,
@@ -227,13 +247,13 @@ class KhatmaScreen extends StatelessWidget {
                                   ),
                                 ),
                                 child: Text(
-                                  '$d يوم',
+                                  _durationLabel(d),
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w800,
                                     color: active
-                                        ? const Color(0xFF06251D)
+                                        ? const Color(0xFF212328)
                                         : Colors.white,
                                   ),
                                 ),
@@ -248,7 +268,7 @@ class KhatmaScreen extends StatelessWidget {
                     ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFFEFC87B),
-                        foregroundColor: const Color(0xFF04251D),
+                        foregroundColor: const Color(0xFF212328),
                         padding: const EdgeInsets.symmetric(vertical: 13),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
@@ -379,7 +399,7 @@ class KhatmaScreen extends StatelessWidget {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              'ص $startPage',
+                              'صفحة $startPage',
                               style: TextStyle(
                                 fontSize: 9.8,
                                 fontWeight: FontWeight.w700,
@@ -433,7 +453,7 @@ class _KhatmaRingPainter extends CustomPainter {
         false,
         Paint()
           ..shader = const LinearGradient(
-            colors: [Color(0xFF5AE0B4), Color(0xFFEFC87B)],
+            colors: [Color(0xFFC4C8D0), Color(0xFFEFC87B)],
           ).createShader(Rect.fromCircle(center: center, radius: radius))
           ..style = PaintingStyle.stroke
           ..strokeCap = StrokeCap.round
