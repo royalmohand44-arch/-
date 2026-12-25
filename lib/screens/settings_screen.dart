@@ -186,7 +186,7 @@ class SettingsScreen extends StatelessWidget {
                 children: [
                   LuxuryToggleTile(
                     title: 'تفعيل الأذان والإشعارات',
-                    subtitle: 'تنبيهات دقيقة في الخلفية لكل صلاة',
+                    subtitle: 'تنبيهات الصلاة والأذكار في الخلفية',
                     icon: Icons.notifications_active_rounded,
                     value: settings.notifEnabled,
                     onChanged: (v) async {
@@ -352,7 +352,7 @@ class SettingsScreen extends StatelessWidget {
                   ),
                   LuxuryToggleTile(
                     title: 'أذكار ما بعد الصلاة',
-                    subtitle: 'تذكير تلقائي بعد كل أذان بـ 10 دقائق',
+                    subtitle: 'تذكير تلقائي بعد دخول وقت كل صلاة بـ 10 دقائق',
                     icon: Icons.mosque_rounded,
                     value: settings.afterPrayerAdhkarReminder,
                     onChanged: (v) async {
