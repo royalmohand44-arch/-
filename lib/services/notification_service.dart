@@ -4,6 +4,7 @@ import 'package:android_alarm_manager_plus/android_alarm_manager_plus.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 import '../data/adhan_voices.dart';
@@ -33,6 +34,9 @@ Future<void> azanBackgroundAlarmCallback(int id) async {
 }
 
 class NotificationService {
+  static const String _lastScheduleKey = 'taaa_notifications_last_scheduled_at';
+  static const int _nativePrayerHorizonDays = 370;
+  static const int _localReminderHorizonDays = 7;
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
 
@@ -230,6 +234,19 @@ class NotificationService {
     }
   }
 
+  Future<void> scheduleIfStale({
+    required SettingsService settings,
+    required PrayerService prayerService,
+    Duration maxAge = const Duration(hours: 12),
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    final last = prefs.getInt(_lastScheduleKey) ?? 0;
+    final age = DateTime.now().millisecondsSinceEpoch - last;
+    if (last == 0 || age >= maxAge.inMilliseconds) {
+      await scheduleDailyPrayers(settings: settings, prayerService: prayerService);
+    }
+  }
+
   Future<void> scheduleDailyPrayers({
     required SettingsService settings,
     required PrayerService prayerService,
@@ -248,24 +265,18 @@ class NotificationService {
           await overlayCh.invokeMethod('cancelOverlayAlarms');
         } catch (_) {}
       }
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt(_lastScheduleKey, DateTime.now().millisecondsSinceEpoch);
       return;
     }
 
-    // Check whether the native full-screen Adhan overlay is allowed on Android.
-    // Single source of truth for exact prayer alerts:
-    // - When allowed: AdhanOverlayReceiver owns exact prayers (zonedSchedule skipped).
-    // - When NOT allowed: zonedSchedule owns exact prayers (overlay alarms cancelled).
-    var useExclusiveOverlay = false;
-    if (Platform.isAndroid) {
-      try {
-        useExclusiveOverlay =
-            await overlayCh.invokeMethod<bool>('canDrawOverlays') ?? false;
-      } catch (_) {}
-    }
+    // Native Android owns exact prayer alarms regardless of overlay permission.
+    // It selects the best presentation available when each alarm fires.
+    final useNativePrayerAlarms = Platform.isAndroid;
 
     final now = DateTime.now();
-    // Schedule today + tomorrow prayers
-    for (var dayOffset = 0; dayOffset < 2; dayOffset++) {
+    // Keep a rolling week of local/iOS prayer notices.
+    for (var dayOffset = 0; dayOffset < _localReminderHorizonDays; dayOffset++) {
       final targetDate = now.add(Duration(days: dayOffset));
       final epochDay = _epochDay(targetDate);
       final entries = prayerService.calculateForDate(targetDate);
@@ -282,7 +293,7 @@ class NotificationService {
 
         // Skip competing local notification at exact prayer time when the
         // full-screen native Adhan overlay owns that moment on Android.
-        if (!useExclusiveOverlay) {
+        if (!useNativePrayerAlarms) {
           final details = NotificationDetails(
             android: AndroidNotificationDetails(
               settings.notifSound ? kAzanChannelId : kAzanSilentChannelId,
@@ -497,7 +508,7 @@ class NotificationService {
       } catch (_) {}
     }
 
-    for (var dayOffset = 0; dayOffset < 2; dayOffset++) {
+    for (var dayOffset = 0; dayOffset < _localReminderHorizonDays; dayOffset++) {
       final targetDate = now.add(Duration(days: dayOffset));
       final entries = prayerService.calculateForDate(targetDate);
 
@@ -557,45 +568,52 @@ class NotificationService {
 
     await scheduleVoiceDhikrReminders(settings);
 
-    // Schedule native SYSTEM_ALERT_WINDOW Adhan overlay alarms on Android ONLY
-    // when overlay permission is granted; otherwise cancel overlay alarms so
-    // zonedSchedule remains the sole source of exact-prayer notifications.
-    if (Platform.isAndroid) {
+    // Store a 370-day native prayer inventory. Android activates only the
+    // next 16 alarms and replenishes them whenever one is delivered.
+    if (useNativePrayerAlarms) {
       try {
-        if (!useExclusiveOverlay) {
-          await overlayCh.invokeMethod('cancelOverlayAlarms');
-        } else {
-          final items = <Map<String, dynamic>>[];
-          for (var dayOffset = 0; dayOffset < 2; dayOffset++) {
-            final targetDate = now.add(Duration(days: dayOffset));
-            final epochDay = _epochDay(targetDate);
-            final entries = prayerService.calculateForDate(targetDate);
-            for (final p in entries) {
-              if (!p.isPrayer) continue;
-              if (settings.prayerToggles[p.index] == false) continue;
-              if (p.time.isAfter(now.add(const Duration(seconds: 10)))) {
-                final voice =
-                    findAdhanVoice(settings.adhanVoiceForPrayer(p.index));
-                items.add({
-                  'timestampMs': p.time.millisecondsSinceEpoch,
-                  'prayerName': p.name,
-                  'prayerIndex': p.index,
-                  'epochDay': epochDay,
-                  'playSound': settings.notifSound,
-                  'playDuaa': settings.postAdhanDuaaEnabled,
-                  'voiceName': voice.name,
-                });
+        final documents = await getApplicationDocumentsDirectory();
+        final voiceDirectory = Directory('${documents.path}/adhan_voices');
+        final items = <Map<String, dynamic>>[];
+        for (var dayOffset = 0; dayOffset < _nativePrayerHorizonDays; dayOffset++) {
+          final targetDate = DateTime(now.year, now.month, now.day)
+              .add(Duration(days: dayOffset));
+          final epochDay = _epochDay(targetDate);
+          final entries = prayerService.calculateForDate(targetDate);
+          for (final p in entries) {
+            if (!p.isPrayer || settings.prayerToggles[p.index] == false) continue;
+            if (!p.time.isAfter(now.add(const Duration(seconds: 10)))) continue;
+
+            final voice = findAdhanVoice(settings.adhanVoiceForPrayer(p.index));
+            String voicePath = '';
+            if (!voice.bundled) {
+              final file = File('${voiceDirectory.path}/${voice.file}');
+              if (await file.exists() && await file.length() > 1024) {
+                voicePath = file.path;
               }
             }
+            items.add({
+              'timestampMs': p.time.millisecondsSinceEpoch,
+              'prayerName': p.name,
+              'prayerIndex': p.index,
+              'epochDay': epochDay,
+              'playSound': settings.notifSound,
+              'playDuaa': settings.postAdhanDuaaEnabled,
+              'voiceName': voice.name,
+              'voicePath': voicePath,
+            });
           }
-          await overlayCh.invokeMethod('scheduleOverlayAlarms', {'items': items});
         }
+        await overlayCh.invokeMethod('scheduleOverlayAlarms', {'items': items});
       } catch (_) {}
     }
+
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_lastScheduleKey, DateTime.now().millisecondsSinceEpoch);
   }
 
   /// Schedules customizable daily real-voice dhikr reminders across the user's
-  /// active waking window using collision-free IDs in 6000..6599.
+  /// active waking window using collision-free IDs in 6000..6699 (seven days).
   Future<void> scheduleVoiceDhikrReminders(SettingsService settings) async {
     await init();
     const prefsKey = 'taaa_voice_dhikr_scheduled_ids';
@@ -649,11 +667,11 @@ class NotificationService {
     var nextId = 6000;
     final total = dailySequence.length;
 
-    for (var dayOffset = 0; dayOffset < 2; dayOffset++) {
+    for (var dayOffset = 0; dayOffset < _localReminderHorizonDays; dayOffset++) {
       final baseDate =
           DateTime(now.year, now.month, now.day).add(Duration(days: dayOffset));
       for (var i = 0; i < total; i++) {
-        if (nextId > 6599) break;
+        if (nextId > 6699) break;
         final item = dailySequence[i];
         final offsetMin = total == 1
             ? (windowSpan ~/ 2)
