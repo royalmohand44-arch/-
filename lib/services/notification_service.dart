@@ -584,14 +584,20 @@ class NotificationService {
             if (!p.isPrayer || settings.prayerToggles[p.index] == false) continue;
             if (!p.time.isAfter(now.add(const Duration(seconds: 10)))) continue;
 
-            final voice = findAdhanVoice(settings.adhanVoiceForPrayer(p.index));
+            final selectedVoice =
+                findAdhanVoice(settings.adhanVoiceForPrayer(p.index));
             String voicePath = '';
-            if (!voice.bundled) {
-              final file = File('${voiceDirectory.path}/${voice.file}');
+            if (!selectedVoice.bundled) {
+              final file = File('${voiceDirectory.path}/${selectedVoice.file}');
               if (await file.exists() && await file.length() > 1024) {
                 voicePath = file.path;
               }
             }
+            // Old saved selections may point to a voice that was later deleted.
+            // Keep the displayed voice label consistent with the audio fallback.
+            final voice = selectedVoice.bundled || voicePath.isNotEmpty
+                ? selectedVoice
+                : findAdhanVoice(kDefaultAdhanId);
             items.add({
               'timestampMs': p.time.millisecondsSinceEpoch,
               'prayerName': p.name,
