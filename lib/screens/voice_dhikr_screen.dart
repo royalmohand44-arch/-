@@ -57,7 +57,7 @@ class _VoiceDhikrScreenState extends State<VoiceDhikrScreen> {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         title: const Text(
-          'إشعارات الذكر الصوتي',
+          'تنبيهات الذكر الصوتي',
           style: TextStyle(fontWeight: FontWeight.w800),
         ),
         actions: [
@@ -145,7 +145,7 @@ class _VoiceDhikrScreenState extends State<VoiceDhikrScreen> {
                           LuxuryToggleTile(
                             title: 'تفعيل منبّه الذكر الصوتي',
                             subtitle:
-                                'توزيع الإشعارات بالتساوي طوال ساعات استيقاظك',
+                                'توزيع التنبيهات بالتساوي طوال ساعات استيقاظك',
                             icon: Icons.notifications_active_rounded,
                             value: settings.voiceDhikrEnabled,
                             onChanged: (v) async {
