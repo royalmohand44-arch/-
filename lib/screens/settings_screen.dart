@@ -185,7 +185,7 @@ class SettingsScreen extends StatelessWidget {
                 title: 'الصلاة والتنبيهات',
                 children: [
                   LuxuryToggleTile(
-                    title: 'تفعيل الأذان والإشعارات',
+                    title: 'تفعيل الأذان والتنبيهات',
                     subtitle: 'تنبيهات الصلاة والأذكار في الخلفية',
                     icon: Icons.notifications_active_rounded,
                     value: settings.notifEnabled,
