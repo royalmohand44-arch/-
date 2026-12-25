@@ -74,6 +74,20 @@ class _HomeScreenState extends State<HomeScreen> {
     return '${weekdays[d.weekday - 1]} ${d.day} ${months[d.month - 1]} ${d.year}';
   }
 
+  String _streakDaysLabel(int count) {
+    if (count == 1) return 'يوم واحد';
+    if (count == 2) return 'يومان';
+    if (count >= 3 && count <= 10) return '$count أيام';
+    return '$count يوماً';
+  }
+
+  String _remainingPrayersLabel(int count) {
+    if (count == 1) return 'تبقّت صلاة واحدة';
+    if (count == 2) return 'تبقّت صلاتان';
+    if (count >= 3 && count <= 10) return 'تبقّت $count صلوات';
+    return 'تبقّت $count صلاة';
+  }
+
   String _shortRemaining(Duration d) {
     final safe = d.isNegative ? Duration.zero : d;
     final h = safe.inHours;
@@ -722,7 +736,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   children: [
                     Text(
                       streak > 0
-                          ? 'سلسلتك المستمرة: $streak ${streak == 1 ? 'يوم' : 'أيام'}'
+                          ? 'سلسلتك المستمرة: ${_streakDaysLabel(streak)}'
                           : 'سجل الطاعة الأسبوعي',
                       style: TextStyle(
                         fontSize: 13.5,
@@ -732,7 +746,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'اليوم: $logged/5 صلوات • $pagesToday ص • $tasbihToday تسبيحة',
+                      'اليوم: $logged/5 صلوات • $pagesToday صفحة • $tasbihToday تسبيحة',
                       style: TextStyle(
                         fontSize: 11.5,
                         color: c.muted,
@@ -891,7 +905,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   Text(
                     logged >= 5
                         ? 'ما شاء الله! أتممت صلوات اليوم'
-                        : 'متبقٍ ${5 - logged} صلوات مسجلة',
+                        : _remainingPrayersLabel(5 - logged),
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w600,
