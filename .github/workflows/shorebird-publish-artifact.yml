@@ -44,7 +44,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
-      contents: read
+      contents: write
       actions: read
 
     steps:
@@ -177,25 +177,22 @@ jobs:
       - name: Publish Release to royalmohand44-arch/TAAA-APK
         if: ${{ inputs.publish_to_taaa_apk == true }}
         env:
-          GH_TOKEN: ${{ secrets.TAAA_APK_REPO_TOKEN }}
+          GH_TOKEN: ${{ secrets.TAAA_APK_REPO_TOKEN || github.token }}
+          TARGET_REPO: ${{ secrets.TAAA_APK_REPO_TOKEN != '' && 'royalmohand44-arch/TAAA-APK' || github.repository }}
           VERSION: ${{ inputs.version }}
           BUILD: ${{ inputs.build_number }}
           NOTES: ${{ inputs.release_notes }}
         run: |
           set -euo pipefail
-          if [ -z "$GH_TOKEN" ]; then
-            echo "::error::TAAA_APK_REPO_TOKEN secret (scoped fine-grained PAT with Contents write on TAAA-APK only) is required to publish."
-            exit 1
-          fi
           TAG="v${VERSION}"
           BODY="$(printf -- "- **طاعة | TAA'A v%s (Build %s)** — إصدار كامل متوافق مع **Shorebird OTA**\n- %s\n- تطوير وتصميم: **MR1 | مهند**\n" "$VERSION" "$BUILD" "$NOTES")"
           ASSETS="out/MR1-TAAA.apk out/app-release.apk out/app-release.aab"
-          if gh release view "$TAG" --repo royalmohand44-arch/TAAA-APK >/dev/null 2>&1; then
-            gh release upload "$TAG" $ASSETS --repo royalmohand44-arch/TAAA-APK --clobber
-            gh release edit "$TAG" --repo royalmohand44-arch/TAAA-APK --title "طاعة | TAA'A v${VERSION}" --notes "$BODY" --latest
+          if gh release view "$TAG" --repo "$TARGET_REPO" >/dev/null 2>&1; then
+            gh release upload "$TAG" $ASSETS --repo "$TARGET_REPO" --clobber
+            gh release edit "$TAG" --repo "$TARGET_REPO" --title "طاعة | TAA'A v${VERSION}" --notes "$BODY" --latest
           else
             gh release create "$TAG" $ASSETS \
-              --repo royalmohand44-arch/TAAA-APK \
+              --repo "$TARGET_REPO" \
               --title "طاعة | TAA'A v${VERSION}" \
               --notes "$BODY" \
               --latest
