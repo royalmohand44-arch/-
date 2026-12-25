@@ -24,6 +24,26 @@ class KhatmaScreen extends StatelessWidget {
     'حم', 'قال فما خطبكم', 'قد سمع الله', 'تبارك الذي', 'عم',
   ];
 
+  static String _juzCountLabel(int count) {
+    if (count == 1) return 'جزء واحد';
+    if (count == 2) return 'جزآن';
+    if (count >= 3 && count <= 10) return '$count أجزاء';
+    return '$count جزءاً';
+  }
+
+  static String _dayCountLabel(int count) {
+    if (count == 1) return 'يوماً واحداً';
+    if (count == 2) return 'يومين';
+    if (count >= 3 && count <= 10) return '$count أيام';
+    return '$count يوماً';
+  }
+
+  static String _durationLabel(int count) {
+    if (count == 2) return 'يومان';
+    if (count >= 3 && count <= 10) return '$count أيام';
+    return '$count يوماً';
+  }
+
   Future<void> _confirmReset(BuildContext context, dynamic settings) async {
     final ok = await showDialog<bool>(
       context: context,
@@ -176,7 +196,7 @@ class KhatmaScreen extends StatelessWidget {
                               Text(
                                 doneJuz >= 30
                                     ? 'تقبّل الله منك وبارك في وقتك'
-                                    : 'متبقٍ $remainingJuz جزءاً • قرابة $estDaysLeft ${estDaysLeft <= 10 ? 'أيام' : 'يوماً'}',
+                                    : 'متبقٍ: ${_juzCountLabel(remainingJuz)} • قرابة ${_dayCountLabel(estDaysLeft)}',
                                 style: TextStyle(
                                   color: Colors.white.withValues(alpha: 0.82),
                                   fontSize: 12.5,
@@ -227,7 +247,7 @@ class KhatmaScreen extends StatelessWidget {
                                   ),
                                 ),
                                 child: Text(
-                                  '$d يوم',
+                                  _durationLabel(d),
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     fontSize: 12,
