@@ -99,7 +99,7 @@ class _AdhanOverlayScreenState extends State<AdhanOverlayScreen>
         PrayerCalligraphy.glyphForName(widget.prayerName);
 
     return Scaffold(
-      backgroundColor: const Color(0xFF1A1B1E),
+      backgroundColor: const Color(0xFF0A1631),
       body: Stack(
         fit: StackFit.expand,
         children: [
@@ -126,16 +126,16 @@ class _AdhanOverlayScreenState extends State<AdhanOverlayScreen>
                 stops: const [0.0, 0.38, 0.72, 1.0],
                 colors: widget.isNight
                     ? [
-                        const Color(0xC2141518),
-                        const Color(0x661E2025),
-                        const Color(0xA618191D),
-                        const Color(0xF0121316),
+                        const Color(0xCC0A1631),
+                        const Color(0x731B3A73),
+                        const Color(0xB30A1631),
+                        const Color(0xF2071024),
                       ]
                     : [
-                        const Color(0x99212328),
-                        const Color(0x441C1E22),
-                        const Color(0x9E1B1C20),
-                        const Color(0xEE141518),
+                        const Color(0xA61B3A73),
+                        const Color(0x550F2044),
+                        const Color(0xB30A1631),
+                        const Color(0xF2071024),
                       ],
               ),
             ),
@@ -176,7 +176,7 @@ class _AdhanOverlayScreenState extends State<AdhanOverlayScreen>
                               color: Colors.black.withValues(alpha: 0.30),
                               borderRadius: BorderRadius.circular(999),
                               border: Border.all(
-                                color: const Color(0xFFEFC87B)
+                                color: const Color(0xFFD8E2F0)
                                     .withValues(alpha: 0.45),
                               ),
                             ),
@@ -188,7 +188,7 @@ class _AdhanOverlayScreenState extends State<AdhanOverlayScreen>
                                       ? Icons.nightlight_round
                                       : Icons.wb_sunny_rounded,
                                   size: 14,
-                                  color: const Color(0xFFEFC87B),
+                                  color: const Color(0xFFD8E2F0),
                                 ),
                                 const SizedBox(width: 6),
                                 const Text(
@@ -246,7 +246,7 @@ class _AdhanOverlayScreenState extends State<AdhanOverlayScreen>
                                     decoration: BoxDecoration(
                                       shape: BoxShape.circle,
                                       border: Border.all(
-                                        color: const Color(0xFFEFC87B)
+                                        color: const Color(0xFFD8E2F0)
                                             .withValues(
                                                 alpha: (1 - r) * 0.55),
                                         width: 1.6,
@@ -264,17 +264,17 @@ class _AdhanOverlayScreenState extends State<AdhanOverlayScreen>
                                   begin: Alignment.topRight,
                                   end: Alignment.bottomLeft,
                                   colors: [
-                                    Color(0xFF32353C),
-                                    Color(0xFF18191D),
+                                    Color(0xFF1B3A73),
+                                    Color(0xFF071024),
                                   ],
                                 ),
                                 border: Border.all(
-                                  color: const Color(0xFFEFC87B),
+                                  color: const Color(0xFFD8E2F0),
                                   width: 1.8,
                                 ),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: const Color(0xFFEFC87B)
+                                    color: const Color(0xFFD8E2F0)
                                         .withValues(alpha: 0.38),
                                     blurRadius: 24,
                                     spreadRadius: 2,
@@ -283,7 +283,7 @@ class _AdhanOverlayScreenState extends State<AdhanOverlayScreen>
                               ),
                               child: const Icon(
                                 Icons.mosque_rounded,
-                                color: Color(0xFFEFC87B),
+                                color: Color(0xFFD8E2F0),
                                 size: 32,
                               ),
                             ),
@@ -300,7 +300,7 @@ class _AdhanOverlayScreenState extends State<AdhanOverlayScreen>
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontFamily: 'UthmanicHafs',
-                      color: Color(0xFFEFC87B),
+                      color: Color(0xFFD8E2F0),
                       fontSize: 19,
                       height: 1.4,
                       fontWeight: FontWeight.w500,
@@ -321,12 +321,12 @@ class _AdhanOverlayScreenState extends State<AdhanOverlayScreen>
                         color: Colors.white,
                         shadows: [
                           Shadow(
-                            color: Color(0xAA000000),
+                            color: Color(0xAA0A1631),
                             blurRadius: 16,
                             offset: Offset(0, 4),
                           ),
                           Shadow(
-                            color: Color(0x66EFC87B),
+                            color: Color(0x66D8E2F0),
                             blurRadius: 24,
                           ),
                         ],
@@ -357,7 +357,7 @@ class _AdhanOverlayScreenState extends State<AdhanOverlayScreen>
                           color: Colors.white.withValues(alpha: 0.14),
                           borderRadius: BorderRadius.circular(999),
                           border: Border.all(
-                            color: const Color(0xFFEFC87B)
+                            color: const Color(0xFFD8E2F0)
                                 .withValues(alpha: 0.55),
                           ),
                         ),
@@ -455,7 +455,7 @@ class _AdhanOverlayScreenState extends State<AdhanOverlayScreen>
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   fontFamily: 'Tajawal',
-                                  color: const Color(0xFFE8C57A)
+                                  color: const Color(0xFFD8E2F0)
                                       .withValues(alpha: 0.90),
                                   fontSize: 11.2,
                                   fontWeight: FontWeight.w700,
@@ -490,13 +490,13 @@ class _AdhanOverlayScreenState extends State<AdhanOverlayScreen>
                                   borderRadius: BorderRadius.circular(999),
                                   gradient: const LinearGradient(
                                     colors: [
-                                      Color(0xFFF3D48E),
-                                      Color(0xFFD6A84E),
+                                      Color(0xFFD8E2F0),
+                                      Color(0xFFB9BFCB),
                                     ],
                                   ),
                                   boxShadow: [
                                     BoxShadow(
-                                      color: const Color(0xFFEFC87B)
+                                      color: const Color(0xFFD8E2F0)
                                           .withValues(alpha: 0.40),
                                       blurRadius: 18,
                                       offset: const Offset(0, 6),
@@ -507,12 +507,12 @@ class _AdhanOverlayScreenState extends State<AdhanOverlayScreen>
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
                                     Icon(Icons.stop_circle_rounded,
-                                        color: Color(0xFF212328), size: 22),
+                                        color: Color(0xFF0A1631), size: 22),
                                     SizedBox(width: 8),
                                     Text(
                                       'إيقاف الأذان وإغلاق',
                                       style: TextStyle(
-                                        color: Color(0xFF212328),
+                                        color: Color(0xFF0A1631),
                                         fontSize: 16,
                                         fontWeight: FontWeight.w800,
                                       ),
@@ -578,11 +578,11 @@ class _AdhanOverlayScreenState extends State<AdhanOverlayScreen>
                                     child: OutlinedButton.icon(
                                       style: OutlinedButton.styleFrom(
                                         foregroundColor:
-                                            const Color(0xFFEFC87B),
+                                            const Color(0xFFD8E2F0),
                                         backgroundColor:
                                             Colors.black.withValues(alpha: 0.25),
                                         side: BorderSide(
-                                          color: const Color(0xFFEFC87B)
+                                          color: const Color(0xFFD8E2F0)
                                               .withValues(alpha: 0.45),
                                         ),
                                         padding: const EdgeInsets.symmetric(
@@ -635,7 +635,7 @@ class _SoundBars extends StatelessWidget {
           height: 5 + wave * 12,
           margin: const EdgeInsets.symmetric(horizontal: 1.4),
           decoration: BoxDecoration(
-            color: const Color(0xFFEFC87B),
+            color: const Color(0xFFD8E2F0),
             borderRadius: BorderRadius.circular(3),
           ),
         );
@@ -673,7 +673,7 @@ class _MotesPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final baseColor =
-        isNight ? const Color(0xFFFFF4D6) : const Color(0xFFFFE18F);
+        isNight ? const Color(0xFFD8E2F0) : const Color(0xFFD8E2F0);
     for (final m in motes) {
       final twinkle =
           0.35 + 0.65 * (0.5 + 0.5 * math.sin(t * math.pi * 4 * m.speed + m.phase));

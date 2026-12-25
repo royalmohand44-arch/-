@@ -144,25 +144,25 @@ class _ArabesqueCartouchePainter extends CustomPainter {
     final isDark = paper.computeLuminance() < 0.35;
 
     // Color palette matching the reference's rich emerald/gold harmony
-    final wingBgDark = isDark ? const Color(0xFF212328) : const Color(0xFF282A30);
+    final wingBgDark = isDark ? const Color(0xFF0A1631) : const Color(0xFF1B3A73);
     final wingBgLight =
-        isDark ? const Color(0xFF282A30) : const Color(0xFF32353C);
+        isDark ? const Color(0xFF1B3A73) : const Color(0xFF1B3A73);
     final vineColor = isDark
-        ? const Color(0xFFF3DFAF).withValues(alpha: 0.90)
-        : const Color(0xFFFFFCF3);
+        ? const Color(0xFFD8E2F0).withValues(alpha: 0.90)
+        : const Color(0xFFECF1F8);
     final outlineColor = isDark
         ? gold.withValues(alpha: 0.85)
-        : const Color(0xFF282A30);
+        : const Color(0xFF1B3A73);
     final plaqueFill = isDark
-        ? const Color(0xFF102A24)
-        : Color.lerp(paper, const Color(0xFFDCF2E7), 0.28)!;
+        ? const Color(0xFF0F2044)
+        : Color.lerp(paper, const Color(0xFFD8E2F0), 0.28)!;
     final petalLight = isDark
-        ? const Color(0xFFDFBE76)
-        : const Color(0xFFF6E7C1);
+        ? const Color(0xFFB9BFCB)
+        : const Color(0xFFD8E2F0);
     final petalTip = isDark
-        ? const Color(0xFFB58A37)
-        : const Color(0xFFD5A952);
-    final beadAccent = isDark ? gold : const Color(0xFFE6B655);
+        ? const Color(0xFF1B3A73)
+        : const Color(0xFFB9BFCB);
+    final beadAccent = isDark ? gold : const Color(0xFFB9BFCB);
 
     final outerRect = RRect.fromRectAndRadius(
       Rect.fromLTWH(1.2, 1.5, w - 2.4, h - 3.0),
@@ -176,7 +176,7 @@ class _ArabesqueCartouchePainter extends CustomPainter {
     // 1. Outer cream/gold backing & subtle shadow
     canvas.drawRRect(
       outerRect,
-      Paint()..color = isDark ? const Color(0xFF212328) : const Color(0xFFFDF8EB),
+      Paint()..color = isDark ? const Color(0xFF0A1631) : const Color(0xFFECF1F8),
     );
 
     // 2. Clipped rich arabesque background across the entire bar

@@ -39,13 +39,13 @@ class _NamesScreenState extends State<NamesScreen> {
                   padding: const EdgeInsets.symmetric(
                       horizontal: 16, vertical: 14),
                   scrimColors: [
-                    const Color(0xFF0A1D17).withValues(alpha: 0.45),
-                    const Color(0xFF04120E).withValues(alpha: 0.88),
+                    const Color(0xFF0F2044).withValues(alpha: 0.45),
+                    const Color(0xFF0A1631).withValues(alpha: 0.88),
                   ],
                   child: Row(
                     children: [
                       const Icon(Icons.auto_awesome_rounded,
-                          color: Color(0xFFEFC87B), size: 22),
+                          color: Color(0xFFD8E2F0), size: 22),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Column(

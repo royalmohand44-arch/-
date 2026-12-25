@@ -66,19 +66,17 @@ class FloatingPillNav extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
         decoration: BoxDecoration(
           color: isDark
-              ? const Color(0xEC252830)
-              : const Color(0xF5FFFFFF),
+              ? TaaaBrand.darkCard.withValues(alpha: 0.94)
+              : TaaaBrand.lightCard.withValues(alpha: 0.96),
           borderRadius: BorderRadius.circular(32),
           border: Border.all(
-            color: isDark
-                ? Colors.white.withValues(alpha: 0.10)
-                : Colors.black.withValues(alpha: 0.07),
+            color: c.line,
             width: 0.9,
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.28 : 0.09),
-              blurRadius: 16,
+              color: TaaaBrand.deepNavy.withValues(alpha: isDark ? 0.42 : 0.14),
+              blurRadius: 18,
               offset: const Offset(0, 6),
             ),
           ],
@@ -88,8 +86,8 @@ class FloatingPillNav extends StatelessWidget {
             final item = items[i];
             final active = i == currentIndex;
             final fg = active
-                ? (isDark ? const Color(0xFFE8C57A) : c.main)
-                : (isDark ? const Color(0xFF9EA5B2) : c.muted);
+                ? (isDark ? TaaaBrand.softSky : TaaaBrand.sapphireBlue)
+                : c.muted;
 
             return Expanded(
               child: GestureDetector(
@@ -105,8 +103,8 @@ class FloatingPillNav extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: active
                         ? (isDark
-                            ? const Color(0x28E8C57A)
-                            : c.soft)
+                            ? TaaaBrand.sapphireBlue
+                            : TaaaBrand.sapphireBlue.withValues(alpha: 0.13))
                         : Colors.transparent,
                     borderRadius: BorderRadius.circular(26),
                   ),

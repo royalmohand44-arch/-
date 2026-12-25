@@ -82,7 +82,7 @@ class SettingsScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'لون الهوية البصرية',
+                    'الهوية الرسمية: الياقوتي والكحلي',
                     style: TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w700,
@@ -90,19 +90,51 @@ class SettingsScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 6,
-                    children: [
-                      _paletteChip(settings, AppPalette.emerald, 'الأسود الهادئ',
-                          const Color(0xFF282A30)),
-                      _paletteChip(settings, AppPalette.royal, 'الملكي',
-                          const Color(0xFF1D4E89)),
-                      _paletteChip(settings, AppPalette.amber, 'الكهرماني',
-                          const Color(0xFF9A5B13)),
-                      _paletteChip(settings, AppPalette.plum, 'الأرجواني',
-                          const Color(0xFF6A3D7A)),
-                    ],
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: c.cardElevated,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: c.line),
+                    ),
+                    child: Row(
+                      children: [
+                        for (final entry in const [
+                          (TaaaBrand.deepNavy, 'كحلي'),
+                          (TaaaBrand.sapphireBlue, 'ياقوتي'),
+                          (TaaaBrand.softSky, 'سماوي'),
+                          (TaaaBrand.brightSilver, 'فضي'),
+                        ])
+                          Expanded(
+                            child: Column(
+                              children: [
+                                Container(
+                                  width: 26,
+                                  height: 26,
+                                  decoration: BoxDecoration(
+                                    color: entry.$1,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: c.line,
+                                      width: 1.0,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  entry.$2,
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: c.muted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 8),
                   LuxuryToggleTile(
@@ -521,8 +553,8 @@ class SettingsScreen extends StatelessWidget {
                     begin: Alignment.topRight,
                     end: Alignment.bottomLeft,
                     colors: c.isDark
-                        ? [const Color(0xFF282A30), const Color(0xFF212328)]
-                        : [const Color(0xFF282A30), const Color(0xFF212328)],
+                        ? [const Color(0xFF1B3A73), const Color(0xFF0A1631)]
+                        : [const Color(0xFF1B3A73), const Color(0xFF0A1631)],
                   ),
                   boxShadow: [
                     BoxShadow(
@@ -547,7 +579,7 @@ class SettingsScreen extends StatelessWidget {
                               height: 52,
                               color: Colors.white.withValues(alpha: 0.14),
                               child: const Icon(Icons.mosque_rounded,
-                                  color: Color(0xFFEFC87B)),
+                                  color: Color(0xFFD8E2F0)),
                             ),
                           ),
                         ),
@@ -590,7 +622,7 @@ class SettingsScreen extends StatelessWidget {
                       child: Row(
                         children: [
                           const Icon(Icons.code_rounded,
-                              color: Color(0xFFEFC87B), size: 18),
+                              color: Color(0xFFD8E2F0), size: 18),
                           const SizedBox(width: 8),
                           const Expanded(
                             child: Column(
@@ -607,7 +639,7 @@ class SettingsScreen extends StatelessWidget {
                                 Text(
                                   AppInfo.developer,
                                   style: TextStyle(
-                                    color: Color(0xFFEFC87B),
+                                    color: Color(0xFFD8E2F0),
                                     fontSize: 14.5,
                                     fontWeight: FontWeight.w800,
                                   ),

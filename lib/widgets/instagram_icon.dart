@@ -113,7 +113,7 @@ class InstagramProfileButton extends StatelessWidget {
     final border = onDarkSurface
         ? Colors.white.withValues(alpha: 0.28)
         : Colors.black.withValues(alpha: 0.10);
-    final fg = onDarkSurface ? Colors.white : const Color(0xFF1A2421);
+    final fg = onDarkSurface ? Colors.white : const Color(0xFF0A1631);
 
     return Material(
       color: Colors.transparent,

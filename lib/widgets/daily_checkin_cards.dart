@@ -132,15 +132,12 @@ class _GlassCheckCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.appColors;
     final borderColor = done
-        ? const Color(0xFF4FB07D).withValues(alpha: c.isDark ? 0.50 : 0.42)
-        : c.gold.withValues(alpha: c.isDark ? 0.36 : 0.38);
-    final bgColor = c.isDark
-        ? (done
-            ? const Color(0xFF1F2B26)
-            : const Color(0xFF282B33))
-        : (done
-            ? const Color(0xFFEEF7F2)
-            : const Color(0xFFFFFFFF));
+        ? (c.isDark ? TaaaBrand.softSky : TaaaBrand.sapphireBlue)
+            .withValues(alpha: 0.50)
+        : c.line;
+    final bgColor = done
+        ? (c.isDark ? TaaaBrand.darkCardElevated : TaaaBrand.lightSoft)
+        : c.card;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
@@ -170,7 +167,7 @@ class _PrayerCheckInCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.appColors;
-    const green = Color(0xFF4FB07D);
+    final green = c.isDark ? TaaaBrand.softSky : TaaaBrand.sapphireBlue;
 
     return _GlassCheckCard(
       done: done,
@@ -258,8 +255,8 @@ class _PrayerCheckInCard extends StatelessWidget {
                   FilledButton.icon(
                     onPressed: onToggle,
                     style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFFD9B262),
-                      foregroundColor: const Color(0xFF17181B),
+                      backgroundColor: TaaaBrand.sapphireBlue,
+                      foregroundColor: TaaaBrand.softSky,
                       padding: const EdgeInsets.symmetric(
                           horizontal: 14, vertical: 10),
                       shape: RoundedRectangleBorder(
@@ -297,7 +294,7 @@ class _AdhkarCheckInCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.appColors;
-    const green = Color(0xFF4FB07D);
+    final green = c.isDark ? TaaaBrand.softSky : TaaaBrand.sapphireBlue;
 
     return _GlassCheckCard(
       done: done,
@@ -417,8 +414,8 @@ class _AdhkarCheckInCard extends StatelessWidget {
                         child: FilledButton.icon(
                           onPressed: () => onMark(true),
                           style: FilledButton.styleFrom(
-                            backgroundColor: const Color(0xFFD9B262),
-                            foregroundColor: const Color(0xFF17181B),
+                            backgroundColor: TaaaBrand.sapphireBlue,
+                            foregroundColor: TaaaBrand.softSky,
                             padding: const EdgeInsets.symmetric(vertical: 9),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(13),

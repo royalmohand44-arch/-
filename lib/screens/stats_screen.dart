@@ -59,8 +59,8 @@ class StatsScreen extends StatelessWidget {
                       colors: [
                         c.main,
                         c.isDark
-                            ? const Color(0xFF282A30)
-                            : const Color(0xFF282A30),
+                            ? const Color(0xFF1B3A73)
+                            : const Color(0xFF1B3A73),
                       ],
                     ),
                     boxShadow: [
@@ -160,7 +160,7 @@ class StatsScreen extends StatelessWidget {
                       icon: Icons.blur_circular_rounded,
                       label: 'التسبيحات',
                       value: '$todayTasbih',
-                      color: const Color(0xFFB86022),
+                      color: const Color(0xFF1B3A73),
                     ),
                     _statTile(
                       c,

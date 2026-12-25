@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'main_shell.dart';
 
-/// Fast, clean static splash screen (Soft Black + Champagne Gold icon)
+/// Fast, clean static splash screen (Sapphire Blue & Deep Navy identity)
 /// with zero looping animations so the app launches instantaneously.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -33,7 +33,7 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF1F2127),
+      backgroundColor: const Color(0xFF0A1631),
       body: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: _goHome,
@@ -44,9 +44,9 @@ class _SplashScreenState extends State<SplashScreen> {
                 begin: Alignment.topRight,
                 end: Alignment.bottomLeft,
                 colors: [
-                  Color(0xFF2D313A),
-                  Color(0xFF22252C),
-                  Color(0xFF181A20),
+                  Color(0xFF132955),
+                  Color(0xFF0A1631),
+                  Color(0xFF071024),
                 ],
               ),
             ),
@@ -61,7 +61,7 @@ class _SplashScreenState extends State<SplashScreen> {
                     fontFamily: 'Tajawal',
                     fontSize: 34,
                     fontWeight: FontWeight.w800,
-                    color: Color(0xFFF3F4F6),
+                    color: Color(0xFFD8E2F0),
                     letterSpacing: 0.5,
                   ),
                 ),
@@ -72,7 +72,7 @@ class _SplashScreenState extends State<SplashScreen> {
                     fontFamily: 'Tajawal',
                     fontSize: 13.5,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFFE8C57A),
+                    color: Color(0xFFD8E2F0),
                   ),
                 ),
               ],
@@ -95,7 +95,7 @@ class _SplashEmblem extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(28),
         border: Border.all(
-          color: const Color(0x66E8C57A),
+          color: const Color(0x66D8E2F0),
           width: 1.2,
         ),
       ),

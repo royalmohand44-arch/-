@@ -136,13 +136,13 @@ class _AudioScreenState extends State<AudioScreen> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 16, vertical: 14),
                       scrimColors: [
-                        const Color(0xFF212328).withValues(alpha: 0.48),
-                        const Color(0xFF1A1B1E).withValues(alpha: 0.88),
+                        const Color(0xFF0A1631).withValues(alpha: 0.48),
+                        const Color(0xFF0A1631).withValues(alpha: 0.88),
                       ],
                       child: Row(
                         children: [
                           const Icon(Icons.headphones_rounded,
-                              color: Color(0xFFEFC87B), size: 22),
+                              color: Color(0xFFD8E2F0), size: 22),
                           const SizedBox(width: 10),
                           Expanded(
                             child: Column(

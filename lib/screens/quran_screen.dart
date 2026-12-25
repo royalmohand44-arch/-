@@ -171,12 +171,12 @@ class _QuranScreenState extends State<QuranScreen> {
                             horizontal: 16, vertical: 14),
                         scrimColors: c.isDark
                             ? [
-                                const Color(0xFF282A30).withValues(alpha: 0.72),
-                                const Color(0xFF1A1B1E).withValues(alpha: 0.88),
+                                const Color(0xFF1B3A73).withValues(alpha: 0.72),
+                                const Color(0xFF0A1631).withValues(alpha: 0.88),
                               ]
                             : [
-                                const Color(0xFF282A30).withValues(alpha: 0.62),
-                                const Color(0xFF212328).withValues(alpha: 0.84),
+                                const Color(0xFF1B3A73).withValues(alpha: 0.62),
+                                const Color(0xFF0A1631).withValues(alpha: 0.84),
                               ],
                         child: Row(
                           children: [
@@ -217,7 +217,7 @@ class _QuranScreenState extends State<QuranScreen> {
                               child: Text(
                                 'ص $lastPage',
                                 style: const TextStyle(
-                                  color: Color(0xFFEFC87B),
+                                  color: Color(0xFFD8E2F0),
                                   fontWeight: FontWeight.w800,
                                   fontSize: 12.5,
                                 ),

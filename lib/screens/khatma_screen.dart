@@ -108,11 +108,11 @@ class KhatmaScreen extends StatelessWidget {
                 borderRadius: 24,
                 padding: const EdgeInsets.all(18),
                 border: Border.all(
-                  color: const Color(0xFFEFC87B).withValues(alpha: 0.35),
+                  color: const Color(0xFFD8E2F0).withValues(alpha: 0.35),
                 ),
                 scrimColors: [
-                  const Color(0xFF212328).withValues(alpha: 0.50),
-                  const Color(0xFF1A1B1E).withValues(alpha: 0.90),
+                  const Color(0xFF0A1631).withValues(alpha: 0.50),
+                  const Color(0xFF0A1631).withValues(alpha: 0.90),
                 ],
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -132,7 +132,7 @@ class KhatmaScreen extends StatelessWidget {
                                   Text(
                                     '${(pct * 100).round()}%',
                                     style: const TextStyle(
-                                      color: Color(0xFFEFC87B),
+                                      color: Color(0xFFD8E2F0),
                                       fontSize: 19,
                                       fontWeight: FontWeight.w800,
                                       fontFeatures: [
@@ -188,7 +188,7 @@ class KhatmaScreen extends StatelessWidget {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
-                                  color: Color(0xFFEFC87B),
+                                  color: Color(0xFFD8E2F0),
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -217,12 +217,12 @@ class KhatmaScreen extends StatelessWidget {
                                     const EdgeInsets.symmetric(vertical: 8),
                                 decoration: BoxDecoration(
                                   color: active
-                                      ? const Color(0xFFEFC87B)
+                                      ? const Color(0xFFD8E2F0)
                                       : Colors.black.withValues(alpha: 0.34),
                                   borderRadius: BorderRadius.circular(12),
                                   border: Border.all(
                                     color: active
-                                        ? const Color(0xFFFFE59A)
+                                        ? const Color(0xFFD8E2F0)
                                         : Colors.white.withValues(alpha: 0.22),
                                   ),
                                 ),
@@ -233,7 +233,7 @@ class KhatmaScreen extends StatelessWidget {
                                     fontSize: 12,
                                     fontWeight: FontWeight.w800,
                                     color: active
-                                        ? const Color(0xFF212328)
+                                        ? const Color(0xFF0A1631)
                                         : Colors.white,
                                   ),
                                 ),
@@ -247,8 +247,8 @@ class KhatmaScreen extends StatelessWidget {
                     // Primary CTA: jump straight into today's recommended Juz
                     ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFEFC87B),
-                        foregroundColor: const Color(0xFF212328),
+                        backgroundColor: const Color(0xFFD8E2F0),
+                        foregroundColor: const Color(0xFF0A1631),
                         padding: const EdgeInsets.symmetric(vertical: 13),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
@@ -350,7 +350,7 @@ class KhatmaScreen extends StatelessWidget {
                                     child: Icon(
                                       Icons.verified_rounded,
                                       size: 13,
-                                      color: Color(0xFFEFC87B),
+                                      color: Color(0xFFD8E2F0),
                                     ),
                                   ),
                                 Text(
@@ -384,7 +384,7 @@ class KhatmaScreen extends StatelessWidget {
                                 fontSize: 9.8,
                                 fontWeight: FontWeight.w700,
                                 color: isDone
-                                    ? const Color(0xFFEFC87B)
+                                    ? const Color(0xFFD8E2F0)
                                     : (isCurrent ? c.main : c.muted),
                                 fontFeatures: const [
                                   FontFeature.tabularFigures()
@@ -433,7 +433,7 @@ class _KhatmaRingPainter extends CustomPainter {
         false,
         Paint()
           ..shader = const LinearGradient(
-            colors: [Color(0xFFC4C8D0), Color(0xFFEFC87B)],
+            colors: [Color(0xFFB9BFCB), Color(0xFFD8E2F0)],
           ).createShader(Rect.fromCircle(center: center, radius: radius))
           ..style = PaintingStyle.stroke
           ..strokeCap = StrokeCap.round

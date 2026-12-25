@@ -27,11 +27,11 @@ class MiniAudioBar extends StatelessWidget {
             child: Container(
               decoration: BoxDecoration(
                 color: c.isDark
-                    ? const Color(0xF0252830)
-                    : const Color(0xF8FFFFFF),
+                    ? TaaaBrand.darkCard.withValues(alpha: 0.95)
+                    : TaaaBrand.lightCard.withValues(alpha: 0.97),
                 borderRadius: BorderRadius.circular(24),
                 border: Border.all(
-                  color: c.main.withValues(alpha: 0.30),
+                  color: c.line,
                 ),
               ),
               child: Column(
@@ -44,22 +44,20 @@ class MiniAudioBar extends StatelessWidget {
                       children: [
                         IconButton.filled(
                           style: IconButton.styleFrom(
-                            backgroundColor: c.main,
-                            foregroundColor: c.isDark ? c.bg : Colors.white,
+                            backgroundColor: TaaaBrand.sapphireBlue,
+                            foregroundColor: TaaaBrand.softSky,
                             minimumSize: const Size(38, 38),
                           ),
                                     onPressed: audio.isLoading
                                         ? null
                                         : audio.togglePlayPause,
                                     icon: audio.isLoading
-                                        ? SizedBox(
+                                        ? const SizedBox(
                                             width: 16,
                                             height: 16,
                                             child: CircularProgressIndicator(
                                               strokeWidth: 2,
-                                              color: c.isDark
-                                                  ? c.bg
-                                                  : Colors.white,
+                                              color: TaaaBrand.softSky,
                                             ),
                                           )
                                         : AnimatedSwitcher(

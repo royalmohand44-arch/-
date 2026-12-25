@@ -275,7 +275,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
                                     width: 26,
                                     height: 26,
                                     decoration: BoxDecoration(
-                                      color: aligned ? c.gold : const Color(0xFF1A1F1D),
+                                      color: aligned ? c.gold : const Color(0xFF0A1631),
                                       borderRadius: BorderRadius.circular(5),
                                       border: Border.all(
                                         color: aligned
@@ -288,8 +288,12 @@ class _QiblaScreenState extends State<QiblaScreen> {
                                       Icons.mosque_rounded,
                                       size: 14,
                                       color: aligned
-                                          ? const Color(0xFF1A1F1D)
-                                          : c.gold,
+                                          ? (c.isDark
+                                              ? TaaaBrand.deepNavy
+                                              : TaaaBrand.softSky)
+                                          : (c.isDark
+                                              ? c.gold
+                                              : TaaaBrand.softSky),
                                     ),
                                   ),
                                   const SizedBox(height: 54),

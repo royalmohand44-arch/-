@@ -1,7 +1,70 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+/// Saved preference enum preserved for backwards compatibility with existing
+/// user settings. All values resolve to the official TAA'A Sapphire & Navy
+/// visual identity.
 enum AppPalette { emerald, royal, amber, plum }
+
+/// Official TAA'A Brand Color System.
+///
+/// Primary palette (exact hex values):
+/// - Sapphire Blue: `#1B3A73`
+/// - Deep Navy:     `#0A1631`
+/// - Soft Sky:      `#D8E2F0`
+/// - Bright Silver: `#B9BFCB`
+///
+/// Surface hierarchy tones below are strictly tonal blends of those 4 official
+/// colors — zero foreign hue families.
+class TaaaBrand {
+  const TaaaBrand._();
+
+  // Official 4 core brand colors
+  static const Color sapphireBlue = Color(0xFF1B3A73);
+  static const Color deepNavy = Color(0xFF0A1631);
+  static const Color softSky = Color(0xFFD8E2F0);
+  static const Color brightSilver = Color(0xFFB9BFCB);
+
+  // Derived surface hierarchy (strictly blends of the 4 official colors)
+  /// Dark mode card surface (Deep Navy blended 28% toward Sapphire Blue).
+  static const Color darkCard = Color(0xFF0F2044);
+
+  /// Dark mode elevated surface / active sheet (Deep Navy blended 56% toward Sapphire Blue).
+  static const Color darkCardElevated = Color(0xFF142A56);
+
+  /// Dark mode deepest background edge for calm atmospheric gradient.
+  static const Color darkAbyss = Color(0xFF071024);
+
+  /// Dark mode hairline border (Bright Silver @ 22% alpha).
+  static const Color darkLine = Color(0x38B9BFCB);
+
+  /// Light mode elevated card surface (Soft Sky subtly lifted for gentle contrast).
+  static const Color lightCard = Color(0xFFECF1F8);
+
+  /// Light mode secondary surface (Soft Sky blended toward Bright Silver).
+  static const Color lightSoft = Color(0xFFC9D2DF);
+
+  /// Light mode secondary ink (Sapphire Blue blended toward Bright Silver, >6:1 on Soft Sky).
+  static const Color lightMuted = Color(0xFF3E5273);
+
+  /// Light mode hairline border (exact Bright Silver).
+  static const Color lightLine = brightSilver;
+
+  // Functional feedback colors (used exclusively for errors/destructive states)
+  static const Color errorLight = Color(0xFF9F2A2A);
+  static const Color errorDark = Color(0xFFE58A8A);
+}
+
+/// Unified corner radius scale across TAA'A.
+class AppRadii {
+  const AppRadii._();
+
+  static const double sm = 12;
+  static const double md = 16;
+  static const double lg = 20;
+  static const double xl = 24;
+  static const double pill = 999;
+}
 
 class AppColors {
   final Color bg;
@@ -26,130 +89,74 @@ class AppColors {
     required this.isDark,
   });
 
+  /// Exact Sapphire Blue for primary CTAs, hero accents & active badges.
+  Color get sapphire => TaaaBrand.sapphireBlue;
+
+  /// Exact Deep Navy.
+  Color get deepNavy => TaaaBrand.deepNavy;
+
+  /// Exact Soft Sky.
+  Color get softSky => TaaaBrand.softSky;
+
+  /// Exact Bright Silver.
+  Color get silver => TaaaBrand.brightSilver;
+
+  /// High-contrast foreground on Sapphire Blue / Deep Navy surfaces.
+  Color get onSapphire => TaaaBrand.softSky;
+
+  /// Semantic card-level surface elevation step.
+  Color get cardElevated =>
+      isDark ? TaaaBrand.darkCardElevated : TaaaBrand.lightSoft;
+
+  /// Semantic error color reserved solely for destructive actions & errors.
+  Color get error => isDark ? TaaaBrand.errorDark : TaaaBrand.errorLight;
+
+  static const AppColors _light = AppColors(
+    bg: TaaaBrand.softSky,
+    card: TaaaBrand.lightCard,
+    text: TaaaBrand.deepNavy,
+    muted: TaaaBrand.lightMuted,
+    line: TaaaBrand.lightLine,
+    main: TaaaBrand.sapphireBlue,
+    soft: TaaaBrand.lightSoft,
+    gold: TaaaBrand.sapphireBlue,
+    isDark: false,
+  );
+
+  static const AppColors _dark = AppColors(
+    bg: TaaaBrand.deepNavy,
+    card: TaaaBrand.darkCard,
+    text: TaaaBrand.softSky,
+    muted: TaaaBrand.brightSilver,
+    line: TaaaBrand.darkLine,
+    main: TaaaBrand.softSky,
+    soft: TaaaBrand.sapphireBlue,
+    gold: TaaaBrand.softSky,
+    isDark: true,
+  );
+
   static AppColors of(AppPalette palette, bool dark) {
-    if (!dark) {
-      switch (palette) {
-        case AppPalette.emerald:
-          return const AppColors(
-            bg: Color(0xFFF4F4F6),
-            card: Color(0xFFFFFFFF),
-            text: Color(0xFF1B1C20),
-            muted: Color(0xFF686C75),
-            line: Color(0xFFE2E4E9),
-            main: Color(0xFF2A2C32),
-            soft: Color(0xFFEAEBEF),
-            gold: Color(0xFFC29648),
-            isDark: false,
-          );
-        case AppPalette.royal:
-          return const AppColors(
-            bg: Color(0xFFF4F4F6),
-            card: Color(0xFFFFFFFF),
-            text: Color(0xFF1B1C20),
-            muted: Color(0xFF686C75),
-            line: Color(0xFFE2E4E9),
-            main: Color(0xFF1D4E89),
-            soft: Color(0xFFE6EFF9),
-            gold: Color(0xFFC29B38),
-            isDark: false,
-          );
-        case AppPalette.amber:
-          return const AppColors(
-            bg: Color(0xFFF4F4F6),
-            card: Color(0xFFFFFFFF),
-            text: Color(0xFF1B1C20),
-            muted: Color(0xFF686C75),
-            line: Color(0xFFE2E4E9),
-            main: Color(0xFF9A5B13),
-            soft: Color(0xFFFBF1E2),
-            gold: Color(0xFFC29648),
-            isDark: false,
-          );
-        case AppPalette.plum:
-          return const AppColors(
-            bg: Color(0xFFF4F4F6),
-            card: Color(0xFFFFFFFF),
-            text: Color(0xFF1B1C20),
-            muted: Color(0xFF686C75),
-            line: Color(0xFFE2E4E9),
-            main: Color(0xFF6A3D7A),
-            soft: Color(0xFFF2EAF5),
-            gold: Color(0xFFC29648),
-            isDark: false,
-          );
-      }
-    } else {
-      switch (palette) {
-        case AppPalette.emerald:
-          return const AppColors(
-            bg: Color(0xFF1F2127),
-            card: Color(0xFF282B33),
-            text: Color(0xFFF3F4F6),
-            muted: Color(0xFFA9AFBA),
-            line: Color(0xFF393D47),
-            main: Color(0xFFE4E7EC),
-            soft: Color(0xFF313540),
-            gold: Color(0xFFE8C57A),
-            isDark: true,
-          );
-        case AppPalette.royal:
-          return const AppColors(
-            bg: Color(0xFF1A1B1E),
-            card: Color(0xFF24262B),
-            text: Color(0xFFF2F3F5),
-            muted: Color(0xFFA4A9B3),
-            line: Color(0xFF34373E),
-            main: Color(0xFF90C2FA),
-            soft: Color(0xFF1F2B3D),
-            gold: Color(0xFFF0CF7B),
-            isDark: true,
-          );
-        case AppPalette.amber:
-          return const AppColors(
-            bg: Color(0xFF1A1B1E),
-            card: Color(0xFF24262B),
-            text: Color(0xFFF2F3F5),
-            muted: Color(0xFFA4A9B3),
-            line: Color(0xFF34373E),
-            main: Color(0xFFF0B86C),
-            soft: Color(0xFF382C1D),
-            gold: Color(0xFFE8C57A),
-            isDark: true,
-          );
-        case AppPalette.plum:
-          return const AppColors(
-            bg: Color(0xFF1A1B1E),
-            card: Color(0xFF24262B),
-            text: Color(0xFFF2F3F5),
-            muted: Color(0xFFA4A9B3),
-            line: Color(0xFF34373E),
-            main: Color(0xFFD1A3E2),
-            soft: Color(0xFF332638),
-            gold: Color(0xFFE8C57A),
-            isDark: true,
-          );
-      }
-    }
+    return dark ? _dark : _light;
   }
 }
 
 class AppGradients {
-  /// Living soft-light-black gradient with subtle atmospheric lift (dark) or
-  /// pearlescent alabaster gradient (light) so surfaces feel smooth & deep.
+  /// Calm atmospheric gradient rooted in Deep Navy / Sapphire Blue (dark)
+  /// or Soft Sky / Bright Silver (light).
   static LinearGradient scaffold(AppColors c) => LinearGradient(
         begin: Alignment.topRight,
         end: Alignment.bottomLeft,
-        stops: const [0.0, 0.48, 1.0],
+        stops: const [0.0, 0.52, 1.0],
         colors: c.isDark
             ? const [
-                Color(0xFF2D313A),
-                Color(0xFF22252C),
-                Color(0xFF181A20),
+                Color(0xFF132955),
+                TaaaBrand.deepNavy,
+                TaaaBrand.darkAbyss,
               ]
             : const [
-                Color(0xFFFAFAFC),
-                Color(0xFFF1F2F6),
-                Color(0xFFE7EAF0),
+                Color(0xFFE8EEF7),
+                TaaaBrand.softSky,
+                Color(0xFFCBD4E3),
               ],
       );
 
@@ -158,23 +165,32 @@ class AppGradients {
         end: Alignment.bottomLeft,
         colors: c.isDark
             ? const [
-                Color(0xFF2B2E36),
-                Color(0xFF202227),
+                TaaaBrand.darkCardElevated,
+                TaaaBrand.darkCard,
               ]
             : const [
-                Color(0xFFFFFFFF),
-                Color(0xFFF6F7FA),
+                Color(0xFFF3F6FB),
+                TaaaBrand.lightCard,
               ],
       );
 
   static LinearGradient obsidianHero() => const LinearGradient(
         begin: Alignment.topRight,
         end: Alignment.bottomLeft,
-        stops: [0.0, 0.52, 1.0],
+        stops: [0.0, 0.50, 1.0],
         colors: [
-          Color(0xFF32353E),
-          Color(0xFF212328),
-          Color(0xFF15161A),
+          TaaaBrand.sapphireBlue,
+          Color(0xFF11264F),
+          TaaaBrand.deepNavy,
+        ],
+      );
+
+  static LinearGradient sapphireAction() => const LinearGradient(
+        begin: Alignment.topRight,
+        end: Alignment.bottomLeft,
+        colors: [
+          Color(0xFF23478A),
+          TaaaBrand.sapphireBlue,
         ],
       );
 }
@@ -182,16 +198,19 @@ class AppGradients {
 class AppTheme {
   static ThemeData build(AppPalette palette, bool dark) {
     final c = AppColors.of(palette, dark);
+    final errorColor = c.error;
     final scheme = ColorScheme(
       brightness: dark ? Brightness.dark : Brightness.light,
-      primary: c.main,
-      onPrimary: dark ? const Color(0xFF1A1B1E) : Colors.white,
-      secondary: c.gold,
-      onSecondary: Colors.white,
-      error: const Color(0xFFC0392B),
-      onError: Colors.white,
+      primary: TaaaBrand.sapphireBlue,
+      onPrimary: TaaaBrand.softSky,
+      secondary: dark ? TaaaBrand.brightSilver : TaaaBrand.deepNavy,
+      onSecondary: dark ? TaaaBrand.deepNavy : TaaaBrand.softSky,
+      error: errorColor,
+      onError: dark ? TaaaBrand.deepNavy : TaaaBrand.softSky,
       surface: c.card,
       onSurface: c.text,
+      surfaceContainerHighest: c.cardElevated,
+      outline: c.line,
     );
 
     return ThemeData(
@@ -236,18 +255,167 @@ class AppTheme {
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(AppRadii.lg),
           side: BorderSide(color: c.line),
         ),
       ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: c.card,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadii.xl),
+          side: BorderSide(color: c.line),
+        ),
+        titleTextStyle: TextStyle(
+          fontFamily: 'Tajawal',
+          fontSize: 18,
+          fontWeight: FontWeight.w800,
+          color: c.text,
+        ),
+        contentTextStyle: TextStyle(
+          fontFamily: 'Tajawal',
+          fontSize: 14,
+          color: c.muted,
+          height: 1.55,
+        ),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: c.card,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: const BorderRadius.vertical(
+            top: Radius.circular(AppRadii.xl),
+          ),
+          side: BorderSide(color: c.line),
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor:
+            dark ? TaaaBrand.sapphireBlue : TaaaBrand.deepNavy,
+        contentTextStyle: const TextStyle(
+          fontFamily: 'Tajawal',
+          fontSize: 13.5,
+          fontWeight: FontWeight.w700,
+          color: TaaaBrand.softSky,
+        ),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadii.md),
+        ),
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: c.card,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadii.md),
+          side: BorderSide(color: c.line),
+        ),
+        textStyle: TextStyle(
+          fontFamily: 'Tajawal',
+          color: c.text,
+          fontSize: 14,
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: c.card,
+        selectedColor: TaaaBrand.sapphireBlue,
+        disabledColor: c.soft,
+        secondarySelectedColor: TaaaBrand.sapphireBlue,
+        labelStyle: TextStyle(
+          fontFamily: 'Tajawal',
+          fontSize: 12.5,
+          fontWeight: FontWeight.w700,
+          color: c.text,
+        ),
+        secondaryLabelStyle: const TextStyle(
+          fontFamily: 'Tajawal',
+          fontSize: 12.5,
+          fontWeight: FontWeight.w700,
+          color: TaaaBrand.softSky,
+        ),
+        side: BorderSide(color: c.line),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadii.pill),
+        ),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return TaaaBrand.softSky;
+          }
+          return dark ? TaaaBrand.brightSilver : TaaaBrand.sapphireBlue;
+        }),
+        trackColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return TaaaBrand.sapphireBlue;
+          }
+          return c.cardElevated;
+        }),
+        trackOutlineColor: WidgetStateProperty.all(c.line),
+      ),
+      checkboxTheme: CheckboxThemeData(
+        fillColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return TaaaBrand.sapphireBlue;
+          }
+          return Colors.transparent;
+        }),
+        checkColor: WidgetStateProperty.all(TaaaBrand.softSky),
+        side: BorderSide(color: c.muted, width: 1.5),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(6),
+        ),
+      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: dark ? TaaaBrand.softSky : TaaaBrand.sapphireBlue,
+        linearTrackColor: c.line,
+        circularTrackColor: c.line,
+      ),
+      dividerTheme: DividerThemeData(color: c.line, thickness: 1, space: 1),
       dividerColor: c.line,
+      iconTheme: IconThemeData(color: c.text),
+      listTileTheme: ListTileThemeData(
+        iconColor: c.main,
+        textColor: c.text,
+        subtitleTextStyle: TextStyle(
+          fontFamily: 'Tajawal',
+          fontSize: 12.5,
+          color: c.muted,
+        ),
+      ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: c.main,
-          foregroundColor: dark ? const Color(0xFF081322) : Colors.white,
+          backgroundColor: TaaaBrand.sapphireBlue,
+          foregroundColor: TaaaBrand.softSky,
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
           shape: const StadiumBorder(),
+          textStyle: const TextStyle(
+            fontFamily: 'Tajawal',
+            fontWeight: FontWeight.w700,
+            fontSize: 14,
+          ),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: TaaaBrand.sapphireBlue,
+          foregroundColor: TaaaBrand.softSky,
+          elevation: 0,
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+          shape: const StadiumBorder(),
+          textStyle: const TextStyle(
+            fontFamily: 'Tajawal',
+            fontWeight: FontWeight.w700,
+            fontSize: 14,
+          ),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: dark ? TaaaBrand.softSky : TaaaBrand.sapphireBlue,
           textStyle: const TextStyle(
             fontFamily: 'Tajawal',
             fontWeight: FontWeight.w700,
@@ -268,9 +436,19 @@ class AppTheme {
           ),
         ),
       ),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: TaaaBrand.sapphireBlue,
+        foregroundColor: TaaaBrand.softSky,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadii.lg),
+        ),
+      ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: c.card,
+        hintStyle: TextStyle(color: c.muted, fontFamily: 'Tajawal'),
+        labelStyle: TextStyle(color: c.muted, fontFamily: 'Tajawal'),
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         border: OutlineInputBorder(
@@ -283,7 +461,10 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(18),
-          borderSide: BorderSide(color: c.main, width: 1.5),
+          borderSide: BorderSide(
+            color: dark ? TaaaBrand.softSky : TaaaBrand.sapphireBlue,
+            width: 1.5,
+          ),
         ),
       ),
     );
@@ -321,18 +502,7 @@ class _SmoothPageTransitionsBuilder extends PageTransitionsBuilder {
 
 extension AppColorsContext on BuildContext {
   AppColors get appColors {
-    final brightness = Theme.of(this).brightness;
-    final primary = Theme.of(this).colorScheme.primary;
-    final dark = brightness == Brightness.dark;
-    if (primary.toARGB32() == 0xFF1D4E89 || primary.toARGB32() == 0xFF90C2FA) {
-      return AppColors.of(AppPalette.royal, dark);
-    }
-    if (primary.toARGB32() == 0xFF9A5B13 || primary.toARGB32() == 0xFFF0B86C) {
-      return AppColors.of(AppPalette.amber, dark);
-    }
-    if (primary.toARGB32() == 0xFF6A3D7A || primary.toARGB32() == 0xFFD1A3E2) {
-      return AppColors.of(AppPalette.plum, dark);
-    }
-    return AppColors.of(AppPalette.emerald, dark);
+    final dark = Theme.of(this).brightness == Brightness.dark;
+    return dark ? AppColors._dark : AppColors._light;
   }
 }

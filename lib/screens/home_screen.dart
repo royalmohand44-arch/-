@@ -224,7 +224,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   Colors.black.withValues(alpha: 0.24),
                                   Colors.transparent,
                                   Colors.transparent,
-                                  const Color(0xFF151619)
+                                  const Color(0xFF0A1631)
                                       .withValues(alpha: 0.88),
                                 ],
                               ),
@@ -241,7 +241,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 11, vertical: 5.5),
                                   decoration: BoxDecoration(
-                                    color: const Color(0x881A1B1E),
+                                    color: const Color(0x990A1631),
                                     borderRadius: BorderRadius.circular(999),
                                     border: Border.all(
                                       color: Colors.white
@@ -253,7 +253,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                     children: [
                                       const Icon(
                                         Icons.location_on_rounded,
-                                        color: Color(0xFFE8C57A),
+                                        color: Color(0xFFD8E2F0),
                                         size: 13.5,
                                       ),
                                       const SizedBox(width: 4),
@@ -273,17 +273,17 @@ class _HomeScreenState extends State<HomeScreen> {
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 12, vertical: 5.5),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xA61A1B1E),
+                                    color: const Color(0xB30A1631),
                                     borderRadius: BorderRadius.circular(999),
                                     border: Border.all(
-                                      color: const Color(0xFFE8C57A)
+                                      color: const Color(0xFFD8E2F0)
                                           .withValues(alpha: 0.50),
                                     ),
                                   ),
                                   child: Text(
                                     'متبقي ${_shortRemaining(remaining)}',
                                     style: const TextStyle(
-                                      color: Color(0xFFE8C57A),
+                                      color: Color(0xFFD8E2F0),
                                       fontSize: 11.5,
                                       fontWeight: FontWeight.w800,
                                       fontFeatures: [
@@ -312,7 +312,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                       Text(
                                         'الصلاة القادمة',
                                         style: TextStyle(
-                                          color: const Color(0xFFE8C57A)
+                                          color: const Color(0xFFD8E2F0)
                                               .withValues(alpha: 0.94),
                                           fontSize: 11,
                                           fontWeight: FontWeight.w700,
@@ -365,7 +365,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                       padding: const EdgeInsets.symmetric(
                                           horizontal: 8, vertical: 2),
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFFE8C57A)
+                                        color: const Color(0xFFD8E2F0)
                                             .withValues(alpha: 0.22),
                                         borderRadius:
                                             BorderRadius.circular(999),
@@ -373,7 +373,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                       child: Text(
                                         'متبقي ${PrayerService.formatCountdown(remaining)}',
                                         style: const TextStyle(
-                                          color: Color(0xFFE8C57A),
+                                          color: Color(0xFFD8E2F0),
                                           fontSize: 9.8,
                                           fontWeight: FontWeight.w700,
                                           fontFeatures: [
@@ -399,8 +399,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
                     decoration: BoxDecoration(
                       color: c.isDark
-                          ? const Color(0xFF23252A)
-                          : const Color(0xFF24262B),
+                          ? const Color(0xFF0F2044)
+                          : const Color(0xFF0F2044),
                       borderRadius: BorderRadius.circular(24),
                       border: Border.all(
                         color: Colors.white.withValues(alpha: 0.10),
@@ -434,8 +434,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                           begin: Alignment.topCenter,
                                           end: Alignment.bottomCenter,
                                           colors: [
-                                            Color(0xFFF2D492),
-                                            Color(0xFFD6AE5B),
+                                            Color(0xFFD8E2F0),
+                                            Color(0xFFB9BFCB),
                                           ],
                                         )
                                       : null,
@@ -459,7 +459,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                         margin:
                                             const EdgeInsets.only(bottom: 3),
                                         decoration: const BoxDecoration(
-                                          color: Color(0xFF1A1B1E),
+                                          color: Color(0xFF0A1631),
                                           shape: BoxShape.circle,
                                         ),
                                       ),
@@ -470,7 +470,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                         fontSize: 10,
                                         fontWeight: FontWeight.w700,
                                         color: isNext
-                                            ? const Color(0xFF1A1B1E)
+                                            ? const Color(0xFF0A1631)
                                             : Colors.white70,
                                       ),
                                     ),
@@ -482,7 +482,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                         fontSize: 10.3,
                                         fontWeight: FontWeight.w800,
                                         color: isNext
-                                            ? const Color(0xFF1A1B1E)
+                                            ? const Color(0xFF0A1631)
                                             : Colors.white,
                                         fontFeatures: const [
                                           FontFeature.tabularFigures()
@@ -619,12 +619,12 @@ class _HomeScreenState extends State<HomeScreen> {
                       border: Border.all(color: c.line),
                       scrimColors: c.isDark
                           ? [
-                              const Color(0xFF1A1B1E).withValues(alpha: 0.78),
-                              const Color(0xFF1A1B1E).withValues(alpha: 0.90),
+                              const Color(0xFF0A1631).withValues(alpha: 0.78),
+                              const Color(0xFF0A1631).withValues(alpha: 0.90),
                             ]
                           : [
                               Colors.white.withValues(alpha: 0.80),
-                              const Color(0xFFF6F2E9).withValues(alpha: 0.90),
+                              const Color(0xFFD8E2F0).withValues(alpha: 0.90),
                             ],
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -768,17 +768,17 @@ class _HomeScreenState extends State<HomeScreen> {
           borderRadius: 22,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
           border: Border.all(
-            color: const Color(0xFFEFC87B).withValues(alpha: 0.30),
+            color: const Color(0xFFD8E2F0).withValues(alpha: 0.30),
             width: 0.9,
           ),
           scrimColors: c.isDark
               ? [
-                  const Color(0xFF1A1B1E).withValues(alpha: 0.62),
-                  const Color(0xFF1A1B1E).withValues(alpha: 0.88),
+                  const Color(0xFF0A1631).withValues(alpha: 0.62),
+                  const Color(0xFF0A1631).withValues(alpha: 0.88),
                 ]
               : [
-                  const Color(0xFF212328).withValues(alpha: 0.44),
-                  const Color(0xFF032A22).withValues(alpha: 0.82),
+                  const Color(0xFF0A1631).withValues(alpha: 0.44),
+                  const Color(0xFF0A1631).withValues(alpha: 0.82),
                 ],
           child: Row(
             children: [
@@ -787,14 +787,14 @@ class _HomeScreenState extends State<HomeScreen> {
                 height: 44,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: const Color(0xFFEFC87B).withValues(alpha: 0.22),
+                  color: const Color(0xFFD8E2F0).withValues(alpha: 0.22),
                   border: Border.all(
-                    color: const Color(0xFFEFC87B).withValues(alpha: 0.60),
+                    color: const Color(0xFFD8E2F0).withValues(alpha: 0.60),
                   ),
                 ),
                 child: const Icon(
                   Icons.menu_book_rounded,
-                  color: Color(0xFFEFC87B),
+                  color: Color(0xFFD8E2F0),
                   size: 21,
                 ),
               ),
@@ -827,13 +827,13 @@ class _HomeScreenState extends State<HomeScreen> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEFC87B),
+                  color: const Color(0xFFD8E2F0),
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: const Text(
                   'اقرأ',
                   style: TextStyle(
-                    color: Color(0xFF212328),
+                    color: Color(0xFF0A1631),
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
                   ),
@@ -942,14 +942,14 @@ class _HomeScreenState extends State<HomeScreen> {
             width: 0.9,
           ),
           scrimColors: [
-            const Color(0xFF1A1B1E).withValues(alpha: 0.24),
-            const Color(0xFF1A1B1E).withValues(alpha: 0.86),
+            const Color(0xFF0A1631).withValues(alpha: 0.24),
+            const Color(0xFF0A1631).withValues(alpha: 0.86),
           ],
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Icon(icon, size: 19, color: const Color(0xFFEFC87B)),
+              Icon(icon, size: 19, color: const Color(0xFFD8E2F0)),
               Row(
                 children: [
                   Expanded(
