@@ -94,7 +94,7 @@ class _PrayerScreenState extends State<PrayerScreen>
       if (ok != true) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('تأكد من تفعيل إذن «العرض فوق التطبيقات» أولاً'),
+            content: Text('تعذّر تشغيل اختبار الأذان. تحقّق من أذونات التنبيهات والمنبّهات.'),
           ),
         );
       }
