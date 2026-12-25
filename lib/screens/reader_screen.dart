@@ -1157,7 +1157,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                     Icon(Icons.cloud_off_rounded, size: 13, color: muted),
                     const SizedBox(width: 4),
                     Text(
-                      'عرض أوفلاين',
+                      'عرض دون إنترنت',
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
