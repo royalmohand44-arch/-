@@ -195,10 +195,10 @@ jobs:
               GH_TOKEN="$token" gh release upload "$TAG" $ASSETS --repo "$target_repo" --clobber
               GH_TOKEN="$token" gh release edit "$TAG" --repo "$target_repo" --title "طاعة | TAA'A v${VERSION}" --notes "$BODY" --latest
             else
-              GH_TOKEN="$token" gh release create "$TAG" $ASSETS \\
-                --repo "$target_repo" \\
-                --title "طاعة | TAA'A v${VERSION}" \\
-                --notes "$BODY" \\
+              GH_TOKEN="$token" gh release create "$TAG" $ASSETS \
+                --repo "$target_repo" \
+                --title "طاعة | TAA'A v${VERSION}" \
+                --notes "$BODY" \
                 --latest
             fi
           }
