@@ -189,6 +189,8 @@ class _PrayerScreenState extends State<PrayerScreen>
                           const SizedBox(height: 4),
                           ...kAdhanVoices.map((v) {
                             final selected = customId == v.id;
+                            final ready =
+                                v.bundled || services.audio.downloadedVoices.contains(v.id);
                             return ListTile(
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(14),
@@ -214,9 +216,9 @@ class _PrayerScreenState extends State<PrayerScreen>
                               subtitle: Text(
                                 v.bundled
                                     ? 'مدمج ويعمل بدون إنترنت'
-                                    : (v.fajr
-                                        ? 'موصى به للفجر • ${v.sizeLabel}'
-                                        : v.sizeLabel),
+                                    : ready
+                                        ? v.sizeLabel
+                                        : 'حمّل المؤذن من مكتبة الأصوات أولاً • ${v.sizeLabel}',
                                 style:
                                     TextStyle(fontSize: 11.5, color: c.muted),
                               ),
@@ -228,14 +230,16 @@ class _PrayerScreenState extends State<PrayerScreen>
                                 onPressed: () =>
                                     services.audio.playAdhan(v.id),
                               ),
-                              onTap: () async {
-                                await settings.setPrayerAdhanVoice(prayerIndex, v.id);
-                                await services.notifications.scheduleDailyPrayers(
-                                  settings: settings,
-                                  prayerService: services.prayer,
-                                );
-                                if (sheetCtx.mounted) Navigator.pop(sheetCtx);
-                              },
+                              onTap: ready
+                                  ? () async {
+                                      await settings.setPrayerAdhanVoice(prayerIndex, v.id);
+                                      await services.notifications.scheduleDailyPrayers(
+                                        settings: settings,
+                                        prayerService: services.prayer,
+                                      );
+                                      if (sheetCtx.mounted) Navigator.pop(sheetCtx);
+                                    }
+                                  : null,
                             );
                           }),
                         ],
