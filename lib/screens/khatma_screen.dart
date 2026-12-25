@@ -399,7 +399,7 @@ class KhatmaScreen extends StatelessWidget {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              'ص $startPage',
+                              'صفحة $startPage',
                               style: TextStyle(
                                 fontSize: 9.8,
                                 fontWeight: FontWeight.w700,
