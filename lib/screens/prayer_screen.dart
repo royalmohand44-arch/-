@@ -410,7 +410,7 @@ class _PrayerScreenState extends State<PrayerScreen>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(res != null
-              ? 'تمت مطابقة المواقيت بنجاح مع AlAdhan API'
+              ? 'تمت مطابقة مواقيت الصلاة عبر الإنترنت'
               : 'تعذر الاتصال بالخادم، التطبيق يعمل بالحساب المحلي بدقة'),
         ),
       );
@@ -647,7 +647,7 @@ class _PrayerScreenState extends State<PrayerScreen>
                         ),
                         subtitle: Text(
                           _batteryIgnoring
-                              ? 'مُستثنى — الأذان سيعمل بدقة في الخلفية'
+                              ? 'مُستثنى — يقل احتمال إيقاف التنبيهات في الخلفية'
                               : 'يُنصح باستثناء «طاعة» لمنع النظام من إيقاف الأذان',
                           style: TextStyle(fontSize: 11.5, color: c.muted),
                         ),
@@ -972,7 +972,7 @@ class _PrayerScreenState extends State<PrayerScreen>
                           icon: const Icon(Icons.sync_rounded, size: 16),
                           label: Text(_apiLoading
                               ? 'جارٍ المطابقة…'
-                              : 'مطابقة احتياطية عبر AlAdhan API'),
+                              : 'مطابقة احتياطية عبر الإنترنت'),
                         ),
                         if (_aladhanTimes != null) ...[
                           const SizedBox(height: 8),
