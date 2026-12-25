@@ -6,6 +6,7 @@ import '../theme/app_theme.dart';
 import '../widgets/living_tasbih.dart';
 import '../widgets/luxury_toggles.dart';
 import '../widgets/photo_card.dart';
+import '../widgets/ambient_soft_backdrop.dart';
 
 class TasbihScreen extends StatefulWidget {
   const TasbihScreen({super.key});
@@ -111,7 +112,9 @@ class _TasbihScreenState extends State<TasbihScreen> {
     final settings = AppServices.of(context).settings;
     final c = context.appColors;
 
-    return Scaffold(
+    return AmbientSoftBackdrop(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
       appBar: AppBar(
         title: const Text('السبحة الإلكترونية'),
         actions: [
@@ -159,13 +162,13 @@ class _TasbihScreenState extends State<TasbihScreen> {
                     padding: const EdgeInsets.symmetric(
                         horizontal: 14, vertical: 10),
                     scrimColors: [
-                      const Color(0xFF0A1631).withValues(alpha: 0.45),
-                      const Color(0xFF0A1631).withValues(alpha: 0.86),
+                      const Color(0xFF0F2027).withValues(alpha: 0.45),
+                      const Color(0xFF0F2027).withValues(alpha: 0.86),
                     ],
                     child: const Row(
                       children: [
                         Icon(Icons.auto_awesome_rounded,
-                            color: Color(0xFFD8E2F0), size: 18),
+                            color: Color(0xFF6DD5ED), size: 18),
                         SizedBox(width: 8),
                         Expanded(
                           child: Text(
@@ -383,6 +386,7 @@ class _TasbihScreenState extends State<TasbihScreen> {
           },
         ),
       ),
+    ),
     );
   }
 }

@@ -83,16 +83,23 @@ class LuxuryToggleTile extends StatelessWidget {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(20),
                 gradient: value
-                    ? AppGradients.sapphireAction()
+                    ? AppGradients.primaryAction(c)
                     : null,
                 color: value ? null : c.cardElevated,
                 border: Border.all(
-                  color: value ? TaaaBrand.sapphireBlue : c.line,
+                  color: value
+                      ? (c.isDark
+                          ? TaaaBrand.crystalFallsStart
+                          : TaaaBrand.blueSteelStart)
+                      : c.line,
                 ),
                 boxShadow: value
                     ? [
                         BoxShadow(
-                          color: TaaaBrand.sapphireBlue.withValues(alpha: 0.32),
+                          color: (c.isDark
+                                  ? TaaaBrand.crystalFallsStart
+                                  : TaaaBrand.blueSteelStart)
+                              .withValues(alpha: 0.30),
                           blurRadius: 10,
                           offset: const Offset(0, 3),
                         ),
@@ -109,10 +116,10 @@ class LuxuryToggleTile extends StatelessWidget {
                   height: 24,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: TaaaBrand.softSky,
+                    color: TaaaBrand.blueSteelEnd,
                     boxShadow: [
                       BoxShadow(
-                        color: TaaaBrand.deepNavy.withValues(alpha: 0.18),
+                        color: TaaaBrand.deepTrenchStart.withValues(alpha: 0.20),
                         blurRadius: 4,
                         offset: const Offset(0, 2),
                       ),
@@ -127,8 +134,10 @@ class LuxuryToggleTile extends StatelessWidget {
                       key: ValueKey(value),
                       size: 14,
                       color: value
-                          ? TaaaBrand.sapphireBlue
-                          : TaaaBrand.deepNavy.withValues(alpha: 0.55),
+                          ? (c.isDark
+                              ? TaaaBrand.deepTrenchStart
+                              : TaaaBrand.blueSteelStart)
+                          : TaaaBrand.deepTrenchEnd.withValues(alpha: 0.60),
                     ),
                   ),
                 ),
@@ -204,7 +213,7 @@ class LuxuryCheckTile extends StatelessWidget {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     gradient: checked
-                        ? AppGradients.sapphireAction()
+                        ? AppGradients.primaryAction(c)
                         : null,
                     color: checked ? null : c.card,
                     border: Border.all(
@@ -214,7 +223,10 @@ class LuxuryCheckTile extends StatelessWidget {
                     boxShadow: checked
                         ? [
                             BoxShadow(
-                              color: TaaaBrand.sapphireBlue.withValues(alpha: 0.35),
+                              color: (c.isDark
+                                      ? TaaaBrand.crystalFallsStart
+                                      : TaaaBrand.blueSteelStart)
+                                  .withValues(alpha: 0.32),
                               blurRadius: 8,
                               offset: const Offset(0, 3),
                             ),
@@ -228,11 +240,13 @@ class LuxuryCheckTile extends StatelessWidget {
                       child: child,
                     ),
                     child: checked
-                        ? const Icon(
+                        ? Icon(
                             Icons.check_rounded,
-                            key: ValueKey('done'),
+                            key: const ValueKey('done'),
                             size: 18,
-                            color: TaaaBrand.softSky,
+                            color: c.isDark
+                                ? TaaaBrand.deepTrenchStart
+                                : TaaaBrand.blueSteelEnd,
                           )
                         : const SizedBox.shrink(key: ValueKey('empty')),
                   ),
@@ -308,7 +322,7 @@ class LuxuryStatusBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
       decoration: BoxDecoration(
         gradient: active
-            ? AppGradients.sapphireAction()
+            ? AppGradients.primaryAction(c)
             : null,
         color: active ? null : c.soft,
         borderRadius: BorderRadius.circular(24),
@@ -318,7 +332,10 @@ class LuxuryStatusBadge extends StatelessWidget {
         boxShadow: active
             ? [
                 BoxShadow(
-                  color: TaaaBrand.sapphireBlue.withValues(alpha: 0.32),
+                  color: (c.isDark
+                          ? TaaaBrand.crystalFallsStart
+                          : TaaaBrand.blueSteelStart)
+                      .withValues(alpha: 0.30),
                   blurRadius: 12,
                   offset: const Offset(0, 4),
                 ),
@@ -332,7 +349,9 @@ class LuxuryStatusBadge extends StatelessWidget {
             Icon(
               icon,
               size: 16,
-              color: TaaaBrand.softSky,
+              color: c.isDark
+                  ? TaaaBrand.deepTrenchStart
+                  : TaaaBrand.blueSteelEnd,
             ),
             const SizedBox(width: 6),
           ],
@@ -341,7 +360,11 @@ class LuxuryStatusBadge extends StatelessWidget {
             style: TextStyle(
               fontSize: 12.5,
               fontWeight: FontWeight.w800,
-              color: active ? TaaaBrand.softSky : c.main,
+              color: active
+                  ? (c.isDark
+                      ? TaaaBrand.deepTrenchStart
+                      : TaaaBrand.blueSteelEnd)
+                  : c.main,
             ),
           ),
         ],

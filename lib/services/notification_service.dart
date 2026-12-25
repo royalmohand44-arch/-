@@ -19,7 +19,7 @@ const String kAzanSilentChannelId = 'taaa_azan_silent_v2';
 const String kPrePrayerChannelId = 'taaa_pre_prayer_v1';
 const String kAdhkarChannelId = 'taaa_adhkar_v1';
 const String kFastingChannelId = 'taaa_fasting_v1';
-const Color _kNotifAccent = Color(0xFF1B3A73);
+const Color _kNotifAccent = Color(0xFF2193B0);
 const String kLegacyAlarmManagerCleanupKey = 'taaa_legacy_alarm_mgr_cleanup_v1';
 
 @pragma('vm:entry-point')

@@ -4,6 +4,7 @@ import 'package:share_plus/share_plus.dart';
 import '../services/hadith_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/photo_card.dart';
+import '../widgets/ambient_soft_backdrop.dart';
 
 class HadithScreen extends StatefulWidget {
   const HadithScreen({super.key});
@@ -57,7 +58,9 @@ class _HadithScreenState extends State<HadithScreen> {
                 h.number.toString() == _query.trim();
           }).toList();
 
-    return Scaffold(
+    return AmbientSoftBackdrop(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
       appBar: AppBar(title: const Text('مكتبة الحديث الشريف')),
       body: Column(
         children: [
@@ -73,13 +76,13 @@ class _HadithScreenState extends State<HadithScreen> {
                   padding: const EdgeInsets.symmetric(
                       horizontal: 16, vertical: 14),
                   scrimColors: [
-                    const Color(0xFF0A1631).withValues(alpha: 0.48),
-                    const Color(0xFF0A1631).withValues(alpha: 0.88),
+                    const Color(0xFF0F2027).withValues(alpha: 0.48),
+                    const Color(0xFF0F2027).withValues(alpha: 0.88),
                   ],
                   child: Row(
                     children: [
                       const Icon(Icons.menu_book_outlined,
-                          color: Color(0xFFD8E2F0), size: 22),
+                          color: Color(0xFF6DD5ED), size: 22),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Column(
@@ -263,6 +266,7 @@ class _HadithScreenState extends State<HadithScreen> {
           ),
         ],
       ),
+    ),
     );
   }
 

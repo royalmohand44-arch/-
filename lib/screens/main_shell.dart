@@ -143,51 +143,53 @@ class _MainShellState extends State<MainShell> {
     );
 
     if (isTablet) {
-      return Scaffold(
-        backgroundColor: c.bg,
-        body: Row(
-          children: [
-            SafeArea(
-              right: false,
-              child: NavigationRail(
-                selectedIndex: _index,
-                onDestinationSelected: _setTab,
-                backgroundColor: c.card,
-                indicatorColor: c.soft,
-                labelType: NavigationRailLabelType.all,
-                destinations: _navItems
-                    .map(
-                      (it) => NavigationRailDestination(
-                        icon: Icon(it.icon),
-                        selectedIcon: Icon(it.activeIcon, color: c.main),
-                        label: Text(it.label),
+      return AmbientSoftBackdrop(
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          body: Row(
+            children: [
+              SafeArea(
+                right: false,
+                child: NavigationRail(
+                  selectedIndex: _index,
+                  onDestinationSelected: _setTab,
+                  backgroundColor: c.card.withValues(alpha: 0.92),
+                  indicatorColor: c.soft,
+                  labelType: NavigationRailLabelType.all,
+                  destinations: _navItems
+                      .map(
+                        (it) => NavigationRailDestination(
+                          icon: Icon(it.icon),
+                          selectedIcon: Icon(it.activeIcon, color: c.main),
+                          label: Text(it.label),
+                        ),
+                      )
+                      .toList(),
+                ),
+              ),
+              VerticalDivider(width: 1, color: c.line),
+              Expanded(
+                child: Stack(
+                  children: [
+                    animatedPages,
+                    Align(
+                      alignment: Alignment.bottomCenter,
+                      child: Padding(
+                        padding: EdgeInsets.only(bottom: bottomInset + 8),
+                        child: const MiniAudioBar(),
                       ),
-                    )
-                    .toList(),
-              ),
-            ),
-            VerticalDivider(width: 1, color: c.line),
-            Expanded(
-              child: Stack(
-                children: [
-                  animatedPages,
-                  Align(
-                    alignment: Alignment.bottomCenter,
-                    child: Padding(
-                      padding: EdgeInsets.only(bottom: bottomInset + 8),
-                      child: const MiniAudioBar(),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       );
     }
 
     return Scaffold(
-      backgroundColor: c.bg,
+      backgroundColor: Colors.transparent,
       extendBody: true,
       body: AmbientSoftBackdrop(
         child: Stack(

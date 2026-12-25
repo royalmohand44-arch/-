@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/ambient_soft_backdrop.dart';
 
 /// 100% local, privacy-preserving spiritual streak & weekly analytics screen.
 class StatsScreen extends StatelessWidget {
@@ -22,7 +23,9 @@ class StatsScreen extends StatelessWidget {
     final settings = AppServices.of(context).settings;
     final c = context.appColors;
 
-    return Scaffold(
+    return AmbientSoftBackdrop(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
       appBar: AppBar(title: const Text('سجل الطاعة الأسبوعي')),
       body: SafeArea(
         top: false,
@@ -59,8 +62,8 @@ class StatsScreen extends StatelessWidget {
                       colors: [
                         c.main,
                         c.isDark
-                            ? const Color(0xFF1B3A73)
-                            : const Color(0xFF1B3A73),
+                            ? const Color(0xFF00416A)
+                            : const Color(0xFF00416A),
                       ],
                     ),
                     boxShadow: [
@@ -160,7 +163,7 @@ class StatsScreen extends StatelessWidget {
                       icon: Icons.blur_circular_rounded,
                       label: 'التسبيحات',
                       value: '$todayTasbih',
-                      color: const Color(0xFF1B3A73),
+                      color: const Color(0xFF00416A),
                     ),
                     _statTile(
                       c,
@@ -314,6 +317,7 @@ class StatsScreen extends StatelessWidget {
           },
         ),
       ),
+    ),
     );
   }
 

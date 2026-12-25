@@ -5,6 +5,7 @@ import '../app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/photo_card.dart';
 import 'reader_screen.dart';
+import '../widgets/ambient_soft_backdrop.dart';
 
 class KhatmaScreen extends StatelessWidget {
   const KhatmaScreen({super.key});
@@ -52,7 +53,9 @@ class KhatmaScreen extends StatelessWidget {
     final settings = AppServices.of(context).settings;
     final c = context.appColors;
 
-    return Scaffold(
+    return AmbientSoftBackdrop(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
       appBar: AppBar(
         title: const Text('خطة الختمة'),
         actions: [
@@ -108,11 +111,11 @@ class KhatmaScreen extends StatelessWidget {
                 borderRadius: 24,
                 padding: const EdgeInsets.all(18),
                 border: Border.all(
-                  color: const Color(0xFFD8E2F0).withValues(alpha: 0.35),
+                  color: const Color(0xFF6DD5ED).withValues(alpha: 0.35),
                 ),
                 scrimColors: [
-                  const Color(0xFF0A1631).withValues(alpha: 0.50),
-                  const Color(0xFF0A1631).withValues(alpha: 0.90),
+                  const Color(0xFF0F2027).withValues(alpha: 0.50),
+                  const Color(0xFF0F2027).withValues(alpha: 0.90),
                 ],
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -132,7 +135,7 @@ class KhatmaScreen extends StatelessWidget {
                                   Text(
                                     '${(pct * 100).round()}%',
                                     style: const TextStyle(
-                                      color: Color(0xFFD8E2F0),
+                                      color: Color(0xFF6DD5ED),
                                       fontSize: 19,
                                       fontWeight: FontWeight.w800,
                                       fontFeatures: [
@@ -188,7 +191,7 @@ class KhatmaScreen extends StatelessWidget {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
-                                  color: Color(0xFFD8E2F0),
+                                  color: Color(0xFF6DD5ED),
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -217,12 +220,12 @@ class KhatmaScreen extends StatelessWidget {
                                     const EdgeInsets.symmetric(vertical: 8),
                                 decoration: BoxDecoration(
                                   color: active
-                                      ? const Color(0xFFD8E2F0)
+                                      ? const Color(0xFF6DD5ED)
                                       : Colors.black.withValues(alpha: 0.34),
                                   borderRadius: BorderRadius.circular(12),
                                   border: Border.all(
                                     color: active
-                                        ? const Color(0xFFD8E2F0)
+                                        ? const Color(0xFF6DD5ED)
                                         : Colors.white.withValues(alpha: 0.22),
                                   ),
                                 ),
@@ -233,7 +236,7 @@ class KhatmaScreen extends StatelessWidget {
                                     fontSize: 12,
                                     fontWeight: FontWeight.w800,
                                     color: active
-                                        ? const Color(0xFF0A1631)
+                                        ? const Color(0xFF0F2027)
                                         : Colors.white,
                                   ),
                                 ),
@@ -247,8 +250,8 @@ class KhatmaScreen extends StatelessWidget {
                     // Primary CTA: jump straight into today's recommended Juz
                     ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFD8E2F0),
-                        foregroundColor: const Color(0xFF0A1631),
+                        backgroundColor: const Color(0xFF6DD5ED),
+                        foregroundColor: const Color(0xFF0F2027),
                         padding: const EdgeInsets.symmetric(vertical: 13),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
@@ -350,7 +353,7 @@ class KhatmaScreen extends StatelessWidget {
                                     child: Icon(
                                       Icons.verified_rounded,
                                       size: 13,
-                                      color: Color(0xFFD8E2F0),
+                                      color: Color(0xFF6DD5ED),
                                     ),
                                   ),
                                 Text(
@@ -384,7 +387,7 @@ class KhatmaScreen extends StatelessWidget {
                                 fontSize: 9.8,
                                 fontWeight: FontWeight.w700,
                                 color: isDone
-                                    ? const Color(0xFFD8E2F0)
+                                    ? const Color(0xFF6DD5ED)
                                     : (isCurrent ? c.main : c.muted),
                                 fontFeatures: const [
                                   FontFeature.tabularFigures()
@@ -402,6 +405,7 @@ class KhatmaScreen extends StatelessWidget {
           );
         },
       ),
+    ),
     );
   }
 }
@@ -433,7 +437,7 @@ class _KhatmaRingPainter extends CustomPainter {
         false,
         Paint()
           ..shader = const LinearGradient(
-            colors: [Color(0xFFB9BFCB), Color(0xFFD8E2F0)],
+            colors: [Color(0xFF2193B0), Color(0xFF6DD5ED)],
           ).createShader(Rect.fromCircle(center: center, radius: radius))
           ..style = PaintingStyle.stroke
           ..strokeCap = StrokeCap.round

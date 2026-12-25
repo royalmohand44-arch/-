@@ -7,6 +7,7 @@ import '../theme/app_theme.dart';
 import '../widgets/floating_pill_nav.dart';
 import '../widgets/luxury_toggles.dart';
 import '../widgets/photo_card.dart';
+import '../widgets/ambient_soft_backdrop.dart';
 
 /// Primary 4 Adhkar definitions mapped to authentic Hisn Al-Muslim chapters
 /// and user-supplied verified Pexels WebP photographs.
@@ -448,8 +449,8 @@ class _CompactAdhkarPhotoCard extends StatelessWidget {
             ),
           ],
           scrimColors: [
-            const Color(0xFF0A1631).withValues(alpha: 0.32),
-            const Color(0xFF0A1631).withValues(alpha: 0.86),
+            const Color(0xFF0F2027).withValues(alpha: 0.32),
+            const Color(0xFF0F2027).withValues(alpha: 0.86),
           ],
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -463,17 +464,17 @@ class _CompactAdhkarPhotoCard extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF1B3A73).withValues(alpha: 0.92),
+                        color: const Color(0xFF00416A).withValues(alpha: 0.92),
                         borderRadius: BorderRadius.circular(999),
                         border: Border.all(
-                          color: const Color(0xFFD8E2F0),
+                          color: const Color(0xFF6DD5ED),
                           width: 0.8,
                         ),
                       ),
                       child: Text(
                         countLabel,
                         style: const TextStyle(
-                          color: Color(0xFFD8E2F0),
+                          color: Color(0xFF6DD5ED),
                           fontSize: 10.5,
                           fontWeight: FontWeight.w800,
                         ),
@@ -484,7 +485,7 @@ class _CompactAdhkarPhotoCard extends StatelessWidget {
                   Icon(
                     fallbackIcon,
                     size: 16,
-                    color: const Color(0xFFD8E2F0),
+                    color: const Color(0xFF6DD5ED),
                   ),
                 ],
               ),
@@ -721,7 +722,9 @@ class _AdhkarChapterScreenState extends State<AdhkarChapterScreen> {
     final total = widget.items.length;
     final progress = total == 0 ? 0.0 : (_done.length / total).clamp(0.0, 1.0);
 
-    return Scaffold(
+    return AmbientSoftBackdrop(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
       appBar: AppBar(
         automaticallyImplyLeading: false,
         leading: IconButton(
@@ -899,6 +902,7 @@ class _AdhkarChapterScreenState extends State<AdhkarChapterScreen> {
           }),
         ),
       ),
+    ),
     );
   }
 }

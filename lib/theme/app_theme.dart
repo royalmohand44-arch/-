@@ -2,55 +2,71 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 /// Saved preference enum preserved for backwards compatibility with existing
-/// user settings. All values resolve to the official TAA'A Sapphire & Navy
-/// visual identity.
+/// user settings. All values resolve to the unified TAA'A Deep Trench identity.
 enum AppPalette { emerald, royal, amber, plum }
 
-/// Official TAA'A Brand Color System.
+/// Official TAA'A Gradient Identity System.
 ///
-/// Primary palette (exact hex values):
-/// - Sapphire Blue: `#1B3A73`
-/// - Deep Navy:     `#0A1631`
-/// - Soft Sky:      `#D8E2F0`
-/// - Bright Silver: `#B9BFCB`
+/// 1. **DEEP TRENCH** (Primary unified diagonal background — top-right to bottom-left):
+///    - Start:  `#0F2027`
+///    - Middle: `#203A43`
+///    - End:    `#2C5364`
 ///
-/// Surface hierarchy tones below are strictly tonal blends of those 4 official
-/// colors — zero foreign hue families.
+/// 2. **CRYSTAL FALLS** (Prominent interactive elements & luminous accents):
+///    - Start:  `#2193B0`
+///    - End:    `#6DD5ED`
+///
+/// 3. **BLUE STEEL** (Secondary cards, surfaces, calm elements & light-mode harmony):
+///    - Start:  `#00416A`
+///    - End:    `#E4E5E6`
 class TaaaBrand {
   const TaaaBrand._();
 
-  // Official 4 core brand colors
-  static const Color sapphireBlue = Color(0xFF1B3A73);
-  static const Color deepNavy = Color(0xFF0A1631);
-  static const Color softSky = Color(0xFFD8E2F0);
-  static const Color brightSilver = Color(0xFFB9BFCB);
+  // 1. Deep Trench (unified canvas)
+  static const Color deepTrenchStart = Color(0xFF0F2027);
+  static const Color deepTrenchMid = Color(0xFF203A43);
+  static const Color deepTrenchEnd = Color(0xFF2C5364);
 
-  // Derived surface hierarchy (strictly blends of the 4 official colors)
-  /// Dark mode card surface (Deep Navy blended 28% toward Sapphire Blue).
-  static const Color darkCard = Color(0xFF0F2044);
+  // 2. Crystal Falls (interactive highlights & luminous touches)
+  static const Color crystalFallsStart = Color(0xFF2193B0);
+  static const Color crystalFallsEnd = Color(0xFF6DD5ED);
 
-  /// Dark mode elevated surface / active sheet (Deep Navy blended 56% toward Sapphire Blue).
-  static const Color darkCardElevated = Color(0xFF142A56);
+  // 3. Blue Steel (secondary surfaces, calm structure & light mode)
+  static const Color blueSteelStart = Color(0xFF00416A);
+  static const Color blueSteelEnd = Color(0xFFE4E5E6);
 
-  /// Dark mode deepest background edge for calm atmospheric gradient.
-  static const Color darkAbyss = Color(0xFF071024);
+  // Derived calm surface hierarchy (strictly tonal blends of the 3 official palettes)
+  /// Dark mode quiet card surface over Deep Trench.
+  static const Color darkCard = Color(0xFF162B34);
 
-  /// Dark mode hairline border (Bright Silver @ 22% alpha).
-  static const Color darkLine = Color(0x38B9BFCB);
+  /// Dark mode elevated card / active container surface.
+  static const Color darkCardElevated = Color(0xFF1F3C47);
 
-  /// Light mode elevated card surface (Soft Sky subtly lifted for gentle contrast).
-  static const Color lightCard = Color(0xFFECF1F8);
+  /// Dark mode secondary muted ink (high legibility on #0F2027 -> #2C5364).
+  static const Color darkMuted = Color(0xFFB4C6CE);
 
-  /// Light mode secondary surface (Soft Sky blended toward Bright Silver).
-  static const Color lightSoft = Color(0xFFC9D2DF);
+  /// Dark mode crisp hairline border (Blue Steel End @ 18% alpha).
+  static const Color darkLine = Color(0x2EE4E5E6);
 
-  /// Light mode secondary ink (Sapphire Blue blended toward Bright Silver, >6:1 on Soft Sky).
-  static const Color lightMuted = Color(0xFF3E5273);
+  /// Light mode top scaffold lift (airy cool steel, derived from #E4E5E6).
+  static const Color lightBgTop = Color(0xFFF4F7F9);
 
-  /// Light mode hairline border (exact Bright Silver).
-  static const Color lightLine = brightSilver;
+  /// Light mode mid scaffold tone.
+  static const Color lightBgMid = Color(0xFFECEFF1);
 
-  // Functional feedback colors (used exclusively for errors/destructive states)
+  /// Light mode card surface (gentle clean elevation over #E4E5E6).
+  static const Color lightCard = Color(0xFFF6F8FA);
+
+  /// Light mode secondary surface / soft badge fill.
+  static const Color lightSoft = Color(0xFFD5E0E6);
+
+  /// Light mode hairline border.
+  static const Color lightLine = Color(0xFFC2CFD6);
+
+  /// Light mode secondary text (Deep Trench End — 6.4:1 contrast on #E4E5E6).
+  static const Color lightMuted = deepTrenchEnd;
+
+  // Functional feedback colors (reserved exclusively for errors/destructive states)
   static const Color errorLight = Color(0xFF9F2A2A);
   static const Color errorDark = Color(0xFFE58A8A);
 }
@@ -89,20 +105,23 @@ class AppColors {
     required this.isDark,
   });
 
-  /// Exact Sapphire Blue for primary CTAs, hero accents & active badges.
-  Color get sapphire => TaaaBrand.sapphireBlue;
+  /// Crystal Falls luminous accent start (`#2193B0`).
+  Color get crystalStart => TaaaBrand.crystalFallsStart;
 
-  /// Exact Deep Navy.
-  Color get deepNavy => TaaaBrand.deepNavy;
+  /// Crystal Falls luminous accent end (`#6DD5ED`).
+  Color get crystalEnd => TaaaBrand.crystalFallsEnd;
 
-  /// Exact Soft Sky.
-  Color get softSky => TaaaBrand.softSky;
+  /// Blue Steel deep structural anchor (`#00416A`).
+  Color get steelDark => TaaaBrand.blueSteelStart;
 
-  /// Exact Bright Silver.
-  Color get silver => TaaaBrand.brightSilver;
+  /// Blue Steel airy light tone (`#E4E5E6`).
+  Color get steelLight => TaaaBrand.blueSteelEnd;
 
-  /// High-contrast foreground on Sapphire Blue / Deep Navy surfaces.
-  Color get onSapphire => TaaaBrand.softSky;
+  /// High-contrast foreground on Crystal Falls gradient/buttons.
+  Color get onCrystal => TaaaBrand.deepTrenchStart;
+
+  /// High-contrast foreground on Blue Steel dark surfaces.
+  Color get onSteelDark => TaaaBrand.blueSteelEnd;
 
   /// Semantic card-level surface elevation step.
   Color get cardElevated =>
@@ -112,26 +131,26 @@ class AppColors {
   Color get error => isDark ? TaaaBrand.errorDark : TaaaBrand.errorLight;
 
   static const AppColors _light = AppColors(
-    bg: TaaaBrand.softSky,
+    bg: TaaaBrand.blueSteelEnd,
     card: TaaaBrand.lightCard,
-    text: TaaaBrand.deepNavy,
+    text: TaaaBrand.deepTrenchStart,
     muted: TaaaBrand.lightMuted,
     line: TaaaBrand.lightLine,
-    main: TaaaBrand.sapphireBlue,
+    main: TaaaBrand.blueSteelStart,
     soft: TaaaBrand.lightSoft,
-    gold: TaaaBrand.sapphireBlue,
+    gold: TaaaBrand.crystalFallsStart,
     isDark: false,
   );
 
   static const AppColors _dark = AppColors(
-    bg: TaaaBrand.deepNavy,
+    bg: TaaaBrand.deepTrenchMid,
     card: TaaaBrand.darkCard,
-    text: TaaaBrand.softSky,
-    muted: TaaaBrand.brightSilver,
+    text: TaaaBrand.blueSteelEnd,
+    muted: TaaaBrand.darkMuted,
     line: TaaaBrand.darkLine,
-    main: TaaaBrand.softSky,
-    soft: TaaaBrand.sapphireBlue,
-    gold: TaaaBrand.softSky,
+    main: TaaaBrand.crystalFallsEnd,
+    soft: TaaaBrand.darkCardElevated,
+    gold: TaaaBrand.crystalFallsEnd,
     isDark: true,
   );
 
@@ -141,72 +160,110 @@ class AppColors {
 }
 
 class AppGradients {
-  /// Calm atmospheric gradient rooted in Deep Navy / Sapphire Blue (dark)
-  /// or Soft Sky / Bright Silver (light).
-  static LinearGradient scaffold(AppColors c) => LinearGradient(
-        begin: Alignment.topRight,
-        end: Alignment.bottomLeft,
-        stops: const [0.0, 0.52, 1.0],
-        colors: c.isDark
-            ? const [
-                Color(0xFF132955),
-                TaaaBrand.deepNavy,
-                TaaaBrand.darkAbyss,
-              ]
-            : const [
-                Color(0xFFE8EEF7),
-                TaaaBrand.softSky,
-                Color(0xFFCBD4E3),
-              ],
-      );
+  /// **Deep Trench** — Official unified diagonal background (top-right → bottom-left)
+  /// with balanced distribution across all three signature stops.
+  static const LinearGradient deepTrench = LinearGradient(
+    begin: Alignment.topRight,
+    end: Alignment.bottomLeft,
+    stops: [0.0, 0.50, 1.0],
+    colors: [
+      TaaaBrand.deepTrenchStart,
+      TaaaBrand.deepTrenchMid,
+      TaaaBrand.deepTrenchEnd,
+    ],
+  );
 
+  /// **Crystal Falls** — Reserved for prominent interactive elements & CTAs.
+  static const LinearGradient crystalFalls = LinearGradient(
+    begin: Alignment.topRight,
+    end: Alignment.bottomLeft,
+    colors: [
+      TaaaBrand.crystalFallsStart,
+      TaaaBrand.crystalFallsEnd,
+    ],
+  );
+
+  /// **Blue Steel** — Calm structural gradient for secondary surfaces & highlights.
+  static const LinearGradient blueSteel = LinearGradient(
+    begin: Alignment.topRight,
+    end: Alignment.bottomLeft,
+    colors: [
+      TaaaBrand.blueSteelStart,
+      TaaaBrand.blueSteelEnd,
+    ],
+  );
+
+  /// Airy light-mode scaffold gradient harmonized with Blue Steel (`#E4E5E6`).
+  static const LinearGradient lightCanvas = LinearGradient(
+    begin: Alignment.topRight,
+    end: Alignment.bottomLeft,
+    stops: [0.0, 0.50, 1.0],
+    colors: [
+      TaaaBrand.lightBgTop,
+      TaaaBrand.lightBgMid,
+      TaaaBrand.blueSteelEnd,
+    ],
+  );
+
+  /// Theme-aware primary scaffold gradient.
+  static LinearGradient scaffold(AppColors c) =>
+      c.isDark ? deepTrench : lightCanvas;
+
+  /// Calm card surface gradient (kept understated so Deep Trench stays primary).
   static LinearGradient card(AppColors c) => LinearGradient(
         begin: Alignment.topRight,
         end: Alignment.bottomLeft,
         colors: c.isDark
             ? const [
-                TaaaBrand.darkCardElevated,
-                TaaaBrand.darkCard,
+                Color(0xFF1A323D),
+                Color(0xFF13252D),
               ]
             : const [
-                Color(0xFFF3F6FB),
+                Color(0xFFFAFBFD),
                 TaaaBrand.lightCard,
               ],
       );
 
+  /// Hero card gradient anchored in Blue Steel Dark + Deep Trench.
   static LinearGradient obsidianHero() => const LinearGradient(
         begin: Alignment.topRight,
         end: Alignment.bottomLeft,
-        stops: [0.0, 0.50, 1.0],
+        stops: [0.0, 0.52, 1.0],
         colors: [
-          TaaaBrand.sapphireBlue,
-          Color(0xFF11264F),
-          TaaaBrand.deepNavy,
+          TaaaBrand.blueSteelStart,
+          TaaaBrand.deepTrenchMid,
+          TaaaBrand.deepTrenchStart,
         ],
       );
 
-  static LinearGradient sapphireAction() => const LinearGradient(
-        begin: Alignment.topRight,
-        end: Alignment.bottomLeft,
-        colors: [
-          Color(0xFF23478A),
-          TaaaBrand.sapphireBlue,
-        ],
-      );
+  /// Primary interactive button gradient (Crystal Falls).
+  static LinearGradient primaryAction(AppColors c) => c.isDark
+      ? crystalFalls
+      : const LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [
+            TaaaBrand.blueSteelStart,
+            TaaaBrand.crystalFallsStart,
+          ],
+        );
 }
 
 class AppTheme {
   static ThemeData build(AppPalette palette, bool dark) {
     final c = AppColors.of(palette, dark);
-    final errorColor = c.error;
     final scheme = ColorScheme(
       brightness: dark ? Brightness.dark : Brightness.light,
-      primary: TaaaBrand.sapphireBlue,
-      onPrimary: TaaaBrand.softSky,
-      secondary: dark ? TaaaBrand.brightSilver : TaaaBrand.deepNavy,
-      onSecondary: dark ? TaaaBrand.deepNavy : TaaaBrand.softSky,
-      error: errorColor,
-      onError: dark ? TaaaBrand.deepNavy : TaaaBrand.softSky,
+      primary:
+          dark ? TaaaBrand.crystalFallsStart : TaaaBrand.blueSteelStart,
+      onPrimary:
+          dark ? TaaaBrand.deepTrenchStart : TaaaBrand.blueSteelEnd,
+      secondary:
+          dark ? TaaaBrand.crystalFallsEnd : TaaaBrand.crystalFallsStart,
+      onSecondary:
+          dark ? TaaaBrand.deepTrenchStart : TaaaBrand.blueSteelEnd,
+      error: c.error,
+      onError: dark ? TaaaBrand.deepTrenchStart : TaaaBrand.blueSteelEnd,
       surface: c.card,
       onSurface: c.text,
       surfaceContainerHighest: c.cardElevated,
@@ -217,10 +274,11 @@ class AppTheme {
       useMaterial3: true,
       brightness: dark ? Brightness.dark : Brightness.light,
       colorScheme: scheme,
-      scaffoldBackgroundColor: c.bg,
+      scaffoldBackgroundColor:
+          dark ? TaaaBrand.deepTrenchStart : TaaaBrand.blueSteelEnd,
       fontFamily: 'Tajawal',
       appBarTheme: AppBarTheme(
-        backgroundColor: c.bg,
+        backgroundColor: Colors.transparent,
         foregroundColor: c.text,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
@@ -260,7 +318,7 @@ class AppTheme {
         ),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: c.card,
+        backgroundColor: dark ? TaaaBrand.deepTrenchMid : TaaaBrand.lightCard,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         shape: RoundedRectangleBorder(
@@ -281,7 +339,7 @@ class AppTheme {
         ),
       ),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: c.card,
+        backgroundColor: dark ? TaaaBrand.deepTrenchMid : TaaaBrand.lightCard,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         shape: RoundedRectangleBorder(
@@ -293,12 +351,12 @@ class AppTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor:
-            dark ? TaaaBrand.sapphireBlue : TaaaBrand.deepNavy,
+            dark ? TaaaBrand.blueSteelStart : TaaaBrand.deepTrenchStart,
         contentTextStyle: const TextStyle(
           fontFamily: 'Tajawal',
           fontSize: 13.5,
           fontWeight: FontWeight.w700,
-          color: TaaaBrand.softSky,
+          color: TaaaBrand.blueSteelEnd,
         ),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
@@ -306,7 +364,7 @@ class AppTheme {
         ),
       ),
       popupMenuTheme: PopupMenuThemeData(
-        color: c.card,
+        color: dark ? TaaaBrand.deepTrenchMid : TaaaBrand.lightCard,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadii.md),
@@ -320,20 +378,22 @@ class AppTheme {
       ),
       chipTheme: ChipThemeData(
         backgroundColor: c.card,
-        selectedColor: TaaaBrand.sapphireBlue,
+        selectedColor:
+            dark ? TaaaBrand.crystalFallsStart : TaaaBrand.blueSteelStart,
         disabledColor: c.soft,
-        secondarySelectedColor: TaaaBrand.sapphireBlue,
+        secondarySelectedColor:
+            dark ? TaaaBrand.crystalFallsStart : TaaaBrand.blueSteelStart,
         labelStyle: TextStyle(
           fontFamily: 'Tajawal',
           fontSize: 12.5,
           fontWeight: FontWeight.w700,
           color: c.text,
         ),
-        secondaryLabelStyle: const TextStyle(
+        secondaryLabelStyle: TextStyle(
           fontFamily: 'Tajawal',
           fontSize: 12.5,
           fontWeight: FontWeight.w700,
-          color: TaaaBrand.softSky,
+          color: dark ? TaaaBrand.deepTrenchStart : TaaaBrand.blueSteelEnd,
         ),
         side: BorderSide(color: c.line),
         shape: RoundedRectangleBorder(
@@ -343,13 +403,15 @@ class AppTheme {
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return TaaaBrand.softSky;
+            return dark ? TaaaBrand.deepTrenchStart : TaaaBrand.blueSteelEnd;
           }
-          return dark ? TaaaBrand.brightSilver : TaaaBrand.sapphireBlue;
+          return dark ? TaaaBrand.darkMuted : TaaaBrand.blueSteelStart;
         }),
         trackColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return TaaaBrand.sapphireBlue;
+            return dark
+                ? TaaaBrand.crystalFallsEnd
+                : TaaaBrand.blueSteelStart;
           }
           return c.cardElevated;
         }),
@@ -358,18 +420,23 @@ class AppTheme {
       checkboxTheme: CheckboxThemeData(
         fillColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return TaaaBrand.sapphireBlue;
+            return dark
+                ? TaaaBrand.crystalFallsStart
+                : TaaaBrand.blueSteelStart;
           }
           return Colors.transparent;
         }),
-        checkColor: WidgetStateProperty.all(TaaaBrand.softSky),
+        checkColor: WidgetStateProperty.all(
+          dark ? TaaaBrand.deepTrenchStart : TaaaBrand.blueSteelEnd,
+        ),
         side: BorderSide(color: c.muted, width: 1.5),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(6),
         ),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
-        color: dark ? TaaaBrand.softSky : TaaaBrand.sapphireBlue,
+        color:
+            dark ? TaaaBrand.crystalFallsEnd : TaaaBrand.crystalFallsStart,
         linearTrackColor: c.line,
         circularTrackColor: c.line,
       ),
@@ -387,35 +454,40 @@ class AppTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: TaaaBrand.sapphireBlue,
-          foregroundColor: TaaaBrand.softSky,
+          backgroundColor:
+              dark ? TaaaBrand.crystalFallsStart : TaaaBrand.blueSteelStart,
+          foregroundColor:
+              dark ? TaaaBrand.deepTrenchStart : TaaaBrand.blueSteelEnd,
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
           shape: const StadiumBorder(),
           textStyle: const TextStyle(
             fontFamily: 'Tajawal',
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w800,
             fontSize: 14,
           ),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: TaaaBrand.sapphireBlue,
-          foregroundColor: TaaaBrand.softSky,
+          backgroundColor:
+              dark ? TaaaBrand.crystalFallsStart : TaaaBrand.blueSteelStart,
+          foregroundColor:
+              dark ? TaaaBrand.deepTrenchStart : TaaaBrand.blueSteelEnd,
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
           shape: const StadiumBorder(),
           textStyle: const TextStyle(
             fontFamily: 'Tajawal',
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w800,
             fontSize: 14,
           ),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: dark ? TaaaBrand.softSky : TaaaBrand.sapphireBlue,
+          foregroundColor:
+              dark ? TaaaBrand.crystalFallsEnd : TaaaBrand.blueSteelStart,
           textStyle: const TextStyle(
             fontFamily: 'Tajawal',
             fontWeight: FontWeight.w700,
@@ -437,8 +509,10 @@ class AppTheme {
         ),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: TaaaBrand.sapphireBlue,
-        foregroundColor: TaaaBrand.softSky,
+        backgroundColor:
+            dark ? TaaaBrand.crystalFallsStart : TaaaBrand.blueSteelStart,
+        foregroundColor:
+            dark ? TaaaBrand.deepTrenchStart : TaaaBrand.blueSteelEnd,
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadii.lg),
@@ -462,7 +536,8 @@ class AppTheme {
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(18),
           borderSide: BorderSide(
-            color: dark ? TaaaBrand.softSky : TaaaBrand.sapphireBlue,
+            color:
+                dark ? TaaaBrand.crystalFallsEnd : TaaaBrand.blueSteelStart,
             width: 1.5,
           ),
         ),

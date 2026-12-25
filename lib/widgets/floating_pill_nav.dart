@@ -66,8 +66,8 @@ class FloatingPillNav extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
         decoration: BoxDecoration(
           color: isDark
-              ? TaaaBrand.darkCard.withValues(alpha: 0.94)
-              : TaaaBrand.lightCard.withValues(alpha: 0.96),
+              ? TaaaBrand.deepTrenchStart.withValues(alpha: 0.88)
+              : TaaaBrand.lightCard.withValues(alpha: 0.94),
           borderRadius: BorderRadius.circular(32),
           border: Border.all(
             color: c.line,
@@ -75,7 +75,8 @@ class FloatingPillNav extends StatelessWidget {
           ),
           boxShadow: [
             BoxShadow(
-              color: TaaaBrand.deepNavy.withValues(alpha: isDark ? 0.42 : 0.14),
+              color: TaaaBrand.deepTrenchStart
+                  .withValues(alpha: isDark ? 0.42 : 0.14),
               blurRadius: 18,
               offset: const Offset(0, 6),
             ),
@@ -86,7 +87,9 @@ class FloatingPillNav extends StatelessWidget {
             final item = items[i];
             final active = i == currentIndex;
             final fg = active
-                ? (isDark ? TaaaBrand.softSky : TaaaBrand.sapphireBlue)
+                ? (isDark
+                    ? TaaaBrand.deepTrenchStart
+                    : TaaaBrand.blueSteelEnd)
                 : c.muted;
 
             return Expanded(
@@ -101,11 +104,11 @@ class FloatingPillNav extends StatelessWidget {
                 child: Container(
                   height: double.infinity,
                   decoration: BoxDecoration(
-                    color: active
+                    gradient: active
                         ? (isDark
-                            ? TaaaBrand.sapphireBlue
-                            : TaaaBrand.sapphireBlue.withValues(alpha: 0.13))
-                        : Colors.transparent,
+                            ? AppGradients.crystalFalls
+                            : AppGradients.primaryAction(c))
+                        : null,
                     borderRadius: BorderRadius.circular(26),
                   ),
                   child: Column(

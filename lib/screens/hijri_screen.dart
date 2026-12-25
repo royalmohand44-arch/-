@@ -4,6 +4,7 @@ import '../services/hijri_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/luxury_toggles.dart';
 import '../widgets/photo_card.dart';
+import '../widgets/ambient_soft_backdrop.dart';
 
 class HijriScreen extends StatelessWidget {
   const HijriScreen({super.key});
@@ -36,7 +37,9 @@ class HijriScreen extends StatelessWidget {
     final blessed = HijriService.upcomingBlessedDays();
     final days = HijriService.monthDays(now.year, now.month);
 
-    return Scaffold(
+    return AmbientSoftBackdrop(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
       appBar: AppBar(title: const Text('التقويم الهجري والأيام المباركة')),
       body: ListenableBuilder(
         listenable: settings,
@@ -58,12 +61,12 @@ class HijriScreen extends StatelessWidget {
                 padding: const EdgeInsets.all(20),
                 scrimColors: c.isDark
                     ? [
-                        const Color(0xFF1B3A73).withValues(alpha: 0.74),
-                        const Color(0xFF0A1631).withValues(alpha: 0.90),
+                        const Color(0xFF00416A).withValues(alpha: 0.74),
+                        const Color(0xFF0F2027).withValues(alpha: 0.90),
                       ]
                     : [
-                        const Color(0xFF1B3A73).withValues(alpha: 0.64),
-                        const Color(0xFF1B3A73).withValues(alpha: 0.86),
+                        const Color(0xFF00416A).withValues(alpha: 0.64),
+                        const Color(0xFF00416A).withValues(alpha: 0.86),
                       ],
                 boxShadow: [
                   BoxShadow(
@@ -87,7 +90,7 @@ class HijriScreen extends StatelessWidget {
                     Text(
                       todayHijri.format(),
                       style: const TextStyle(
-                        color: Color(0xFFD8E2F0),
+                        color: Color(0xFF6DD5ED),
                         fontSize: 26,
                         fontWeight: FontWeight.w800,
                       ),
@@ -106,13 +109,13 @@ class HijriScreen extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 12, vertical: 5),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFD8E2F0).withValues(alpha: 0.22),
+                          color: const Color(0xFF6DD5ED).withValues(alpha: 0.22),
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
                           todayHijri.occasion!,
                           style: const TextStyle(
-                            color: Color(0xFFD8E2F0),
+                            color: Color(0xFF6DD5ED),
                             fontSize: 12.5,
                             fontWeight: FontWeight.w800,
                           ),
@@ -317,7 +320,7 @@ class HijriScreen extends StatelessWidget {
                                       fontSize: 9.5,
                                       fontWeight: FontWeight.w700,
                                       color: isToday
-                                          ? const Color(0xFFD8E2F0)
+                                          ? const Color(0xFF6DD5ED)
                                           : isWhite
                                               ? c.gold
                                               : c.muted,
@@ -408,6 +411,7 @@ class HijriScreen extends StatelessWidget {
           );
         },
       ),
+    ),
     );
   }
 

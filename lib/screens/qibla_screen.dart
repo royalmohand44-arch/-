@@ -6,6 +6,7 @@ import '../app_state.dart';
 import '../services/qibla_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/luxury_toggles.dart';
+import '../widgets/ambient_soft_backdrop.dart';
 
 class QiblaScreen extends StatefulWidget {
   const QiblaScreen({super.key});
@@ -103,7 +104,9 @@ class _QiblaScreenState extends State<QiblaScreen> {
       statusLabel = 'جارٍ معايرة البوصلة…';
     }
 
-    return Scaffold(
+    return AmbientSoftBackdrop(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
       appBar: AppBar(title: const Text('اتجاه القبلة')),
       body: SafeArea(
         top: false,
@@ -275,7 +278,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
                                     width: 26,
                                     height: 26,
                                     decoration: BoxDecoration(
-                                      color: aligned ? c.gold : const Color(0xFF0A1631),
+                                      color: aligned ? c.gold : const Color(0xFF0F2027),
                                       borderRadius: BorderRadius.circular(5),
                                       border: Border.all(
                                         color: aligned
@@ -289,11 +292,11 @@ class _QiblaScreenState extends State<QiblaScreen> {
                                       size: 14,
                                       color: aligned
                                           ? (c.isDark
-                                              ? TaaaBrand.deepNavy
-                                              : TaaaBrand.softSky)
+                                              ? TaaaBrand.deepTrenchStart
+                                              : TaaaBrand.blueSteelEnd)
                                           : (c.isDark
                                               ? c.gold
-                                              : TaaaBrand.softSky),
+                                              : TaaaBrand.blueSteelEnd),
                                     ),
                                   ),
                                   const SizedBox(height: 54),
@@ -335,6 +338,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
           ),
         ),
       ),
+    ),
     );
   }
 
