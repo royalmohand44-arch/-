@@ -14,6 +14,12 @@ on:
 permissions:
   contents: read
 
+# Keep only the newest validation for this PR to avoid parallel Maven downloads
+# causing rate limits while outdated commits are still building.
+concurrency:
+  group: flutter-pr-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   validate:
     name: Analyze and compile Android debug APK
@@ -28,6 +34,13 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+          cache: gradle
+          cache-dependency-path: |
+            android/gradle/wrapper/gradle-wrapper.properties
+            android/settings.gradle
+            android/build.gradle
+            android/app/build.gradle
+            android/gradle.properties
 
       - name: Setup Flutter stable
         uses: subosito/flutter-action@v2
@@ -53,5 +66,20 @@ jobs:
           }
           cat /tmp/analyze.txt
 
-      - name: Build Android debug APK
-        run: flutter build apk --debug --no-pub
+      - name: Build Android debug APK (retry transient Maven rate limits)
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            echo "Android debug build attempt ${attempt}/3"
+            if flutter build apk --debug --no-pub; then
+              exit 0
+            fi
+            if [ "${attempt}" -lt 3 ]; then
+              delay=$((attempt * 25))
+              echo "Build failed; waiting ${delay}s before retrying transient dependency downloads."
+              sleep "${delay}"
+            fi
+          done
+          echo "::error::Android debug build failed after three attempts."
+          exit 1
