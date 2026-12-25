@@ -23,9 +23,31 @@ class MainShell extends StatefulWidget {
   State<MainShell> createState() => _MainShellState();
 }
 
-class _MainShellState extends State<MainShell> {
+class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   int _index = 0;
   bool _checkedPendingAdhan = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed || !mounted) return;
+    final services = AppServices.of(context);
+    services.notifications.scheduleIfStale(
+      settings: services.settings,
+      prayerService: services.prayer,
+    );
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
 
   @override
   void didChangeDependencies() {
@@ -46,7 +68,6 @@ class _MainShellState extends State<MainShell> {
     try {
       final prefs = await SharedPreferences.getInstance();
       if (prefs.getBool(flagKey) == true) return;
-      await prefs.setBool(flagKey, true);
       if (!mounted) return;
       final services = AppServices.of(context);
       await services.notifications.requestPermissions();
@@ -62,6 +83,7 @@ class _MainShellState extends State<MainShell> {
         settings: services.settings,
         prayerService: services.prayer,
       );
+      await prefs.setBool(flagKey, true);
     } catch (_) {}
   }
 
