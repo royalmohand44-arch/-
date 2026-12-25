@@ -252,6 +252,18 @@ class AudioService extends ChangeNotifier {
     await playStream(id: id, title: title, subtitle: subtitle, url: url);
   }
 
+  /// Returns the on-device file for a selected downloaded Adhan voice.
+  /// A null result means the bundled default voice should be used.
+  Future<String?> getAdhanVoicePath(String voiceId) async {
+    final voice = findAdhanVoice(voiceId);
+    if (voice.bundled) return null;
+    try {
+      final file = await _voiceFile(voice);
+      if (await file.exists() && await file.length() > 1024) return file.path;
+    } catch (_) {}
+    return null;
+  }
+
   Future<void> refreshDownloadedVoices() async {
     downloadedVoices
       ..clear()
