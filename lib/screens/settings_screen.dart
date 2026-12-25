@@ -46,6 +46,36 @@ class SettingsScreen extends StatelessWidget {
     }
   }
 
+  Widget _identityColor(Color color, String label) {
+    return Expanded(
+      child: Column(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: color,
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: Theme.of(context).colorScheme.outlineVariant,
+                width: 1,
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            label,
+            style: TextStyle(
+              color: context.appColors.muted,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final services = AppServices.of(context);
@@ -81,28 +111,48 @@ class SettingsScreen extends StatelessWidget {
                     onChanged: settings.setDark,
                   ),
                   const SizedBox(height: 8),
-                  Text(
-                    'لون الهوية البصرية',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: c.muted,
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: c.soft,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: c.line.withValues(alpha: 0.7)),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 6,
-                    children: [
-                      _paletteChip(settings, AppPalette.emerald, 'الأسود الهادئ',
-                          const Color(0xFF282A30)),
-                      _paletteChip(settings, AppPalette.royal, 'الملكي',
-                          const Color(0xFF1D4E89)),
-                      _paletteChip(settings, AppPalette.amber, 'الكهرماني',
-                          const Color(0xFF9A5B13)),
-                      _paletteChip(settings, AppPalette.plum, 'الأرجواني',
-                          const Color(0xFF6A3D7A)),
-                    ],
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'هوية طاعة الجديدة',
+                          style: TextStyle(
+                            color: c.text,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'الياقوت والكحلي مع لمسات سماوية وفضية',
+                          style: TextStyle(color: c.muted, fontSize: 11.5),
+                        ),
+                        const SizedBox(height: 14),
+                        Row(
+                          children: [
+                            _identityColor(
+                              const Color(0xFF1B3A73), 'ياقوت',
+                            ),
+                            _identityColor(
+                              const Color(0xFF0A1631), 'كحلي',
+                            ),
+                            _identityColor(
+                              const Color(0xFFD8E2F0), 'سماوي',
+                            ),
+                            _identityColor(
+                              const Color(0xFFB9BFCB), 'فضي',
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 8),
                   LuxuryToggleTile(
