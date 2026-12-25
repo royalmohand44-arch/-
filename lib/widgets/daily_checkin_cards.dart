@@ -30,7 +30,9 @@ PrayerEntry? currentDuePrayer(List<PrayerEntry> todayTimes, DateTime now) {
       last = p;
     }
   }
-  return last ?? actual.last;
+  // Before today's Fajr there is no prayer due in the current day.
+  // Do not ask users to log yesterday's Isha as today's prayer.
+  return last;
 }
 
 /// Determines which daily adhkar set is currently due based on prayer times.
