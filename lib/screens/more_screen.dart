@@ -39,7 +39,7 @@ const List<_FeaturedMoreCard> _kTopFour = [
   _FeaturedMoreCard(
     icon: Icons.headphones_rounded,
     title: 'التلاوات والإذاعات',
-    subtitle: 'بث مباشر وتنزيل أوفلاين',
+    subtitle: 'بث مباشر وتنزيل للاستماع دون إنترنت',
     assetPath: TaaaPhotos.audioRecitation,
     alignment: Alignment(0.0, -0.2),
     destination: AudioScreen(),
