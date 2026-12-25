@@ -652,7 +652,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
     final bookmarked = services.cache.isBookmarked(key);
     final isMarkedStop = services.cache.getStopHighlightKey() == key;
 
-    const barWidth = 318.0;
+    // Keep the floating toolbar inside narrow phone viewports.
+    final barWidth = min(318.0, size.width - 24.0);
     const barHeight = 62.0;
     const pointerSize = 7.0;
     const gap = 14.0;
