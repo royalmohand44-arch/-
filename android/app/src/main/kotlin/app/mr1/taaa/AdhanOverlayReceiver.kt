@@ -456,6 +456,15 @@ class AdhanOverlayReceiver : BroadcastReceiver() {
                 reschedulePersistedAlarms(context, isTimezoneChanged = false)
                 return
             }
+            AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED -> {
+                val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                    alarmManager.canScheduleExactAlarms()
+                ) {
+                    reschedulePersistedAlarms(context, isTimezoneChanged = false)
+                }
+                return
+            }
         }
 
         val now = System.currentTimeMillis()
